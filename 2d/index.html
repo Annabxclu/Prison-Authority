@@ -315,14 +315,17 @@ function planObj(i, o, rot) {
   S.objT[i] = o; S.objS[i] = 1; S.objR[i] = rot; addJob('obj', i); dirty(i);
 }
 function paintZone(r, z) { for (const i of rectTiles(r)) { S.zone[i] = z; dirty(i); } recomputeRooms(); }
-function demolish(r) {
-  let refund = 0; const half = s => s >= 2 ? .5 : 1;
+// layer: 'obj' (furniture only), 'struct' (walls and doors), 'floor' (floor and room marking) or nothing for all
+function demolishLayer(r) { const t = rectTiles(r); return t.some(i => S.objT[i]) ? 'obj' : t.some(i => S.wallT[i] || S.doorT[i]) ? 'struct' : 'floor'; }
+function demolish(r, layer) {
+  let refund = 0; const half = s => s >= 2 ? .5 : 1, L = k => !layer || layer === k;
   for (const i of rectTiles(r)) {
-    if (S.objT[i]) { refund += OBJ[S.objT[i]].c * (S.objT[i] === OK.tree ? 0 : half(S.objS[i])); S.objT[i] = S.objS[i] = S.objR[i] = 0; }
-    if (S.doorT[i]) { refund += DOORS[S.doorT[i]].c * half(S.doorS[i]); S.doorT[i] = S.doorS[i] = 0; }
-    if (S.wallT[i]) { refund += WALLS[S.wallT[i]].c * half(S.wallS[i]); S.wallT[i] = S.wallS[i] = 0; }
-    if (S.floorT[i]) { refund += FLOORS[S.floorT[i]].c * half(S.floorS[i]); S.floorT[i] = S.floorS[i] = 0; }
-    S.zone[i] = 0; S.jobs = S.jobs.filter(j => j.i !== i); dirty(i);
+    if (L('obj') && S.objT[i]) { refund += OBJ[S.objT[i]].c * (S.objT[i] === OK.tree ? 0 : half(S.objS[i])); S.objT[i] = S.objS[i] = S.objR[i] = 0; S.jobs = S.jobs.filter(j => !(j.i === i && j.k === 'obj')); if (S.servings) delete S.servings[i]; }
+    if (L('struct') && S.doorT[i]) { refund += DOORS[S.doorT[i]].c * half(S.doorS[i]); S.doorT[i] = S.doorS[i] = 0; S.locked[i] = 0; S.jobs = S.jobs.filter(j => !(j.i === i && j.k === 'door')); }
+    if (L('struct') && S.wallT[i]) { refund += WALLS[S.wallT[i]].c * half(S.wallS[i]); S.wallT[i] = S.wallS[i] = 0; S.jobs = S.jobs.filter(j => !(j.i === i && j.k === 'wall')); }
+    if (L('floor') && S.floorT[i]) { refund += FLOORS[S.floorT[i]].c * half(S.floorS[i]); S.floorT[i] = S.floorS[i] = 0; }
+    if (L('floor')) { S.zone[i] = 0; S.jobs = S.jobs.filter(j => j.i !== i); }
+    dirty(i);
   }
   if (refund) money(refund, 'Demolition refunds'); recomputeRooms(); return refund;
 }
@@ -1711,7 +1714,7 @@ function hintText() {
     case 'door': return `${DOORS[sub.door].n} (${DOORS[sub.door].d}): tap a wall or fence. ${fmt(DOORS[sub.door].c)}.` + two;
     case 'obj': return `${OBJ[sub.obj].n}: tap to place, ${fmt(OBJ[sub.obj].c)}. ${OBJ[sub.obj].out ? 'Can go indoors or out.' : 'Needs an indoor floor.'} It turns to back onto the nearest wall by itself — tap a placed object to turn it again. To move one, use Look, tap it and choose Move.` + two;
     case 'zone': return sub.zone ? `${ROOMS[sub.zone].n}: drag over an area to mark it. ${roomNeedText(sub.zone)}` : 'Remove room: drag over a room to take its room type off. Walls, floors and furniture stay.';
-    case 'bulldoze': return 'Demolish: drag over anything to remove it. Finished work gives half the money back; blueprints give it all back.' + two;
+    case 'bulldoze': return 'Demolish: drag over an area to remove one layer at a time — furniture first, then walls and doors, then the floor. Finished work gives half the money back; blueprints give it all back.' + two;
   }
   return '';
 }
@@ -1793,7 +1796,7 @@ function updateGhost(a, b) {
   if (tool === 'found') cost = rectTiles(r).filter(i => !S.floorS[i]).length * FLOORS[1].c + outlineTiles(r).filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[1].c;
   if (tool === 'wall') cost = tiles.filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[sub.wall].c;
   if (tool === 'floor') cost = tiles.filter(i => S.floorT[i] !== sub.floor || !S.floorS[i]).length * FLOORS[sub.floor].c;
-  if (tool === 'zone') label = `${sub.zone ? ROOMS[sub.zone].n : 'Remove room'} · ${label}`; else if (tool === 'bulldoze') label = `Demolish ${label}`; else label += ` · ${fmt(cost)}`;
+  if (tool === 'zone') label = `${sub.zone ? ROOMS[sub.zone].n : 'Remove room'} · ${label}`; else if (tool === 'bulldoze') label = `Remove ${{ obj: 'objects', struct: 'walls and doors', floor: 'floor' }[demolishLayer(r)]} · ${label}`; else label += ` · ${fmt(cost)}`;
   const bad = cost > S.money || (tool === 'found' && (r.w < 3 || r.h < 3));
   ghost = { tiles, bad, text: cost > S.money ? label + ' — not enough money' : tool === 'found' && (r.w < 3 || r.h < 3) ? 'At least 3×3' : label, cx: (r.x + r.w / 2) * T, cy: r.y * T };
 }
@@ -1804,7 +1807,7 @@ function act(a, b) {
   else if (tool === 'wall') { snapshot(); planWalls(r, sub.wall); }
   else if (tool === 'floor') { snapshot(); planFloor(r, sub.floor); }
   else if (tool === 'zone') { snapshot(); paintZone(r, sub.zone); }
-  else if (tool === 'bulldoze') { snapshot(); const back = demolish(r); if (back) toastFn(`Demolished · ${fmt(back)} back`); }
+  else if (tool === 'bulldoze') { snapshot(); const L = demolishLayer(r), back = demolish(r, L); toastFn(`Removed ${{ obj: 'objects', struct: 'walls and doors', floor: 'floor' }[L]}${back ? ` · ${fmt(back)} back` : ''}${L !== 'floor' ? ' — demolish again to remove the next layer' : ''}`); }
   markDirty();
 }
 
@@ -2074,7 +2077,7 @@ document.addEventListener('click', e => {
 let alertsSeen = 0, pickMove = null, followSel = false;
 
 /* ---------- Alerts: every notable message is kept in a feed; tap to jump to who it's about ---------- */
-const QUIET = /^(Not enough money|Removed the |Moved the |That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
+const QUIET = /^(Not enough money|Removed |Moved the |That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
 function subjectOf(msg) { let best = null; for (const a of agents()) if (a.name && msg.includes(a.name) && (!best || msg.indexOf(a.name) < msg.indexOf(best.name))) best = a; return best; }
 function pushAlert(msg) {
   if (!S || !S.m || QUIET.test(msg)) return;
@@ -2194,7 +2197,7 @@ function placeMovedObj(to) {
   if (!O.walk) { const x = to % COLS, y = (to - x) / COLS; for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (inb(x + dx, y + dy) && S.doorT[I(x + dx, y + dy)]) { toastFn('That would block a doorway'); pickObj = from; return; } }
   snapshot();
   const fx = from % COLS, fy = (from - fx) / COLS;
-  if (!built) { demolish({ x: fx, y: fy, w: 1, h: 1 }); planObj(to, o, rot < 0 ? autoRot(to) : r0); }
+  if (!built) { demolish({ x: fx, y: fy, w: 1, h: 1 }, 'obj'); planObj(to, o, rot < 0 ? autoRot(to) : r0); }
   else {
     S.objT[to] = o; S.objS[to] = 2; S.objR[to] = rot < 0 ? autoRot(to) : r0; S.objT[from] = S.objS[from] = S.objR[from] = 0;
     if (S.servings && S.servings[from]) { S.servings[to] = S.servings[from]; delete S.servings[from]; }
@@ -2209,7 +2212,7 @@ document.addEventListener('click', e => {
   const i = selected.objAt;
   if (b.dataset.oturn) { snapshot(); turnObj(i); }
   if (b.dataset.omove) { pickObj = i; $('#hint').textContent = `Tap where the ${OBJ[S.objT[i]].n.toLowerCase()} should go. Press Esc or tap the same spot to cancel.`; }
-  if (b.dataset.odel) { snapshot(); const x = i % COLS, y = (i - x) / COLS, n = OBJ[S.objT[i]].n; const ref = demolish({ x, y, w: 1, h: 1 }); selected = null; showInfo(); markDirty(); toastFn(`Removed the ${n.toLowerCase()}${ref ? ' — ' + fmt(ref) + ' back' : ''}`); }
+  if (b.dataset.odel) { snapshot(); const x = i % COLS, y = (i - x) / COLS, n = OBJ[S.objT[i]].n; const ref = demolish({ x, y, w: 1, h: 1 }, 'obj'); selected = null; showInfo(); markDirty(); toastFn(`Removed the ${n.toLowerCase()}${ref ? ' — ' + fmt(ref) + ' back' : ''}`); }
 });
 
 /* ================= Saving: Claude account, Firebase account, or this browser ================= */

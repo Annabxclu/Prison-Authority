@@ -38,7 +38,7 @@ function hintText() {
     case 'door': return `${DOORS[sub.door].n} (${DOORS[sub.door].d}): tap a wall or fence. ${fmt(DOORS[sub.door].c)}.` + two;
     case 'obj': return `${OBJ[sub.obj].n}: tap to place, ${fmt(OBJ[sub.obj].c)}. ${OBJ[sub.obj].out ? 'Can go indoors or out.' : 'Needs an indoor floor.'} It turns to back onto the nearest wall by itself — tap a placed object to turn it again. To move one, use Look, tap it and choose Move.` + two;
     case 'zone': return sub.zone ? `${ROOMS[sub.zone].n}: drag over an area to mark it. ${roomNeedText(sub.zone)}` : 'Remove room: drag over a room to take its room type off. Walls, floors and furniture stay.';
-    case 'bulldoze': return 'Demolish: drag over anything to remove it. Finished work gives half the money back; blueprints give it all back.' + two;
+    case 'bulldoze': return 'Demolish: drag over an area to remove one layer at a time — furniture first, then walls and doors, then the floor. Finished work gives half the money back; blueprints give it all back.' + two;
   }
   return '';
 }
@@ -120,7 +120,7 @@ function updateGhost(a, b) {
   if (tool === 'found') cost = rectTiles(r).filter(i => !S.floorS[i]).length * FLOORS[1].c + outlineTiles(r).filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[1].c;
   if (tool === 'wall') cost = tiles.filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[sub.wall].c;
   if (tool === 'floor') cost = tiles.filter(i => S.floorT[i] !== sub.floor || !S.floorS[i]).length * FLOORS[sub.floor].c;
-  if (tool === 'zone') label = `${sub.zone ? ROOMS[sub.zone].n : 'Remove room'} · ${label}`; else if (tool === 'bulldoze') label = `Demolish ${label}`; else label += ` · ${fmt(cost)}`;
+  if (tool === 'zone') label = `${sub.zone ? ROOMS[sub.zone].n : 'Remove room'} · ${label}`; else if (tool === 'bulldoze') label = `Remove ${{ obj: 'objects', struct: 'walls and doors', floor: 'floor' }[demolishLayer(r)]} · ${label}`; else label += ` · ${fmt(cost)}`;
   const bad = cost > S.money || (tool === 'found' && (r.w < 3 || r.h < 3));
   ghost = { tiles, bad, text: cost > S.money ? label + ' — not enough money' : tool === 'found' && (r.w < 3 || r.h < 3) ? 'At least 3×3' : label, cx: (r.x + r.w / 2) * T, cy: r.y * T };
 }
@@ -131,7 +131,7 @@ function act(a, b) {
   else if (tool === 'wall') { snapshot(); planWalls(r, sub.wall); }
   else if (tool === 'floor') { snapshot(); planFloor(r, sub.floor); }
   else if (tool === 'zone') { snapshot(); paintZone(r, sub.zone); }
-  else if (tool === 'bulldoze') { snapshot(); const back = demolish(r); if (back) toastFn(`Demolished · ${fmt(back)} back`); }
+  else if (tool === 'bulldoze') { snapshot(); const L = demolishLayer(r), back = demolish(r, L); toastFn(`Removed ${{ obj: 'objects', struct: 'walls and doors', floor: 'floor' }[L]}${back ? ` · ${fmt(back)} back` : ''}${L !== 'floor' ? ' — demolish again to remove the next layer' : ''}`); }
   markDirty();
 }
 

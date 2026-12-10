@@ -86,14 +86,17 @@ function planObj(i, o, rot) {
   S.objT[i] = o; S.objS[i] = 1; S.objR[i] = rot; addJob('obj', i); dirty(i);
 }
 function paintZone(r, z) { for (const i of rectTiles(r)) { S.zone[i] = z; dirty(i); } recomputeRooms(); }
-function demolish(r) {
-  let refund = 0; const half = s => s >= 2 ? .5 : 1;
+// layer: 'obj' (furniture only), 'struct' (walls and doors), 'floor' (floor and room marking) or nothing for all
+function demolishLayer(r) { const t = rectTiles(r); return t.some(i => S.objT[i]) ? 'obj' : t.some(i => S.wallT[i] || S.doorT[i]) ? 'struct' : 'floor'; }
+function demolish(r, layer) {
+  let refund = 0; const half = s => s >= 2 ? .5 : 1, L = k => !layer || layer === k;
   for (const i of rectTiles(r)) {
-    if (S.objT[i]) { refund += OBJ[S.objT[i]].c * (S.objT[i] === OK.tree ? 0 : half(S.objS[i])); S.objT[i] = S.objS[i] = S.objR[i] = 0; }
-    if (S.doorT[i]) { refund += DOORS[S.doorT[i]].c * half(S.doorS[i]); S.doorT[i] = S.doorS[i] = 0; }
-    if (S.wallT[i]) { refund += WALLS[S.wallT[i]].c * half(S.wallS[i]); S.wallT[i] = S.wallS[i] = 0; }
-    if (S.floorT[i]) { refund += FLOORS[S.floorT[i]].c * half(S.floorS[i]); S.floorT[i] = S.floorS[i] = 0; }
-    S.zone[i] = 0; S.jobs = S.jobs.filter(j => j.i !== i); dirty(i);
+    if (L('obj') && S.objT[i]) { refund += OBJ[S.objT[i]].c * (S.objT[i] === OK.tree ? 0 : half(S.objS[i])); S.objT[i] = S.objS[i] = S.objR[i] = 0; S.jobs = S.jobs.filter(j => !(j.i === i && j.k === 'obj')); if (S.servings) delete S.servings[i]; }
+    if (L('struct') && S.doorT[i]) { refund += DOORS[S.doorT[i]].c * half(S.doorS[i]); S.doorT[i] = S.doorS[i] = 0; S.locked[i] = 0; S.jobs = S.jobs.filter(j => !(j.i === i && j.k === 'door')); }
+    if (L('struct') && S.wallT[i]) { refund += WALLS[S.wallT[i]].c * half(S.wallS[i]); S.wallT[i] = S.wallS[i] = 0; S.jobs = S.jobs.filter(j => !(j.i === i && j.k === 'wall')); }
+    if (L('floor') && S.floorT[i]) { refund += FLOORS[S.floorT[i]].c * half(S.floorS[i]); S.floorT[i] = S.floorS[i] = 0; }
+    if (L('floor')) { S.zone[i] = 0; S.jobs = S.jobs.filter(j => j.i !== i); }
+    dirty(i);
   }
   if (refund) money(refund, 'Demolition refunds'); recomputeRooms(); return refund;
 }
