@@ -11,10 +11,14 @@ function frame(t) {
     S.tmin += dt; /* 1x: one game minute per real second */ const day = Math.floor(S.tmin / 1440) + 1, h = Math.floor((S.tmin % 1440) / 60);
     if (day !== lastDay) { if (lastDay) newDay(day); lastDay = day; S.busDay = S.busDay || 0; }
     if (h >= 8 && S.busDay !== day) { S.busDay = day; callBus(true); }
-    retargetBudget = 8;
+    const hourChanged = h !== lastHourSeen; if (hourChanged) { if (lastHourSeen >= 0) onHour(h); lastHourSeen = h; }
+    decideBudget = 10; if (now > doorScan) { scanDoors(); doorScan = now + 1200; }
     for (const w of workers) { updateWorker(w, dt); move(w, dt, 3.4); }
     for (const g of guards) { updateGuard(g, dt); move(g, dt, 2.1); }
-    for (const p of inmates) { updateInmate(p, h, dt); move(p, dt, p.sleep ? 0 : 2.3); }
+    for (const c of cooks) { updateCook(c, dt); move(c, dt, 2.6); }
+    for (const d of doctors) { updateDoctor(d, dt); move(d, dt, 2.4); }
+    for (const p of inmates) { updateInmate(p, dt, hourChanged); move(p, dt, p.sleep ? 0 : 2.3); }
+    updateVisits(dt); for (const v of visitors) move(v, dt, 2.2);
     updateDeliveries(dt); updateBus(dt); needSave = true;
   }
   for (let k = dust.length - 1; k >= 0; k--) { dust[k].life -= dt0 * 1.2; if (dust[k].life <= 0) dust.splice(k, 1); }
@@ -28,29 +32,37 @@ function hud() {
   $('#money').textContent = fmt(S.money); $('#money').classList.toggle('neg', S.money < 0);
   $('#clock').innerHTML = `Day ${day} <b>${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}</b>`;
   const busy = workers.filter(w => w.st !== 'idle').length, pal = S.pallets.reduce((s, p) => s + p.u, 0);
-  $('#counts').innerHTML = `<span>${S.jobs.length} jobs</span><span>${busy}/${workers.length} workers busy</span><span>${pal} materials</span><span>${inmates.length} inmates</span><span>${freeCells()} empty beds</span>`;
+  const moodAvg = inmates.length ? Math.round(inmates.reduce((s, p) => s + (p.mood || 60), 0) / inmates.length) : null;
+  $('#counts').innerHTML = `<span style="color:${ACT_COL[actNow()]};filter:brightness(1.6)">${ACT_TXT[actNow()]}</span>${moodAvg != null ? `<span>Mood ${moodAvg}%</span>` : ''}<span>${S.jobs.length} jobs</span><span>${busy}/${workers.length} workers busy</span><span>${pal} materials</span><span>${inmates.length} inmates</span><span>${freeCells()} empty beds</span>`;
   if (selected) showInfo();
 }
 
 /* ---------- Starter building ---------- */
 function starterBuilding() {
   const ox = Math.max(2, Math.floor(COLS / 2) - 16), oy = Math.max(2, BUILD_ROWS - 20);
-  planFoundation({ x: ox, y: oy, w: 16, h: 12 });
+  planFoundation({ x: ox, y: oy, w: 16, h: 14 });
   planWalls({ x: ox, y: oy + 5, w: 16, h: 1 }, 1);
   for (const x of [ox + 4, ox + 8, ox + 12]) planWalls({ x, y: oy, w: 1, h: 6 }, 1);
   for (const x of [ox + 2, ox + 6, ox + 10, ox + 14]) planDoor(I(x, oy + 5), 2);
-  planDoor(I(ox + 7, oy + 11), 1);
+  planDoor(I(ox + 7, oy + 13), 1);
   for (const [b, t] of [[ox + 1, ox + 3], [ox + 5, ox + 7], [ox + 9, ox + 11], [ox + 13, ox + 14]]) { planObj(I(b, oy + 1), OK.bed, 0); planObj(I(t, oy + 1), OK.toilet, 0); }
-  for (const [x, y] of [[3, 7], [6, 7], [9, 7], [3, 9], [6, 9], [9, 9]]) planObj(I(ox + x, oy + y), OK.table, 0);
+  for (const [x, y] of [[3, 8], [6, 8], [9, 8], [3, 10], [6, 10], [9, 10]]) planObj(I(ox + x, oy + y), OK.table, 0);
   for (const [a, b] of [[1, 3], [5, 7], [9, 11], [13, 14]]) paintZone({ x: ox + a, y: oy + 1, w: b - a + 1, h: 4 }, R.CELL);
-  paintZone({ x: ox + 1, y: oy + 6, w: 14, h: 5 }, R.CANTEEN);
+  // kitchen beside the canteen, joined by a staff door
+  // (a corridor row under the cells keeps every cell door clear of the kitchen)
+  planWalls({ x: ox + 11, y: oy + 7, w: 4, h: 1 }, 1); planWalls({ x: ox + 11, y: oy + 7, w: 1, h: 6 }, 1); planDoor(I(ox + 11, oy + 10), 3);
+  planObj(I(ox + 12, oy + 8), OK.sink, 0); planObj(I(ox + 13, oy + 8), OK.cooker, 0); planObj(I(ox + 14, oy + 8), OK.fridge, 0); planObj(I(ox + 10, oy + 12), OK.serving, 0);
+  paintZone({ x: ox + 1, y: oy + 6, w: 14, h: 1 }, R.CANTEEN); paintZone({ x: ox + 1, y: oy + 7, w: 10, h: 6 }, R.CANTEEN); paintZone({ x: ox + 12, y: oy + 8, w: 3, h: 5 }, R.KITCHEN);
   planWalls({ x: ox + 19, y: oy, w: 12, h: 12 }, 2); planDoor(I(ox + 19, oy + 6), 4);
   paintZone({ x: ox + 20, y: oy + 1, w: 10, h: 10 }, R.YARD);
   for (let k = 0; k < 6; k++) { planObj(I(ox + 21 + k % 3 * 3, oy + 2 + Math.floor(k / 3) * 6), k < 3 ? OK.weights : OK.bench, 0); }
+  planObj(I(ox + 29, oy + 5), OK.phone, 3);
   paintZone({ x: 2, y: BUILD_ROWS - 3, w: 7, h: 3 }, R.DELIVERIES);
   // reception: new arrivals are searched here before going to their cells
-  const rx = ox + 4, ry = oy + 13;
-  planFoundation({ x: rx, y: ry, w: 7, h: 5 }); planDoor(I(rx + 3, ry), 1); planDoor(I(rx + 3, ry + 4), 1);
+  const rx = ox + 4, ry = oy + 15;
+  planFoundation({ x: rx, y: ry, w: 12, h: 5 }); planDoor(I(rx + 3, ry), 1); planDoor(I(rx + 3, ry + 4), 1);
+  planWalls({ x: rx + 6, y: ry, w: 1, h: 5 }, 1); planDoor(I(rx + 6, ry + 2), 1);
+  for (const x of [8, 9, 10]) planObj(I(rx + x, ry + 1), OK.shower, 0); paintZone({ x: rx + 7, y: ry + 1, w: 4, h: 3 }, R.SHOWERS);
   planObj(I(rx + 1, ry + 1), OK.desk, 0); planObj(I(rx + 1, ry + 2), OK.chair, 2); planObj(I(rx + 5, ry + 1), OK.bench, 1); planObj(I(rx + 5, ry + 3), OK.bench, 1);
   paintZone({ x: rx + 1, y: ry + 1, w: 5, h: 3 }, R.RECEPTION);
   return { x: (ox + 15) * T, y: (oy + 9) * T };
@@ -75,7 +87,7 @@ function renderTitle() {
       <label class="f">Name</label><input id="ngName" type="text" maxlength="40" value="${esc(g.name)}">
       <label class="f">Site size</label>${seg('size', [['Small', 'Small 72×49'], ['Large', 'Large 110×77']])}
       <label class="f">Starting money</label>${seg('money', [[80000, '$80k'], [150000, '$150k'], [500000, '$500k']])}
-      <label class="chk"><input type="checkbox" id="ngStarter" ${g.starter ? 'checked' : ''}> Start with a planned building (4 cells, canteen, reception, yard) so workers begin straight away</label>
+      <label class="chk"><input type="checkbox" id="ngStarter" ${g.starter ? 'checked' : ''}> Start with a planned building (4 cells, canteen, kitchen, reception, showers, yard) so workers begin straight away</label>
       <button class="btn pri big" data-ng-go="1">Create prison</button></div>`;
 }
 document.addEventListener('click', async e => {
@@ -126,8 +138,9 @@ async function menuAction(a) {
     <li><b>Rooms</b> marks what a space is for. Its label turns green when it has everything it needs.</li>
     <li>Everything starts as a blue blueprint. A delivery truck brings pallets of materials; construction workers carry them over and build piece by piece.</li>
     <li>Build a <b>Reception</b> (desk, chair and a bench). When cells are finished, press <b>Bus</b> (or wait for 08:00): new arrivals go to reception, a guard searches them, then they walk to their cells. Each inmate brings ${fmt(FUNDING)} a day.</li>
+    <li><b>Regime</b> sets what inmates do each hour. <b>Report</b> shows their needs and what's missing. Cooks make meals in the kitchen and serve them at the serving table; guards lock cell doors at night and unlock them in the morning; doctors treat the sick in the infirmary; families visit in visitation rooms.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">This is Stage 1 of the 2D game: building, workers and deliveries. Prison life (needs, cooks, guards locking doors) and the management systems from the classic game come in the next stages.</p>`);
+    <p class="mut small">Stage 2 of the 2D game: building plus prison life. Management systems from the classic game (discipline, parole, classifications, finances) come in stage 3.</p>`);
 }
 
 /* ---------- Boot ---------- */
@@ -144,4 +157,4 @@ async function menuAction(a) {
   $('#titleBody').innerHTML = '<p class="mut">Connecting…</p>'; $('#title').classList.add('show');
   await Store.init(); showTitle();
 })();
-window.__pa = { get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
+window.__pa = { ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };

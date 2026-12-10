@@ -1,7 +1,7 @@
 /* ================= World state ================= */
 let S = null;                  // the saved game
 let COLS = 0, ROWS = 0, N = 0, BUILD_ROWS = 0, WW = 0, WH = 0;
-const ARR = ['floorT', 'floorS', 'wallT', 'wallS', 'doorT', 'doorS', 'objT', 'objS', 'objR', 'zone'];
+const ARR = ['floorT', 'floorS', 'wallT', 'wallS', 'doorT', 'doorS', 'objT', 'objS', 'objR', 'zone', 'locked'];
 const I = (x, y) => y * COLS + x;
 const inb = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
 const buildable = (x, y) => inb(x, y) && y < BUILD_ROWS;
@@ -12,7 +12,7 @@ function setDims(cols, rows) { COLS = cols; ROWS = rows; N = cols * rows; BUILD_
 function newWorld(cfg) {
   const size = cfg.size === 'Large' ? [110, 80] : [72, 52];
   setDims(size[0], size[1]);
-  S = { v: 1, id: uid(), name: cfg.name, cols: COLS, rows: ROWS, money: cfg.money, tmin: 7 * 60, created: Date.now(), jobs: [], seq: 1, pallets: [], stats: { built: 0, deliveries: 0, arrivals: 0 } };
+  S = { v: 1, id: uid(), name: cfg.name, cols: COLS, rows: ROWS, money: cfg.money, tmin: 7 * 60, created: Date.now(), jobs: [], seq: 1, pallets: [], stats: { built: 0, deliveries: 0, arrivals: 0 }, regime: defaultRegime(), servings: {} };
   ARR.forEach(k => S[k] = new Uint8Array(N));
   // scatter some trees on the site
   for (let k = 0; k < N / 60; k++) { const x = Math.floor(Math.random() * COLS), y = Math.floor(Math.random() * (BUILD_ROWS - 2)); const i = I(x, y); S.objT[i] = OK.tree; S.objS[i] = 2; S.objR[i] = Math.floor(Math.random() * 4); }
@@ -20,9 +20,10 @@ function newWorld(cfg) {
 }
 
 /* ---------- Walkability ---------- */
-// who: 'inmate' or 'staff'
+// who: 'inmate', 'visitor' or 'staff' (staff have keys to every door)
 function blocked(i, who) {
-  if (S.doorS[i] === 2) return who === 'inmate' && !DOORS[S.doorT[i]].inmates;
+  if (S.doorS[i] === 1 && who === 'staff') return false; // planned doorway: staff can step through the gap
+  if (S.doorS[i] === 2) return who !== 'staff' && (!DOORS[S.doorT[i]].inmates || (who === 'inmate' && S.locked[i] >= 1));
   if (S.wallS[i] === 2) return true;
   if (S.objS[i] === 2 && !OBJ[S.objT[i]].walk) return true;
   return false;
@@ -72,6 +73,7 @@ function planFoundation(r) {
 function planDoor(i, type) {
   if (S.doorT[i]) { toastFn('There is already a door here'); return; }
   if (!S.wallT[i]) { toastFn('Doors go into a wall or fence — tap one'); return; }
+  { const x = i % COLS, y = (i - x) / COLS; for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const n = I(x + dx, y + dy); if (inb(x + dx, y + dy) && S.objT[n] && !OBJ[S.objT[n]].walk) { toastFn('Something is in the way of that doorway — move it first'); return; } } }
   if (!spend(DOORS[type].c)) return;
   S.doorT[i] = type; S.doorS[i] = 1; addJob('door', i); dirty(i);
 }
@@ -79,6 +81,7 @@ function planObj(i, o, rot) {
   const O = OBJ[o];
   if (S.wallT[i] || S.doorT[i] || S.objT[i]) { toastFn('That tile is taken'); return; }
   if (!O.out && !(S.floorS[i] && FLOORS[S.floorT[i]].indoor)) { toastFn(`${O.n}s go on an indoor floor — lay a foundation first`); return; }
+  if (!O.walk) { const x = i % COLS, y = (i - x) / COLS; for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (inb(x + dx, y + dy) && S.doorT[I(x + dx, y + dy)]) { toastFn('That would block a doorway — leave the tile in front of doors clear'); return; } }
   if (!spend(O.c)) return;
   S.objT[i] = o; S.objS[i] = 1; S.objR[i] = rot; addJob('obj', i); dirty(i);
 }
@@ -173,16 +176,16 @@ function undo() {
 function b64(a) { let s = ''; for (let k = 0; k < a.length; k += 8192) s += String.fromCharCode.apply(null, a.subarray(k, k + 8192)); return btoa(s); }
 function unb64(s) { const b = atob(s), a = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) a[k] = b.charCodeAt(k); return a; }
 function serialize() {
-  const o = { v: 1, id: S.id, name: S.name, cols: S.cols, rows: S.rows, money: S.money, tmin: S.tmin, seq: S.seq, created: S.created, stats: S.stats, pallets: S.pallets,
+  const o = { v: 1, id: S.id, name: S.name, cols: S.cols, rows: S.rows, money: S.money, tmin: S.tmin, seq: S.seq, created: S.created, stats: S.stats, pallets: S.pallets, regime: S.regime,
     jobs: S.jobs.map(j => ({ id: j.id, k: j.k, i: j.i, t: j.t })), people: savePeople() };
   ARR.forEach(k => o[k] = b64(S[k]));
   return JSON.stringify(o);
 }
 function deserialize(json) {
   const o = JSON.parse(json); setDims(o.cols, o.rows);
-  S = { v: 1, id: o.id, name: o.name, cols: o.cols, rows: o.rows, money: o.money, tmin: o.tmin, seq: o.seq, created: o.created, stats: o.stats || { built: 0, deliveries: 0, arrivals: 0 }, pallets: o.pallets || [],
+  S = { v: 1, id: o.id, name: o.name, cols: o.cols, rows: o.rows, money: o.money, tmin: o.tmin, seq: o.seq, created: o.created, stats: o.stats || { built: 0, deliveries: 0, arrivals: 0 }, pallets: o.pallets || [], regime: o.regime || defaultRegime(), servings: {},
     jobs: (o.jobs || []).map(j => Object.assign({ prog: 0, by: null, wait: 0 }, j)) };
-  ARR.forEach(k => S[k] = unb64(o[k]));
+  ARR.forEach(k => S[k] = o[k] ? unb64(o[k]) : new Uint8Array(N));
   loadPeople(o.people || {});
   return S;
 }

@@ -1,0 +1,233 @@
+/* ================= Prison life: regime, needs, guards, cooks, doctors, visits ================= */
+const ACTS = ['Sleep', 'Lockup', 'Eat', 'Shower', 'Yard', 'Free', 'Visits'];
+const ACT_COL = { Sleep: '#3b4a7a', Lockup: '#8a3b3b', Eat: '#3f9b5f', Shower: '#2f9fa8', Yard: '#7aa84a', Free: '#b08a52', Visits: '#a868a8' };
+const ACT_TXT = { Sleep: 'Sleep in cells', Lockup: 'Locked in cells', Eat: 'Meal in the canteen', Shower: 'Shower time', Yard: 'Yard time', Free: 'Free time', Visits: 'Family visits' };
+function defaultRegime() { const r = Array(24).fill('Free'); [0, 1, 2, 3, 4, 5, 6, 22, 23].forEach(h => r[h] = 'Sleep'); r[7] = r[12] = r[17] = 'Eat'; r[8] = r[9] = r[13] = r[14] = r[19] = 'Yard'; r[11] = 'Shower'; r[15] = 'Visits'; r[21] = 'Lockup'; return r; }
+const NEEDS = [['hunger', 'Hunger', 'food'], ['sleep', 'Sleep', 'sleep'], ['hygiene', 'Hygiene', 'shower'], ['bladder', 'Bladder', 'toilet'], ['rec', 'Recreation', 'ball'], ['family', 'Family', 'heart'], ['health', 'Health', 'cross']];
+const freshNeeds = () => ({ hunger: 55 + Math.random() * 30, sleep: 60 + Math.random() * 30, hygiene: 40 + Math.random() * 40, bladder: 50 + Math.random() * 40, rec: 40 + Math.random() * 40, family: 30 + Math.random() * 50, health: 100 });
+const hourNow = () => Math.floor((S.tmin % 1440) / 60);
+const actNow = () => S.regime[hourNow()];
+let cooks = [], doctors = [], visitors = [], visits = [];
+const sv = () => S.servings || (S.servings = {});
+
+/* ---------- small helpers ---------- */
+const objTiles = (rs, k) => rs.flatMap(r => r.tiles.filter(t => S.objT[t] === OK[k] && S.objS[t] === 2));
+const nbrs = i => { const x = i % COLS, y = (i - x) / COLS, o = []; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inb(x + dx, y + dy)) o.push(I(x + dx, y + dy)); return o; };
+const taken = (t, me) => inmates.some(o => o !== me && o.task && o.task.tile === t);
+const freeNear = (t, who, me) => nbrs(t).filter(n => !blocked(n, who) && !taken(n, me));
+function homeRoom(p) { return p.home == null ? null : rooms.find(r => r.beds.includes(p.home)) || null; }
+function inCell(p) { const r = homeRoom(p); return r ? (randFree(r.tiles) ?? p.home) : p.home; }
+
+/* ---------- Needs ---------- */
+function updateNeeds(p, gm) {
+  const n = p.n;
+  n.hunger -= .1 * gm; n.sleep += p.sleep ? .3 * gm : -.06 * gm; n.hygiene -= .05 * gm; n.bladder -= .15 * gm; n.rec -= .06 * gm; n.family -= .015 * gm; if (p.sick) n.health -= .05 * gm;
+  for (const k in n) n[k] = Math.max(0, Math.min(100, n[k]));
+  p.mood = (n.hunger * 1.3 + n.sleep + n.hygiene * .8 + n.bladder * .7 + n.rec + n.family * .7 + n.health * 1.2) / 6.7;
+  if (!p.forcedBubble) { let low = null, lv = 28; for (const [k, , ic] of NEEDS) if (n[k] < lv) { lv = n[k]; low = ic; } p.bubble = low; }
+}
+
+/* ---------- Choosing what to do ---------- */
+function setTask(p, t) {
+  p.sleep = false; p.forcedBubble = false; t.phase = 'go'; p.task = t; p.status = t.label;
+  if (t.tile != null && !goTo(p, t.tile, !!t.jitter)) { const keyPath = astar(tileOf(p), t.tile, 'inmateKey');
+    if (keyPath) { for (const i of keyPath) if (S.locked[i]) unlockReq.set(i, S.tmin + 30); p.task = { kind: 'stuck', until: S.tmin + 2 }; p.status = 'Waiting for a guard to unlock a door'; }
+    else { p.task = { kind: 'stuck', until: S.tmin + 8 }; p.status = 'Can\'t find a way there — check doors and walls'; } p.bubble = '?'; p.forcedBubble = true; return false; }
+  return true;
+}
+function idle(p, tiles, label, dur) { const t = tiles && tiles.length ? randFree(tiles) : null; return setTask(p, { kind: 'idle', tile: t ?? inCell(p), label, dur: dur || 20, jitter: true }); }
+function decide(p) {
+  const act = actNow(); p.act = act; p.hasTray = false;
+  if (p.home == null) { p.task = null; p.status = 'Waiting for a cell'; p.bubble = '?'; p.forcedBubble = true; return goTo(p, sidewalk(Math.floor(COLS / 2) - 3 + Math.floor(Math.random() * 6)), true); }
+  if (p.sick && act !== 'Sleep') {
+    const inf = validRooms(R.INFIRMARY), beds = objTiles(inf, 'medbed').filter(t => !taken(t, p));
+    if (inf.length && doctors.length && beds.length) return setTask(p, { kind: 'doctor', tile: beds[0], label: 'Waiting for the doctor' });
+    p.forcedBubble = true; p.bubble = 'cross';
+  }
+  if (act === 'Sleep') return setTask(p, { kind: 'sleep', tile: p.home, label: 'Sleeping' });
+  if (act === 'Lockup') { if (p.n.bladder < 50) return toilet(p); return idle(p, homeRoom(p)?.tiles, 'Locked in their cell', 30); }
+  if (act === 'Eat') return eat(p);
+  if (act === 'Shower') { if (p.n.hygiene < 85 && shower(p)) return; return free(p); }
+  if (act === 'Yard') { if (yard(p)) return; p.bubble = 'ball'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, 'Stuck inside — no yard', 30); }
+  if (act === 'Visits' && p.visit) return;
+  return free(p);
+}
+function toilet(p) { const r = homeRoom(p), t = r ? objTiles([r], 'toilet')[0] : null; if (t == null) return idle(p, r?.tiles, 'Needs the toilet'); return setTask(p, { kind: 'toilet', tile: t, label: 'Using the toilet', dur: 3 }); }
+function shower(p) { const s = objTiles(validRooms(R.SHOWERS), 'shower').filter(t => !taken(t, p)); if (!s.length) return false; return setTask(p, { kind: 'shower', tile: pick(s), label: 'Taking a shower', dur: 8 }); }
+function yard(p) {
+  const y = validRooms(R.YARD); if (!y.length) return false;
+  const gym = objTiles(y, 'weights').concat(objTiles(y, 'bench')).flatMap(t => freeNear(t, 'inmate', p).slice(0, 1));
+  if (gym.length && Math.random() < .5) return setTask(p, { kind: 'rec', tile: pick(gym), label: 'Working out in the yard', dur: 20, rate: 2.2 });
+  return setTask(p, { kind: 'rec', tile: randFree(pick(y).tiles), label: 'Hanging out in the yard', dur: 20, rate: 1.2, jitter: true });
+}
+function eat(p) {
+  const can = validRooms(R.CANTEEN);
+  if (!can.length) { p.bubble = 'food'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, 'No canteen to eat in', 30); }
+  if (p.n.hunger > 92) return idle(p, can.flatMap(r => r.tiles), 'Hanging around the canteen');
+  const serve = objTiles(can, 'serving'); if (!serve.length) return idle(p, can.flatMap(r => r.tiles), 'No serving table in the canteen');
+  const inCan = new Set(can.flatMap(r => r.tiles)), s = pick(serve), stand = freeNear(s, 'inmate', p).filter(n => inCan.has(n)); const spot = stand.length ? pick(stand) : nbrs(s).find(n => inCan.has(n) && !blocked(n, 'inmate'));
+  return setTask(p, { kind: 'eat', stage: 'queue', serve: s, tile: spot ?? s, label: 'Queuing for food', dur: 15, jitter: true });
+}
+function free(p) {
+  const n = p.n;
+  if (n.bladder < 45) return toilet(p);
+  if (n.hygiene < 40 && shower(p)) return;
+  const reach = validRooms(R.YARD).concat(validRooms(R.COMMON), validRooms(R.CANTEEN));
+  if (n.family < 55) { const ph = objTiles(reach, 'phone').flatMap(t => freeNear(t, 'inmate', p).slice(0, 1)); if (ph.length) return setTask(p, { kind: 'phone', tile: pick(ph), label: 'On the phone to family', dur: 10 }); }
+  if (n.rec < 70) {
+    const com = validRooms(R.COMMON); const tv = objTiles(com, 'chair').filter(t => !taken(t, p));
+    if (tv.length) return setTask(p, { kind: 'rec', tile: pick(tv), label: 'Watching TV in the common room', dur: 25, rate: 1.4 });
+    if (yard(p)) return;
+  }
+  const places = reach.flatMap(r => r.tiles).concat(homeRoom(p)?.tiles || []);
+  return idle(p, places, 'Free time');
+}
+
+/* ---------- Doing it ---------- */
+let decideBudget = 0;
+function updateInmateLife(p, gm, hourChanged) {
+  updateNeeds(p, gm);
+  if (p.visit) { p.status = p.visit.on ? 'Visit from family' : 'Waiting for their visitor'; return; }
+  const act = actNow();
+  if (!p.task || (hourChanged && act !== p.act) || p.redo) { if (decideBudget-- > 0) { p.redo = false; decide(p); } else p.redo = true; return; }
+  const t = p.task;
+  if (t.kind === 'stuck') { if (S.tmin >= t.until) p.redo = true; return; }
+  if (p.path.length) return;
+  if (t.phase === 'go') { t.phase = 'use'; t.left = t.dur || 0; if (t.kind === 'sleep') { p.sleep = true; const c = center(p.home); p.x = c.x; p.y = c.y + 2; } }
+  switch (t.kind) {
+    case 'sleep': p.sleep = tileOf(p) === p.home; break;
+    case 'idle': if ((t.left -= gm) <= 0) p.redo = true; break;
+    case 'toilet': if ((t.left -= gm) <= 0) { p.n.bladder = 100; p.redo = true; } break;
+    case 'shower': p.n.hygiene += 10 * gm; if (Math.random() < gm * .6) dust.push({ x: p.x + (Math.random() - .5) * 14, y: p.y - 6, r: 3, life: .5, steam: true }); if ((t.left -= gm) <= 0) { p.n.hygiene = 100; p.redo = true; } break;
+    case 'rec': p.n.rec += (t.rate || 1.2) * gm; if ((t.left -= gm) <= 0) p.redo = true; break;
+    case 'phone': p.n.family += 3 * gm; if ((t.left -= gm) <= 0) p.redo = true; break;
+    case 'doctor': p.status = doctors.length ? 'Waiting for the doctor' : 'Sick — no doctor to treat them'; break;
+    case 'eat':
+      if (t.stage === 'queue') {
+        if ((sv()[t.serve] || 0) > 0) { sv()[t.serve]--; p.hasTray = true; t.stage = 'seat'; const can = rooms.find(r => r.tiles.includes(t.serve)); const seats = can ? objTiles([can], 'table').flatMap(tb => freeNear(tb, 'inmate', p)) : []; t.tile = seats.length ? pick(seats) : tileOf(p); t.phase = 'go'; p.status = 'Taking their tray to a table'; goTo(p, t.tile, false); }
+        else { p.status = cooks.length ? 'Waiting for food to be served' : 'Waiting for food — no cooks'; p.bubble = 'food'; p.forcedBubble = true; }
+      } else { p.forcedBubble = false; p.status = 'Eating'; p.n.hunger += 5 * gm; if ((t.left -= gm) <= 0) { p.hasTray = false; p.n.hunger = Math.min(100, p.n.hunger); const can = validRooms(R.CANTEEN); idle(p, can.flatMap(r => r.tiles), 'Chatting in the canteen'); } }
+      break;
+  }
+}
+
+/* ---------- Guards: intake searches, cell doors, patrols ---------- */
+let doorWant = new Map(), doorScan = 0; const unlockReq = new Map();
+function scanDoors() {
+  const act = actNow(), lockTime = act === 'Sleep' || act === 'Lockup'; doorWant = new Map();
+  for (const r of validRooms(R.CELL)) {
+    const occ = inmates.filter(p => p.processed !== false && r.beds.includes(p.home));
+    for (const d of r.doors) {
+      if (S.doorT[d] !== 2) continue;
+      const allIn = occ.length > 0 && occ.every(p => r.tiles.includes(tileOf(p)) && !p.path.length);
+      const lock = lockTime && allIn;
+      if (lock && !S.locked[d]) doorWant.set(d, 'lock');
+      else if (!lock && S.locked[d] && (!lockTime || !allIn)) doorWant.set(d, 'unlock');
+    }
+  }
+  for (const [d, until] of unlockReq) { if (S.tmin > until || !S.locked[d]) unlockReq.delete(d); else doorWant.set(d, 'unlock'); }
+}
+function updateGuard(g, dt) {
+  if (g.st === 'toSearch' || g.st === 'search') return guardSearch(g, dt);
+  if (g.st === 'toDoor') { if (doorWant.get(g.door) !== g.doorAct) { g.st = 'idle'; g.door = null; return; } if (!g.path.length) { g.st = 'keys'; g.t = 1; g.dir = Math.atan2(center(g.door).y - g.y, center(g.door).x - g.x); g.status = `${g.doorAct === 'lock' ? 'Locking' : 'Unlocking'} a cell door`; } return; }
+  if (g.st === 'keys') { g.t -= dt; if (g.t <= 0) { S.locked[g.door] = g.doorAct === 'lock' ? 1 : 0; doorWant.delete(g.door); g.st = 'idle'; g.door = null; markDirty(); } return; }
+  const waiting = inmates.find(p => p.processed === false && p.intake === 'waiting' && !p.path.length && !guards.some(o => o.target === p));
+  if (waiting) { for (const n of nbrs(tileOf(waiting))) if (!blocked(n, 'staff') && goTo(g, n)) { g.st = 'toSearch'; g.target = waiting; g.status = `Going to search ${waiting.name}`; return; } }
+  for (const [d, a] of doorWant) {
+    if (guards.some(o => o.door === d)) continue;
+    const cell = rooms.find(r => r.doors.has(d) && r.zone === R.CELL);
+    const spots = nbrs(d).filter(n => !blocked(n, 'staff')).sort((x, y) => (cell && cell.tiles.includes(x) ? 1 : 0) - (cell && cell.tiles.includes(y) ? 1 : 0));
+    for (const s of spots) if (goTo(g, s)) { g.st = 'toDoor'; g.door = d; g.doorAct = a; g.status = `Heading to ${a} a cell door`; return; }
+  }
+  if (g.path.length || now < (g.next || 0)) return;
+  const pool = []; for (let k = 0; k < 40; k++) { const i = Math.floor(Math.random() * N); if (S.floorS[i] >= 2 && !blocked(i, 'staff')) pool.push(i); }
+  goTo(g, pool.length ? pick(pool) : sidewalk(20 + Math.floor(Math.random() * 20)), true); g.next = now + 3000 + Math.random() * 6000; g.status = 'On patrol';
+}
+function guardSearch(g, dt) {
+  const p = g.target; if (!inmates.includes(p) || p.processed) { g.st = 'idle'; g.target = null; return; }
+  if (g.st === 'toSearch') { if (!g.path.length) { g.st = 'search'; g.t = SEARCH_TIME; g.dir = Math.atan2(p.y - g.y, p.x - g.x); p.intake = 'searching'; p.handsUp = true; p.dir = g.dir + Math.PI; p.status = `Being searched by ${g.name}`; g.status = `Searching ${p.name}`; } return; }
+  g.t -= dt; p.searchProg = 1 - g.t / SEARCH_TIME;
+  if (g.t <= 0) {
+    p.handsUp = false; p.searchProg = 0; p.processed = true; p.intake = 'done'; p.redo = true; g.st = 'idle'; g.target = null; g.next = now + 800;
+    if (Math.random() < .15) { const item = pick(CONTRABAND); S.stats.contraband = (S.stats.contraband || 0) + 1; toastFn(`Intake search: ${g.name} found ${item} on ${p.name}`); p.flagged = item; }
+    assignCells(); markDirty();
+  }
+}
+
+/* ---------- Cooks ---------- */
+function updateCook(c, dt) {
+  const kit = validRooms(R.KITCHEN), can = validRooms(R.CANTEEN), serve = objTiles(can, 'serving'), h = hourNow();
+  const stand = (t, me) => { const s = nbrs(t).filter(n => !blocked(n, 'staff')); return s.length ? s.sort((a, b) => Math.hypot(center(a).x - me.x, center(a).y - me.y) - Math.hypot(center(b).x - me.x, center(b).y - me.y))[0] : null; };
+  if (c.st === 'idle') {
+    if (!kit.length || !serve.length) { c.status = !kit.length ? 'No working kitchen (cooker, fridge, sink)' : 'No serving table in a working canteen'; c.bubble = '?'; return; }
+    c.bubble = null;
+    const soon = S.regime[h] === 'Eat' || S.regime[(h + 1) % 24] === 'Eat';
+    const want = inmates.filter(p => p.processed !== false).length, have = Object.values(sv()).reduce((a, b) => a + b, 0) + cooks.filter(o => o.st !== 'idle').length * 8;
+    if (soon && have < want) {
+      const k = pick(kit), fridge = objTiles([k], 'fridge')[0], cooker = objTiles([k], 'cooker')[0];
+      c.job = { fridge, cooker, serve: pick(serve) }; const s = stand(fridge, c);
+      if (s != null && goTo(c, s)) { c.st = 'toFridge'; c.status = 'Getting ingredients from the fridge'; return; }
+    }
+    if (!c.path.length && Math.random() < dt * .3) goTo(c, randFree(kit[0].tiles) ?? tileOf(c), true);
+    c.status = soon ? 'Kitchen stocked for the meal' : 'Waiting for the next meal';
+    return;
+  }
+  if (c.path.length) return;
+  const j = c.job;
+  if (c.st === 'toFridge') { c.st = 'fridge'; c.t = .8; }
+  else if (c.st === 'fridge') { if ((c.t -= dt) <= 0) { const s = stand(j.cooker, c); if (s != null && goTo(c, s)) { c.st = 'toCook'; c.status = 'Cooking'; } else c.st = 'idle'; } }
+  else if (c.st === 'toCook') { c.st = 'cook'; c.t = 4; c.dir = Math.atan2(center(j.cooker).y - c.y, center(j.cooker).x - c.x); }
+  else if (c.st === 'cook') { c.work += dt * 10; if (Math.random() < dt * 6) dust.push({ x: center(j.cooker).x + (Math.random() - .5) * 12, y: center(j.cooker).y - 4, r: 3, life: .7, steam: true }); if ((c.t -= dt) <= 0) { c.carry = true; c.carryCol = '#c9d1d6'; const s = stand(j.serve, c); if (s != null && goTo(c, s)) { c.st = 'toServe'; c.status = 'Taking food to the serving table'; } else { c.st = 'idle'; c.carry = false; } } }
+  else if (c.st === 'toServe') { c.st = 'serve'; c.t = .6; }
+  else if (c.st === 'serve') { if ((c.t -= dt) <= 0) { sv()[j.serve] = (sv()[j.serve] || 0) + 8; c.carry = false; c.st = 'idle'; } }
+}
+
+/* ---------- Doctors ---------- */
+function updateDoctor(d, dt) {
+  if (d.st === 'idle') {
+    const p = inmates.find(q => q.sick && q.task && q.task.kind === 'doctor' && q.task.phase === 'use' && !doctors.some(o => o.target === q));
+    if (p) { for (const n of nbrs(tileOf(p))) if (!blocked(n, 'staff') && goTo(d, n)) { d.st = 'toTreat'; d.target = p; d.status = `Going to treat ${p.name}`; return; } }
+    const inf = validRooms(R.INFIRMARY); d.status = inf.length ? 'Waiting for patients' : 'No working infirmary (needs a medical bed)';
+    if (inf.length && !d.path.length && Math.random() < dt * .2) goTo(d, randFree(inf[0].tiles) ?? tileOf(d), true);
+    return;
+  }
+  const p = d.target; if (!inmates.includes(p) || !p.sick) { d.st = 'idle'; d.target = null; return; }
+  if (d.path.length) return;
+  if (d.st === 'toTreat') { d.st = 'treat'; d.t = 4; d.dir = Math.atan2(p.y - d.y, p.x - d.x); d.status = `Treating ${p.name}`; p.status = `Being treated by ${d.name}`; }
+  else if ((d.t -= dt) <= 0) { p.sick = false; p.n.health = 100; p.searchProg = 0; p.redo = true; d.st = 'idle'; d.target = null; toastFn(`${d.name} treated ${p.name}`); }
+  else p.searchProg = 1 - d.t / 4;
+}
+function dailyIllness() { let n = 0; for (const p of inmates) if (p.processed !== false && !p.sick && Math.random() < .05 + (p.n.hygiene < 25 ? .1 : 0)) { p.sick = true; p.n.health = 60; p.redo = true; n++; } if (n) toastFn(`${n} inmate${n > 1 ? 's are' : ' is'} feeling sick${doctors.length && validRooms(R.INFIRMARY).length ? ' and heading to the infirmary' : ' — you need a doctor and an infirmary'}`); }
+
+/* ---------- Family visits ---------- */
+const SHIRTS = ['#c0392b', '#2e86c1', '#27ae60', '#8e44ad', '#d35400', '#566573', '#f1c40f', '#16a085'];
+function startVisits() {
+  for (const r of validRooms(R.VISITATION)) for (const tb of objTiles([r], 'table')) {
+    const sides = nbrs(tb).filter(t => r.tiles.includes(t) && !blocked(t, 'inmate')); if (sides.length < 2) continue;
+    const p = inmates.filter(x => x.processed !== false && !x.visit && !x.sick && x.home != null).sort((a, b) => a.n.family - b.n.family)[0];
+    if (!p || p.n.family > 85) return;
+    const v = person('visitor', (Math.random() < .5 ? 1 : COLS - 2) * T, (BUILD_ROWS + .5) * T); v.shirt = pick(SHIRTS);
+    if (!goTo(v, sides[0], false)) continue;
+    const vis = { p, v, left: 25, on: false }; p.visit = vis; v.visit = vis; visitors.push(v); visits.push(vis);
+    p.task = { kind: 'visit', tile: sides[1], phase: 'go' }; if (!goTo(p, sides[1], false)) { endVisit(vis); continue; }
+  }
+}
+function endVisit(vis) { vis.done = true; vis.p.visit = null; vis.p.redo = true; vis.v.leaving = true; goTo(vis.v, sidewalk(vis.v.x < WW / 2 ? 1 : COLS - 2), false); }
+function updateVisits(gm) {
+  for (const vis of visits) {
+    if (vis.done) continue;
+    if (actNow() !== 'Visits') { endVisit(vis); continue; }
+    if (!vis.p.path.length && !vis.v.path.length) { vis.on = true; vis.v.status = `Visiting ${vis.p.name}`; vis.left -= gm; vis.p.n.family += 2.5 * gm; vis.v.dir = Math.atan2(vis.p.y - vis.v.y, vis.p.x - vis.v.x); vis.p.dir = vis.v.dir + Math.PI; if (vis.left <= 0) endVisit(vis); }
+    else vis.v.status = `Coming to visit ${vis.p.name}`;
+  }
+  visits = visits.filter(v => !v.done);
+  visitors = visitors.filter(v => !(v.leaving && !v.path.length));
+}
+
+/* ---------- Hour change ---------- */
+let lastHourSeen = -1;
+function onHour(h) {
+  const prev = S.regime[(h + 23) % 24], act = S.regime[h];
+  if (prev === 'Eat' && act !== 'Eat') S.servings = {};
+  if (act === 'Visits' && prev !== 'Visits') startVisits();
+}

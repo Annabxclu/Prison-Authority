@@ -35,13 +35,14 @@ const OBJ = [null,
   { k: 'weights', n: 'Weights', c: 250, out: true },
   { k: 'phone', n: 'Phone booth', c: 200, out: true },
   { k: 'plant', n: 'Plant', c: 40, out: true },
-  { k: 'tree', n: 'Tree', c: 80, out: true }
+  { k: 'tree', n: 'Tree', c: 80, out: true },
+  { k: 'serving', n: 'Serving table', c: 200 }
 ];
 const OK = {}; OBJ.forEach((o, i) => { if (o) OK[o.k] = i; });
 const ROOMS = [null,
   { n: 'Cell', col: '#f0a43a', need: [['bed', 1], ['toilet', 1]], max: 12 },
   { n: 'Holding cell', col: '#e0784a', need: [['bench', 1]] },
-  { n: 'Canteen', col: '#5aa9e6', need: [['table', 1]] },
+  { n: 'Canteen', col: '#5aa9e6', need: [['table', 1], ['serving', 1]] },
   { n: 'Kitchen', col: '#e06c6c', need: [['cooker', 1], ['fridge', 1], ['sink', 1]] },
   { n: 'Showers', col: '#45c4c4', need: [['shower', 1]] },
   { n: 'Yard', col: '#7bd07f', outdoor: true, min: 16 },
@@ -57,11 +58,11 @@ const ROOMS = [null,
   { n: 'Deliveries', col: '#c8c8c8', outdoor: true, min: 4 },
   { n: 'Reception', col: '#ff9f6b', need: [['desk', 1], ['chair', 1], ['bench', 1]] }
 ];
-const R = { CELL: 1, CANTEEN: 3, SHOWERS: 5, YARD: 6, DELIVERIES: 16, RECEPTION: 17 };
+const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, INFIRMARY: 10, VISITATION: 11, COMMON: 15, DELIVERIES: 16, RECEPTION: 17 };
 const SEARCH_TIME = 6; // seconds at 1x for a guard to search a new arrival
 const CONTRABAND = ['a homemade knife', 'a phone', 'drugs hidden in a shoe', 'a lighter', 'cash sewn into a jacket', 'a lock pick'];
 const WORK_TIME = { floor: .45, wall: .8, door: 1.2, obj: .8 };
-const FUNDING = 75, WAGE = { worker: 40, guard: 60 }, HIRE = { worker: 500, guard: 800 };
+const FUNDING = 75, WAGE = { worker: 40, guard: 60, cook: 50, doctor: 90 }, HIRE = { worker: 500, guard: 800, cook: 600, doctor: 1200 };
 const SKIN = ['#f1c7a1', '#d9a47a', '#b97a52', '#8d5a3b', '#5e3b26'], HAIR = ['#2a1d14', '#5a3a1e', '#a46a2c', '#d8b26a', '#1a1a1a', '#7b7b7b'];
 const FN = ['Marcus', 'Tyrone', 'Luis', 'Omar', 'Derek', 'Kevin', 'Andre', 'Carlos', 'Shane', 'Victor', 'Malik', 'Travis', 'Ruben', 'Leon', 'Calvin', 'Sean', 'Rashad', 'Wesley', 'Hector', 'Jamal', 'Ivan', 'Dale', 'Frank', 'Hank', 'Pete', 'Rosa', 'Tina', 'Gwen', 'Nadia', 'Joyce'];
 const LN = ['Hayes', 'Stewart', 'Jimenez', 'Lee', 'Price', 'Ward', 'Brooks', 'Reyes', 'Foster', 'Bennett', 'Coleman', 'Ortiz', 'Palmer', 'Hunt', 'Gray', 'Mendoza', 'Russell', 'Butler', 'Webb', 'Kowalski', 'Nash', 'Dunn', 'Pike'];

@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s);
 let tool = 'look', sub = { wall: 1, floor: 1, door: 1, obj: OK.bed, zone: 1 }, rot = 0;
 const TOOLS = [
-  ['look', 'Look'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['bulldoze', 'Demolish'], ['|'], ['staff', 'Staff'], ['bus', 'Bus']
+  ['look', 'Look'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['bulldoze', 'Demolish'], ['|'], ['regime', 'Regime'], ['report', 'Report'], ['staff', 'Staff'], ['bus', 'Bus']
 ];
 let ICONS = null;
 function makeIcons() {
@@ -14,7 +14,7 @@ function makeIcons() {
     wall: thumb(g => { g.fillStyle = '#3a3e43'; g.fillRect(2, 9, 28, 14); g.fillStyle = '#6c737a'; g.fillRect(3, 10, 26, 10); g.strokeStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.moveTo(3, 15); g.lineTo(29, 15); g.moveTo(12, 10); g.lineTo(12, 15); g.moveTo(21, 15); g.lineTo(21, 20); g.stroke(); }),
     fence: thumb(g => { g.strokeStyle = '#c9d0d6'; g.setLineDash([2, 2]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(2, 16); g.lineTo(30, 16); g.stroke(); g.setLineDash([]); g.fillStyle = '#6b737a'; [6, 16, 26].forEach(x => { g.beginPath(); g.arc(x, 16, 3, 0, 7); g.fill(); }); }),
     bulldoze: thumb(g => { g.fillStyle = '#f2c230'; g.fillRect(6, 12, 16, 10); g.fillStyle = '#3a3e43'; g.fillRect(4, 22, 20, 5); g.fillStyle = '#8f9aa5'; g.fillRect(22, 10, 6, 14); }),
-    staff: P('worker'), bus: thumb(g => drawBusAt(g, -40, 6)), rotate: thumb(g => { g.strokeStyle = '#dfe6ec'; g.lineWidth = 3; g.beginPath(); g.arc(16, 16, 9, -1.2, 4); g.stroke(); g.fillStyle = '#dfe6ec'; g.beginPath(); g.moveTo(20, 2); g.lineTo(26, 8); g.lineTo(18, 10); g.fill(); })
+    staff: P('worker'), regime: thumb(g => { g.fillStyle = '#e7edf3'; g.beginPath(); g.arc(16, 16, 12, 0, 7); g.fill(); g.strokeStyle = '#1d2329'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(16, 16); g.lineTo(16, 8); g.moveTo(16, 16); g.lineTo(22, 19); g.stroke(); }), report: thumb(g => { g.fillStyle = '#c9a46a'; g.fillRect(7, 4, 18, 24); g.fillStyle = '#f4efe6'; g.fillRect(9, 8, 14, 18); g.fillStyle = '#5a6a7a'; for (let k = 0; k < 4; k++) g.fillRect(11, 11 + k * 4, 10 - (k % 2) * 3, 2); }), bus: thumb(g => drawBusAt(g, -40, 6)), rotate: thumb(g => { g.strokeStyle = '#dfe6ec'; g.lineWidth = 3; g.beginPath(); g.arc(16, 16, 9, -1.2, 4); g.stroke(); g.fillStyle = '#dfe6ec'; g.beginPath(); g.moveTo(20, 2); g.lineTo(26, 8); g.lineTo(18, 10); g.fill(); })
   };
   ICONS.floor = FLOORS.map((F, k) => F && thumb(g => { g.fillStyle = F.col; g.fillRect(3, 3, 26, 26); g.strokeStyle = 'rgba(0,0,0,.2)'; g.strokeRect(3.5, 3.5, 25, 25); if (F.grid) { g.beginPath(); g.moveTo(16, 3); g.lineTo(16, 29); g.moveTo(3, 16); g.lineTo(29, 16); g.stroke(); } if (F.plank) { g.beginPath(); for (let y = 9; y < 29; y += 6) { g.moveTo(3, y); g.lineTo(29, y); } g.stroke(); } }));
   ICONS.door = DOORS.map((D, k) => D && thumb(g => { g.save(); g.translate(16, 16); if (k === 4) { g.fillStyle = '#6b737a'; g.fillRect(-16, -3, 4, 6); g.fillRect(12, -3, 4, 6); g.strokeStyle = '#c9d0d6'; g.strokeRect(-12, -3, 24, 6); } else { g.fillStyle = '#3a3e43'; g.fillRect(-16, -7, 4, 14); g.fillRect(12, -7, 4, 14); g.fillStyle = k === 2 ? '#8a949c' : k === 3 ? '#4f6f96' : '#9a7048'; g.fillRect(-12, -4, 24, 8); if (k === 2) { g.fillStyle = '#5c656d'; for (let x = -9; x < 12; x += 5) g.fillRect(x, -4, 1.6, 8); } if (k === 3) { g.fillStyle = '#f2c230'; g.fillRect(-12, -1, 24, 2); } } g.restore(); }));
@@ -55,7 +55,7 @@ function renderBar() {
 function bindDock() {
   $('.dock').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.tool) { const t = b.dataset.tool; if (t === 'staff') return openStaff(); if (t === 'bus') return callBus(false); tool = t; ghost = null; }
+    if (b.dataset.tool) { const t = b.dataset.tool; if (t === 'staff') return openStaff(); if (t === 'regime') return openRegime(); if (t === 'report') return openReport(); if (t === 'bus') return callBus(false); tool = t; ghost = null; }
     if (b.dataset.sub != null) sub[tool] = +b.dataset.sub;
     if (b.dataset.rot) rot = (rot + 1) % 4;
     renderBar();
@@ -146,8 +146,9 @@ function showInfo() {
     const objs = Object.entries(a.obj); if (objs.length) h += `<div class="mut" style="margin-top:4px">${objs.map(([k, n]) => `${n} ${esc(OBJ[OK[k]].n.toLowerCase())}${n > 1 ? 's' : ''}`).join(' · ')}</div>`;
     if (a.zone === R.CELL && a.valid) { const who = inmates.filter(p => a.beds.includes(p.home)); h += `<div style="margin-top:4px">${who.length ? 'Occupied by ' + who.map(p => esc(p.name)).join(', ') : 'Empty'}</div>`; }
   } else {
-    const role = a.kind === 'inmate' ? 'Inmate' : a.kind === 'guard' ? 'Guard' : 'Construction worker';
-    h = `<h3>${esc(a.name)}</h3><div class="mut">${role}</div><div style="margin-top:4px">${esc(a.status)}</div>${a.kind === 'inmate' ? `<div class="mut" style="margin-top:4px">${a.home != null ? 'Has a cell' : 'No cell yet'}</div>` : ''}`;
+    const roleName = { inmate: 'Inmate', guard: 'Guard', worker: 'Construction worker', cook: 'Cook', doctor: 'Doctor', visitor: 'Visitor' }[a.kind];
+    h = `<h3>${esc(a.name)}</h3><div class="mut">${roleName}${a.sick ? ' · <span class="bad">sick</span>' : ''}${a.flagged ? ` · <span class="bad">had ${esc(a.flagged)} at intake</span>` : ''}</div><div style="margin-top:4px">${esc(a.status)}</div>`;
+    if (a.kind === 'inmate' && a.n) h += `<div class="needs">${NEEDS.map(([k, l]) => { const v = Math.round(a.n[k]); return `<span>${l}</span><i><b style="width:${v}%;background:${v < 30 ? '#e5484d' : v < 55 ? '#e8b931' : '#4cc38a'}"></b></i>`; }).join('')}<span>Mood</span><i><b style="width:${Math.round(a.mood || 0)}%;background:#7fb3ff"></b></i></div>`;
   }
   $('#infoBody').innerHTML = h; el.classList.add('show');
 }
@@ -157,8 +158,8 @@ function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').classLi
 function closeSheet() { $('#sheet').classList.remove('show'); }
 function openStaff() {
   const row = (kind, label, list, desc) => `<div class="srow"><div><b>${label}</b> <span class="mut">× ${list.length}</span><div class="mut small">${desc}</div></div><div class="row"><button class="btn" data-dismiss="${kind}" ${list.length ? '' : 'disabled'}>Dismiss</button><button class="btn pri" data-hire="${kind}">Hire ${fmt(HIRE[kind])}</button></div></div>`;
-  openSheet(`<h2>Staff</h2>${row('worker', 'Construction workers', workers, `Fetch materials and build everything you plan. ${fmt(WAGE.worker)}/day each.`)}${row('guard', 'Guards', guards, `Patrol the prison. ${fmt(WAGE.guard)}/day each.`)}
-    <p class="mut small">Each inmate brings ${fmt(FUNDING)} a day in government funding, paid at midnight along with wages. More staff roles (cooks, doctors, teachers…) come in the next stage.</p>`);
+  openSheet(`<h2>Staff</h2>${row('worker', 'Construction workers', workers, `Fetch materials and build everything you plan. ${fmt(WAGE.worker)}/day each.`)}${row('guard', 'Guards', guards, `Search new arrivals, lock and unlock cell doors, patrol. ${fmt(WAGE.guard)}/day each.`)}${row('cook', 'Cooks', cooks, `Cook in the kitchen and fill the serving tables before meals. ${fmt(WAGE.cook)}/day each.`)}${row('doctor', 'Doctors', doctors, `Treat sick inmates in the infirmary. ${fmt(WAGE.doctor)}/day each.`)}
+    <p class="mut small">Each inmate brings ${fmt(FUNDING)} a day in government funding, paid at midnight along with wages.</p>`);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-hire],[data-dismiss],[data-menu],#sheetClose,#infoClose'); if (!b) return;
@@ -169,3 +170,34 @@ document.addEventListener('click', e => {
 });
 let toastT = 0;
 toastFn = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
+
+/* ---------- Regime and report ---------- */
+function openRegime() {
+  const cells = S.regime.map((a, h) => `<button class="rg" data-rg="${h}" style="background:${ACT_COL[a]}"><span>${String(h).padStart(2, '0')}:00</span>${a}</button>`).join('');
+  openSheet(`<h2>Daily regime</h2><p class="mut small">Tap an hour to change what inmates do. Guards lock cell doors for Sleep and Lockup and unlock them otherwise.</p><div class="rgrid">${cells}</div>
+    <div class="legend">${ACTS.map(a => `<span><i style="background:${ACT_COL[a]}"></i>${a}: ${ACT_TXT[a]}</span>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><button class="btn" data-rgreset="1">Reset to default</button></div>`);
+}
+function openReport() {
+  const live = inmates.filter(p => p.processed !== false && p.n);
+  const avg = k => live.length ? live.reduce((s, p) => s + p.n[k], 0) / live.length : 0;
+  const warn = [], has = z => validRooms(z).length > 0;
+  if (!has(R.CANTEEN)) warn.push('No working canteen (needs walls, a door, tables and a serving table).');
+  if (!has(R.KITCHEN)) warn.push('No working kitchen (needs a cooker, fridge and sink).');
+  if (!cooks.length) warn.push('No cooks — nobody will serve meals. Hire one in Staff.');
+  if (!has(R.SHOWERS)) warn.push('No shower room — hygiene will drop.');
+  if (!has(R.YARD)) warn.push('No yard — recreation will suffer.');
+  if (!guards.length) warn.push('No guards — nobody can search arrivals or unlock cell doors.');
+  if (inmates.some(p => p.sick) && (!doctors.length || !has(R.INFIRMARY))) warn.push('Sick inmates need a doctor and an infirmary (medical bed).');
+  if (!has(R.VISITATION)) warn.push('No visitation room — families can\'t visit (needs a table and 2 chairs).');
+  if (!objTiles(rooms.filter(r => r.valid), 'phone').length) warn.push('No phone booths — another way for inmates to keep in touch with family.');
+  const sick = inmates.filter(p => p.sick).length, waiting = inmates.filter(p => p.processed === false).length;
+  openSheet(`<h2>Prison report</h2><p class="mut small">${live.length} inmates housed · ${waiting} in intake · ${sick} sick · now: ${ACT_TXT[actNow()]}</p>
+    ${live.length ? `<div class="needs big">${NEEDS.map(([k, l]) => { const v = Math.round(avg(k)); return `<span>${l}</span><i><b style="width:${v}%;background:${v < 30 ? '#e5484d' : v < 55 ? '#e8b931' : '#4cc38a'}"></b></i><em>${v}</em>`; }).join('')}</div>` : '<p class="mut">No inmates yet.</p>'}
+    <h3 style="margin-top:14px">To fix</h3>${warn.length ? warn.map(w => `<div class="warn">${esc(w)}</div>`).join('') : '<div class="warn good">Everything inmates need is in place.</div>'}`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rg],[data-rgreset]'); if (!b) return;
+  if (b.dataset.rgreset) S.regime = defaultRegime(); else { const h = +b.dataset.rg; S.regime[h] = ACTS[(ACTS.indexOf(S.regime[h]) + 1) % ACTS.length]; }
+  inmates.forEach(p => p.redo = true); markDirty(); openRegime();
+});

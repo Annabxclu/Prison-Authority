@@ -50,6 +50,7 @@ function drawDoor(c, i, x, y, open) {
   if (!open && t === 3) { c.fillStyle = '#f2c230'; c.fillRect(-12, -1, 24, 2); }
   if (!open && t === 1) { c.fillStyle = '#d9b26a'; c.beginPath(); c.arc(8, 0, 1.6, 0, 7); c.fill(); }
   c.restore();
+  if (S.locked[i]) { c.fillStyle = '#e5484d'; rr(c, x + 11, y + 12, 10, 8, 2); c.fill(); c.strokeStyle = '#e5484d'; c.lineWidth = 2; c.beginPath(); c.arc(x + 16, y + 12, 3, Math.PI, 0); c.stroke(); }
 }
 /* Objects: drawn in a 32×32 box, rotated in quarter turns. plan = blueprint look */
 function drawObj(c, o, x, y, rot, plan) {
@@ -75,6 +76,7 @@ function drawObj(c, o, x, y, rot, plan) {
     case 'weights': c.fillStyle = col('#3f4a56'); rr(c, 10, 6, 12, 22, 3); c.fill(); c.fillStyle = col('#9aa3ab'); c.fillRect(2, 9, 28, 2); c.fillStyle = col('#1f2328'); c.fillRect(2, 5, 4, 10); c.fillRect(26, 5, 4, 10); break;
     case 'phone': c.fillStyle = col('#2c4f8a'); rr(c, 6, 4, 20, 24, 3); c.fill(); c.fillStyle = col('#cfe0f0'); c.fillRect(9, 7, 14, 10); c.fillStyle = col('#1d1f22'); rr(c, 11, 19, 10, 5, 2); c.fill(); break;
     case 'plant': c.fillStyle = col('#9a6a44'); c.beginPath(); c.arc(16, 16, 9, 0, 7); c.fill(); c.fillStyle = col('#3f8f45'); for (const [a, r] of [[0, 6], [2, 6], [4, 6], [1, 4], [3, 4], [5, 4]]) { c.beginPath(); c.arc(16 + Math.cos(a) * r, 16 + Math.sin(a) * r, 4.5, 0, 7); c.fill(); } break;
+    case 'serving': c.fillStyle = col('#aeb6bd'); rr(c, 1, 7, 30, 18, 3); c.fill(); c.fillStyle = col('#d9dee2'); c.fillRect(3, 9, 26, 3); c.fillStyle = col('#8a949c'); for (const x of [4, 13, 22]) { rr(c, x, 13, 7, 9, 2); c.fill(); } c.fillStyle = col('#d9a441'); c.fillRect(5, 15, 5, 5); c.fillStyle = col('#7cb342'); c.fillRect(14, 15, 5, 5); c.fillStyle = col('#c0392b'); c.fillRect(23, 15, 5, 5); break;
     case 'tree': c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.arc(19, 19, 13, 0, 7); c.fill(); c.fillStyle = col('#2f6b2a'); c.beginPath(); c.arc(16, 15, 14, 0, 7); c.fill(); c.fillStyle = col('#3f8a36'); c.beginPath(); c.arc(13, 12, 9, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.08)'; c.beginPath(); c.arc(11, 10, 4, 0, 7); c.fill(); break;
   }
   c.restore();
@@ -90,10 +92,10 @@ function drawPerson(c, a, now) {
   }
   c.rotate(a.dir);
   const s = a.moving ? Math.sin(a.phase) : 0;
-  const body = a.kind === 'inmate' ? '#e87a1e' : a.kind === 'guard' ? '#2c4f8a' : '#f2c230';
-  const dark = a.kind === 'inmate' ? '#b85a10' : a.kind === 'guard' ? '#1d3760' : '#c79a12';
+  const body = { inmate: '#e87a1e', guard: '#2c4f8a', worker: '#f2c230', cook: '#f4f4f2', doctor: '#7fc4d8' }[a.kind] || a.shirt || '#888';
+  const dark = { inmate: '#b85a10', guard: '#1d3760', worker: '#c79a12', cook: '#c6c6c0', doctor: '#4a93a8' }[a.kind] || 'rgba(0,0,0,.35)';
   c.fillStyle = '#2a2a2a'; c.beginPath(); c.ellipse(3 * s, -4, 3.4, 2.3, 0, 0, 7); c.ellipse(-3 * s, 4, 3.4, 2.3, 0, 0, 7); c.fill();
-  const working = a.kind === 'worker' && a.st === 'work', frisk = a.kind === 'guard' && a.st === 'search';
+  const working = (a.kind === 'worker' && a.st === 'work') || (a.kind === 'cook' && a.st === 'cook'), frisk = (a.kind === 'guard' && (a.st === 'search' || a.st === 'keys')) || (a.kind === 'doctor' && a.st === 'treat');
   if (a.handsUp) { // arms raised out to the sides while being searched
     c.fillStyle = dark; c.beginPath(); c.ellipse(1, -12, 3, 4.5, 0, 0, 7); c.ellipse(1, 12, 3, 4.5, 0, 0, 7); c.fill();
     c.fillStyle = a.skin; c.beginPath(); c.arc(1, -16.5, 2.4, 0, 7); c.arc(1, 16.5, 2.4, 0, 7); c.fill();
@@ -105,11 +107,15 @@ function drawPerson(c, a, now) {
   c.fillStyle = body; c.beginPath(); c.ellipse(0, 0, 6.5, 9.5, 0, 0, 7); c.fill(); c.strokeStyle = dark; c.lineWidth = 1.2; c.stroke();
   if (a.kind === 'worker') { c.strokeStyle = '#e6e9ec'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-2, -8.5); c.lineTo(-2, 8.5); c.stroke(); }
   if (a.kind === 'guard') { c.fillStyle = '#f2c230'; c.fillRect(1, -5, 2, 2); }
+  if (a.hasTray) { c.fillStyle = '#c9d1d6'; c.fillRect(7, -6, 9, 12); c.fillStyle = '#d9a441'; c.fillRect(9, -4, 3, 3); c.fillStyle = '#7cb342'; c.fillRect(12, 0, 3, 3); }
+  if (a.kind === 'cook' && a.carry) { c.fillStyle = '#c9d1d6'; c.fillRect(7, -7, 10, 14); c.fillStyle = '#9aa4ac'; c.fillRect(7, -3, 10, 1.5); c.fillRect(7, 2, 10, 1.5); }
   if (a.kind === 'worker' && a.carry && !working) { c.fillStyle = a.carryCol || '#9a7048'; c.fillRect(7, -7, 9, 14); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.strokeRect(7, -7, 9, 14); c.beginPath(); c.moveTo(7, 0); c.lineTo(16, 0); c.stroke(); }
-  if (working) { const armF = Math.sin(a.work) * 3 + 6; c.save(); c.translate(armF + 5, -8.5); c.rotate(Math.sin(a.work) * .9); c.fillStyle = '#7a5a3a'; c.fillRect(0, -1, 9, 2); c.fillStyle = '#8f9aa5'; c.fillRect(8, -3, 3, 6); c.restore(); }
+  if (working && a.kind === 'worker') { const armF = Math.sin(a.work) * 3 + 6; c.save(); c.translate(armF + 5, -8.5); c.rotate(Math.sin(a.work) * .9); c.fillStyle = '#7a5a3a'; c.fillRect(0, -1, 9, 2); c.fillStyle = '#8f9aa5'; c.fillRect(8, -3, 3, 6); c.restore(); }
   c.fillStyle = a.skin; c.beginPath(); c.arc(1, 0, 5.2, 0, 7); c.fill();
   if (a.kind === 'worker') { c.fillStyle = '#f5c518'; c.beginPath(); c.arc(1, 0, 5.8, 0, 7); c.fill(); c.strokeStyle = '#c99a07'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-4, 0); c.lineTo(6, 0); c.stroke(); c.fillStyle = '#e0b20f'; c.fillRect(5, -4, 2.5, 8); }
   else if (a.kind === 'guard') { c.fillStyle = '#1d3760'; c.beginPath(); c.arc(1, 0, 5.6, 0, 7); c.fill(); c.fillStyle = '#14294a'; rr(c, 4.5, -4.5, 4.5, 9, 2); c.fill(); c.fillStyle = '#f2c230'; c.fillRect(0, -1, 2, 2); }
+  else if (a.kind === 'cook') { c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, 0, 6.6, 0, 7); c.fill(); c.strokeStyle = '#d6d6d0'; c.lineWidth = 1; c.beginPath(); c.arc(0, 0, 4, 0, 7); c.stroke(); }
+  else if (a.kind === 'doctor') { c.fillStyle = '#2f8f8f'; c.beginPath(); c.arc(0, 0, 5.4, 0, 7); c.fill(); }
   else if (!a.bald) { c.fillStyle = a.hair; c.beginPath(); c.arc(1, 0, 5.3, Math.PI * .55, Math.PI * 1.45); c.fill(); }
   c.restore();
 }
@@ -120,6 +126,11 @@ function drawBubble(c, a) {
   if (a.bubble === 'food') { c.beginPath(); c.moveTo(x - 3, y - 5); c.lineTo(x - 3, y + 5); c.moveTo(x - 5, y - 5); c.lineTo(x - 5, y - 1); c.moveTo(x - 1, y - 5); c.lineTo(x - 1, y - 1); c.moveTo(x + 3, y - 5); c.lineTo(x + 3, y + 5); c.stroke(); }
   else if (a.bubble === 'yard') { c.fillStyle = '#4cae4c'; c.beginPath(); c.arc(x, y - 2, 4.5, 0, 7); c.fill(); c.fillStyle = '#7a5a3a'; c.fillRect(x - 1, y + 1, 2, 5); }
   else if (a.bubble === 'shower') { c.fillStyle = '#3d8fd6'; c.beginPath(); c.moveTo(x, y - 6); c.quadraticCurveTo(x + 5, y + 1, x, y + 5); c.quadraticCurveTo(x - 5, y + 1, x, y - 6); c.fill(); }
+  else if (a.bubble === 'sleep') { c.font = "700 11px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3b4a7a'; c.fillText('Zz', x, y + 1); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
+  else if (a.bubble === 'toilet') { c.fillStyle = '#7d93a0'; c.fillRect(x - 3, y - 6, 6, 3); c.beginPath(); c.ellipse(x, y + 1, 4, 5, 0, 0, 7); c.fill(); }
+  else if (a.bubble === 'ball') { c.fillStyle = '#e07b39'; c.beginPath(); c.arc(x, y, 5.5, 0, 7); c.fill(); c.strokeStyle = '#7a3c12'; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 5.5, y); c.lineTo(x + 5.5, y); c.moveTo(x, y - 5.5); c.lineTo(x, y + 5.5); c.stroke(); }
+  else if (a.bubble === 'heart') { c.fillStyle = '#e5484d'; c.beginPath(); c.moveTo(x, y + 5); c.bezierCurveTo(x - 9, y - 2, x - 3, y - 8, x, y - 3); c.bezierCurveTo(x + 3, y - 8, x + 9, y - 2, x, y + 5); c.fill(); }
+  else if (a.bubble === 'cross') { c.fillStyle = '#e5484d'; c.fillRect(x - 1.8, y - 6, 3.6, 12); c.fillRect(x - 6, y - 1.8, 12, 3.6); }
   else if (a.bubble === 'box') { c.fillStyle = '#9a7048'; c.fillRect(x - 5, y - 5, 10, 9); c.strokeStyle = '#6d4c2c'; c.strokeRect(x - 5, y - 5, 10, 9); }
   else { c.font = "700 13px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', x, y + 1); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
 }

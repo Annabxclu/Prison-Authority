@@ -81,6 +81,15 @@ input[type=text],input[type=email],input[type=password]{width:100%;min-height:44
 .seg button:last-child{border-right:0}.seg button.on{background:#3a2a17;color:#ffcf9e}
 .chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px;color:#c3ccd5;cursor:pointer}
 .chk input{width:20px;height:20px;margin-top:1px}
+.needs{display:grid;grid-template-columns:6.5em 1fr;gap:4px 8px;align-items:center;margin-top:8px;font-size:12px;color:#aab6c2}
+.needs.big{grid-template-columns:7em 1fr 2.2em;font-size:14px}.needs em{font-style:normal;text-align:right;font-family:'IBM Plex Mono',monospace}
+.needs i{display:block;height:7px;background:#0d1114;border-radius:4px;overflow:hidden}.needs b{display:block;height:100%}
+.rgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.rg{min-height:52px;border:0;border-radius:8px;color:#fff;font-size:12px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.rg span{font:500 11px 'IBM Plex Mono',monospace;opacity:.85}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:12px;color:#aab6c2}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.warn{padding:7px 10px;border-left:3px solid #e8b931;background:rgba(232,185,49,.1);border-radius:6px;margin-bottom:6px;font-size:14px}.warn.good{border-left-color:#4cc38a;background:rgba(76,195,138,.1)}
+@media (max-width:700px){.rgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:700px){.pill.small#saveText,#counts{display:none}.toast{top:auto;bottom:220px}.top .pill{min-height:36px;padding:4px 10px}#counts{font-size:12px;gap:8px}.bar button{min-width:58px;height:56px}.bar button img{width:26px;height:26px}.info{top:auto;bottom:150px}}
 
 </style>
@@ -102,7 +111,7 @@ input[type=text],input[type=email],input[type=password]{width:100%;min-height:44
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · early version (stage 1: building)</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · early version (stage 2: prison life)</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -144,13 +153,14 @@ const OBJ = [null,
   { k: 'weights', n: 'Weights', c: 250, out: true },
   { k: 'phone', n: 'Phone booth', c: 200, out: true },
   { k: 'plant', n: 'Plant', c: 40, out: true },
-  { k: 'tree', n: 'Tree', c: 80, out: true }
+  { k: 'tree', n: 'Tree', c: 80, out: true },
+  { k: 'serving', n: 'Serving table', c: 200 }
 ];
 const OK = {}; OBJ.forEach((o, i) => { if (o) OK[o.k] = i; });
 const ROOMS = [null,
   { n: 'Cell', col: '#f0a43a', need: [['bed', 1], ['toilet', 1]], max: 12 },
   { n: 'Holding cell', col: '#e0784a', need: [['bench', 1]] },
-  { n: 'Canteen', col: '#5aa9e6', need: [['table', 1]] },
+  { n: 'Canteen', col: '#5aa9e6', need: [['table', 1], ['serving', 1]] },
   { n: 'Kitchen', col: '#e06c6c', need: [['cooker', 1], ['fridge', 1], ['sink', 1]] },
   { n: 'Showers', col: '#45c4c4', need: [['shower', 1]] },
   { n: 'Yard', col: '#7bd07f', outdoor: true, min: 16 },
@@ -166,11 +176,11 @@ const ROOMS = [null,
   { n: 'Deliveries', col: '#c8c8c8', outdoor: true, min: 4 },
   { n: 'Reception', col: '#ff9f6b', need: [['desk', 1], ['chair', 1], ['bench', 1]] }
 ];
-const R = { CELL: 1, CANTEEN: 3, SHOWERS: 5, YARD: 6, DELIVERIES: 16, RECEPTION: 17 };
+const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, INFIRMARY: 10, VISITATION: 11, COMMON: 15, DELIVERIES: 16, RECEPTION: 17 };
 const SEARCH_TIME = 6; // seconds at 1x for a guard to search a new arrival
 const CONTRABAND = ['a homemade knife', 'a phone', 'drugs hidden in a shoe', 'a lighter', 'cash sewn into a jacket', 'a lock pick'];
 const WORK_TIME = { floor: .45, wall: .8, door: 1.2, obj: .8 };
-const FUNDING = 75, WAGE = { worker: 40, guard: 60 }, HIRE = { worker: 500, guard: 800 };
+const FUNDING = 75, WAGE = { worker: 40, guard: 60, cook: 50, doctor: 90 }, HIRE = { worker: 500, guard: 800, cook: 600, doctor: 1200 };
 const SKIN = ['#f1c7a1', '#d9a47a', '#b97a52', '#8d5a3b', '#5e3b26'], HAIR = ['#2a1d14', '#5a3a1e', '#a46a2c', '#d8b26a', '#1a1a1a', '#7b7b7b'];
 const FN = ['Marcus', 'Tyrone', 'Luis', 'Omar', 'Derek', 'Kevin', 'Andre', 'Carlos', 'Shane', 'Victor', 'Malik', 'Travis', 'Ruben', 'Leon', 'Calvin', 'Sean', 'Rashad', 'Wesley', 'Hector', 'Jamal', 'Ivan', 'Dale', 'Frank', 'Hank', 'Pete', 'Rosa', 'Tina', 'Gwen', 'Nadia', 'Joyce'];
 const LN = ['Hayes', 'Stewart', 'Jimenez', 'Lee', 'Price', 'Ward', 'Brooks', 'Reyes', 'Foster', 'Bennett', 'Coleman', 'Ortiz', 'Palmer', 'Hunt', 'Gray', 'Mendoza', 'Russell', 'Butler', 'Webb', 'Kowalski', 'Nash', 'Dunn', 'Pike'];
@@ -182,7 +192,7 @@ const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(
 /* ================= World state ================= */
 let S = null;                  // the saved game
 let COLS = 0, ROWS = 0, N = 0, BUILD_ROWS = 0, WW = 0, WH = 0;
-const ARR = ['floorT', 'floorS', 'wallT', 'wallS', 'doorT', 'doorS', 'objT', 'objS', 'objR', 'zone'];
+const ARR = ['floorT', 'floorS', 'wallT', 'wallS', 'doorT', 'doorS', 'objT', 'objS', 'objR', 'zone', 'locked'];
 const I = (x, y) => y * COLS + x;
 const inb = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
 const buildable = (x, y) => inb(x, y) && y < BUILD_ROWS;
@@ -193,7 +203,7 @@ function setDims(cols, rows) { COLS = cols; ROWS = rows; N = cols * rows; BUILD_
 function newWorld(cfg) {
   const size = cfg.size === 'Large' ? [110, 80] : [72, 52];
   setDims(size[0], size[1]);
-  S = { v: 1, id: uid(), name: cfg.name, cols: COLS, rows: ROWS, money: cfg.money, tmin: 7 * 60, created: Date.now(), jobs: [], seq: 1, pallets: [], stats: { built: 0, deliveries: 0, arrivals: 0 } };
+  S = { v: 1, id: uid(), name: cfg.name, cols: COLS, rows: ROWS, money: cfg.money, tmin: 7 * 60, created: Date.now(), jobs: [], seq: 1, pallets: [], stats: { built: 0, deliveries: 0, arrivals: 0 }, regime: defaultRegime(), servings: {} };
   ARR.forEach(k => S[k] = new Uint8Array(N));
   // scatter some trees on the site
   for (let k = 0; k < N / 60; k++) { const x = Math.floor(Math.random() * COLS), y = Math.floor(Math.random() * (BUILD_ROWS - 2)); const i = I(x, y); S.objT[i] = OK.tree; S.objS[i] = 2; S.objR[i] = Math.floor(Math.random() * 4); }
@@ -201,9 +211,10 @@ function newWorld(cfg) {
 }
 
 /* ---------- Walkability ---------- */
-// who: 'inmate' or 'staff'
+// who: 'inmate', 'visitor' or 'staff' (staff have keys to every door)
 function blocked(i, who) {
-  if (S.doorS[i] === 2) return who === 'inmate' && !DOORS[S.doorT[i]].inmates;
+  if (S.doorS[i] === 1 && who === 'staff') return false; // planned doorway: staff can step through the gap
+  if (S.doorS[i] === 2) return who !== 'staff' && (!DOORS[S.doorT[i]].inmates || (who === 'inmate' && S.locked[i] >= 1));
   if (S.wallS[i] === 2) return true;
   if (S.objS[i] === 2 && !OBJ[S.objT[i]].walk) return true;
   return false;
@@ -253,6 +264,7 @@ function planFoundation(r) {
 function planDoor(i, type) {
   if (S.doorT[i]) { toastFn('There is already a door here'); return; }
   if (!S.wallT[i]) { toastFn('Doors go into a wall or fence — tap one'); return; }
+  { const x = i % COLS, y = (i - x) / COLS; for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const n = I(x + dx, y + dy); if (inb(x + dx, y + dy) && S.objT[n] && !OBJ[S.objT[n]].walk) { toastFn('Something is in the way of that doorway — move it first'); return; } } }
   if (!spend(DOORS[type].c)) return;
   S.doorT[i] = type; S.doorS[i] = 1; addJob('door', i); dirty(i);
 }
@@ -260,6 +272,7 @@ function planObj(i, o, rot) {
   const O = OBJ[o];
   if (S.wallT[i] || S.doorT[i] || S.objT[i]) { toastFn('That tile is taken'); return; }
   if (!O.out && !(S.floorS[i] && FLOORS[S.floorT[i]].indoor)) { toastFn(`${O.n}s go on an indoor floor — lay a foundation first`); return; }
+  if (!O.walk) { const x = i % COLS, y = (i - x) / COLS; for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (inb(x + dx, y + dy) && S.doorT[I(x + dx, y + dy)]) { toastFn('That would block a doorway — leave the tile in front of doors clear'); return; } }
   if (!spend(O.c)) return;
   S.objT[i] = o; S.objS[i] = 1; S.objR[i] = rot; addJob('obj', i); dirty(i);
 }
@@ -354,16 +367,16 @@ function undo() {
 function b64(a) { let s = ''; for (let k = 0; k < a.length; k += 8192) s += String.fromCharCode.apply(null, a.subarray(k, k + 8192)); return btoa(s); }
 function unb64(s) { const b = atob(s), a = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) a[k] = b.charCodeAt(k); return a; }
 function serialize() {
-  const o = { v: 1, id: S.id, name: S.name, cols: S.cols, rows: S.rows, money: S.money, tmin: S.tmin, seq: S.seq, created: S.created, stats: S.stats, pallets: S.pallets,
+  const o = { v: 1, id: S.id, name: S.name, cols: S.cols, rows: S.rows, money: S.money, tmin: S.tmin, seq: S.seq, created: S.created, stats: S.stats, pallets: S.pallets, regime: S.regime,
     jobs: S.jobs.map(j => ({ id: j.id, k: j.k, i: j.i, t: j.t })), people: savePeople() };
   ARR.forEach(k => o[k] = b64(S[k]));
   return JSON.stringify(o);
 }
 function deserialize(json) {
   const o = JSON.parse(json); setDims(o.cols, o.rows);
-  S = { v: 1, id: o.id, name: o.name, cols: o.cols, rows: o.rows, money: o.money, tmin: o.tmin, seq: o.seq, created: o.created, stats: o.stats || { built: 0, deliveries: 0, arrivals: 0 }, pallets: o.pallets || [],
+  S = { v: 1, id: o.id, name: o.name, cols: o.cols, rows: o.rows, money: o.money, tmin: o.tmin, seq: o.seq, created: o.created, stats: o.stats || { built: 0, deliveries: 0, arrivals: 0 }, pallets: o.pallets || [], regime: o.regime || defaultRegime(), servings: {},
     jobs: (o.jobs || []).map(j => Object.assign({ prog: 0, by: null, wait: 0 }, j)) };
-  ARR.forEach(k => S[k] = unb64(o[k]));
+  ARR.forEach(k => S[k] = o[k] ? unb64(o[k]) : new Uint8Array(N));
   loadPeople(o.people || {});
   return S;
 }
@@ -420,6 +433,7 @@ function drawDoor(c, i, x, y, open) {
   if (!open && t === 3) { c.fillStyle = '#f2c230'; c.fillRect(-12, -1, 24, 2); }
   if (!open && t === 1) { c.fillStyle = '#d9b26a'; c.beginPath(); c.arc(8, 0, 1.6, 0, 7); c.fill(); }
   c.restore();
+  if (S.locked[i]) { c.fillStyle = '#e5484d'; rr(c, x + 11, y + 12, 10, 8, 2); c.fill(); c.strokeStyle = '#e5484d'; c.lineWidth = 2; c.beginPath(); c.arc(x + 16, y + 12, 3, Math.PI, 0); c.stroke(); }
 }
 /* Objects: drawn in a 32×32 box, rotated in quarter turns. plan = blueprint look */
 function drawObj(c, o, x, y, rot, plan) {
@@ -445,6 +459,7 @@ function drawObj(c, o, x, y, rot, plan) {
     case 'weights': c.fillStyle = col('#3f4a56'); rr(c, 10, 6, 12, 22, 3); c.fill(); c.fillStyle = col('#9aa3ab'); c.fillRect(2, 9, 28, 2); c.fillStyle = col('#1f2328'); c.fillRect(2, 5, 4, 10); c.fillRect(26, 5, 4, 10); break;
     case 'phone': c.fillStyle = col('#2c4f8a'); rr(c, 6, 4, 20, 24, 3); c.fill(); c.fillStyle = col('#cfe0f0'); c.fillRect(9, 7, 14, 10); c.fillStyle = col('#1d1f22'); rr(c, 11, 19, 10, 5, 2); c.fill(); break;
     case 'plant': c.fillStyle = col('#9a6a44'); c.beginPath(); c.arc(16, 16, 9, 0, 7); c.fill(); c.fillStyle = col('#3f8f45'); for (const [a, r] of [[0, 6], [2, 6], [4, 6], [1, 4], [3, 4], [5, 4]]) { c.beginPath(); c.arc(16 + Math.cos(a) * r, 16 + Math.sin(a) * r, 4.5, 0, 7); c.fill(); } break;
+    case 'serving': c.fillStyle = col('#aeb6bd'); rr(c, 1, 7, 30, 18, 3); c.fill(); c.fillStyle = col('#d9dee2'); c.fillRect(3, 9, 26, 3); c.fillStyle = col('#8a949c'); for (const x of [4, 13, 22]) { rr(c, x, 13, 7, 9, 2); c.fill(); } c.fillStyle = col('#d9a441'); c.fillRect(5, 15, 5, 5); c.fillStyle = col('#7cb342'); c.fillRect(14, 15, 5, 5); c.fillStyle = col('#c0392b'); c.fillRect(23, 15, 5, 5); break;
     case 'tree': c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.arc(19, 19, 13, 0, 7); c.fill(); c.fillStyle = col('#2f6b2a'); c.beginPath(); c.arc(16, 15, 14, 0, 7); c.fill(); c.fillStyle = col('#3f8a36'); c.beginPath(); c.arc(13, 12, 9, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.08)'; c.beginPath(); c.arc(11, 10, 4, 0, 7); c.fill(); break;
   }
   c.restore();
@@ -460,10 +475,10 @@ function drawPerson(c, a, now) {
   }
   c.rotate(a.dir);
   const s = a.moving ? Math.sin(a.phase) : 0;
-  const body = a.kind === 'inmate' ? '#e87a1e' : a.kind === 'guard' ? '#2c4f8a' : '#f2c230';
-  const dark = a.kind === 'inmate' ? '#b85a10' : a.kind === 'guard' ? '#1d3760' : '#c79a12';
+  const body = { inmate: '#e87a1e', guard: '#2c4f8a', worker: '#f2c230', cook: '#f4f4f2', doctor: '#7fc4d8' }[a.kind] || a.shirt || '#888';
+  const dark = { inmate: '#b85a10', guard: '#1d3760', worker: '#c79a12', cook: '#c6c6c0', doctor: '#4a93a8' }[a.kind] || 'rgba(0,0,0,.35)';
   c.fillStyle = '#2a2a2a'; c.beginPath(); c.ellipse(3 * s, -4, 3.4, 2.3, 0, 0, 7); c.ellipse(-3 * s, 4, 3.4, 2.3, 0, 0, 7); c.fill();
-  const working = a.kind === 'worker' && a.st === 'work', frisk = a.kind === 'guard' && a.st === 'search';
+  const working = (a.kind === 'worker' && a.st === 'work') || (a.kind === 'cook' && a.st === 'cook'), frisk = (a.kind === 'guard' && (a.st === 'search' || a.st === 'keys')) || (a.kind === 'doctor' && a.st === 'treat');
   if (a.handsUp) { // arms raised out to the sides while being searched
     c.fillStyle = dark; c.beginPath(); c.ellipse(1, -12, 3, 4.5, 0, 0, 7); c.ellipse(1, 12, 3, 4.5, 0, 0, 7); c.fill();
     c.fillStyle = a.skin; c.beginPath(); c.arc(1, -16.5, 2.4, 0, 7); c.arc(1, 16.5, 2.4, 0, 7); c.fill();
@@ -475,11 +490,15 @@ function drawPerson(c, a, now) {
   c.fillStyle = body; c.beginPath(); c.ellipse(0, 0, 6.5, 9.5, 0, 0, 7); c.fill(); c.strokeStyle = dark; c.lineWidth = 1.2; c.stroke();
   if (a.kind === 'worker') { c.strokeStyle = '#e6e9ec'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-2, -8.5); c.lineTo(-2, 8.5); c.stroke(); }
   if (a.kind === 'guard') { c.fillStyle = '#f2c230'; c.fillRect(1, -5, 2, 2); }
+  if (a.hasTray) { c.fillStyle = '#c9d1d6'; c.fillRect(7, -6, 9, 12); c.fillStyle = '#d9a441'; c.fillRect(9, -4, 3, 3); c.fillStyle = '#7cb342'; c.fillRect(12, 0, 3, 3); }
+  if (a.kind === 'cook' && a.carry) { c.fillStyle = '#c9d1d6'; c.fillRect(7, -7, 10, 14); c.fillStyle = '#9aa4ac'; c.fillRect(7, -3, 10, 1.5); c.fillRect(7, 2, 10, 1.5); }
   if (a.kind === 'worker' && a.carry && !working) { c.fillStyle = a.carryCol || '#9a7048'; c.fillRect(7, -7, 9, 14); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.strokeRect(7, -7, 9, 14); c.beginPath(); c.moveTo(7, 0); c.lineTo(16, 0); c.stroke(); }
-  if (working) { const armF = Math.sin(a.work) * 3 + 6; c.save(); c.translate(armF + 5, -8.5); c.rotate(Math.sin(a.work) * .9); c.fillStyle = '#7a5a3a'; c.fillRect(0, -1, 9, 2); c.fillStyle = '#8f9aa5'; c.fillRect(8, -3, 3, 6); c.restore(); }
+  if (working && a.kind === 'worker') { const armF = Math.sin(a.work) * 3 + 6; c.save(); c.translate(armF + 5, -8.5); c.rotate(Math.sin(a.work) * .9); c.fillStyle = '#7a5a3a'; c.fillRect(0, -1, 9, 2); c.fillStyle = '#8f9aa5'; c.fillRect(8, -3, 3, 6); c.restore(); }
   c.fillStyle = a.skin; c.beginPath(); c.arc(1, 0, 5.2, 0, 7); c.fill();
   if (a.kind === 'worker') { c.fillStyle = '#f5c518'; c.beginPath(); c.arc(1, 0, 5.8, 0, 7); c.fill(); c.strokeStyle = '#c99a07'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-4, 0); c.lineTo(6, 0); c.stroke(); c.fillStyle = '#e0b20f'; c.fillRect(5, -4, 2.5, 8); }
   else if (a.kind === 'guard') { c.fillStyle = '#1d3760'; c.beginPath(); c.arc(1, 0, 5.6, 0, 7); c.fill(); c.fillStyle = '#14294a'; rr(c, 4.5, -4.5, 4.5, 9, 2); c.fill(); c.fillStyle = '#f2c230'; c.fillRect(0, -1, 2, 2); }
+  else if (a.kind === 'cook') { c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, 0, 6.6, 0, 7); c.fill(); c.strokeStyle = '#d6d6d0'; c.lineWidth = 1; c.beginPath(); c.arc(0, 0, 4, 0, 7); c.stroke(); }
+  else if (a.kind === 'doctor') { c.fillStyle = '#2f8f8f'; c.beginPath(); c.arc(0, 0, 5.4, 0, 7); c.fill(); }
   else if (!a.bald) { c.fillStyle = a.hair; c.beginPath(); c.arc(1, 0, 5.3, Math.PI * .55, Math.PI * 1.45); c.fill(); }
   c.restore();
 }
@@ -490,6 +509,11 @@ function drawBubble(c, a) {
   if (a.bubble === 'food') { c.beginPath(); c.moveTo(x - 3, y - 5); c.lineTo(x - 3, y + 5); c.moveTo(x - 5, y - 5); c.lineTo(x - 5, y - 1); c.moveTo(x - 1, y - 5); c.lineTo(x - 1, y - 1); c.moveTo(x + 3, y - 5); c.lineTo(x + 3, y + 5); c.stroke(); }
   else if (a.bubble === 'yard') { c.fillStyle = '#4cae4c'; c.beginPath(); c.arc(x, y - 2, 4.5, 0, 7); c.fill(); c.fillStyle = '#7a5a3a'; c.fillRect(x - 1, y + 1, 2, 5); }
   else if (a.bubble === 'shower') { c.fillStyle = '#3d8fd6'; c.beginPath(); c.moveTo(x, y - 6); c.quadraticCurveTo(x + 5, y + 1, x, y + 5); c.quadraticCurveTo(x - 5, y + 1, x, y - 6); c.fill(); }
+  else if (a.bubble === 'sleep') { c.font = "700 11px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3b4a7a'; c.fillText('Zz', x, y + 1); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
+  else if (a.bubble === 'toilet') { c.fillStyle = '#7d93a0'; c.fillRect(x - 3, y - 6, 6, 3); c.beginPath(); c.ellipse(x, y + 1, 4, 5, 0, 0, 7); c.fill(); }
+  else if (a.bubble === 'ball') { c.fillStyle = '#e07b39'; c.beginPath(); c.arc(x, y, 5.5, 0, 7); c.fill(); c.strokeStyle = '#7a3c12'; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 5.5, y); c.lineTo(x + 5.5, y); c.moveTo(x, y - 5.5); c.lineTo(x, y + 5.5); c.stroke(); }
+  else if (a.bubble === 'heart') { c.fillStyle = '#e5484d'; c.beginPath(); c.moveTo(x, y + 5); c.bezierCurveTo(x - 9, y - 2, x - 3, y - 8, x, y - 3); c.bezierCurveTo(x + 3, y - 8, x + 9, y - 2, x, y + 5); c.fill(); }
+  else if (a.bubble === 'cross') { c.fillStyle = '#e5484d'; c.fillRect(x - 1.8, y - 6, 3.6, 12); c.fillRect(x - 6, y - 1.8, 12, 3.6); }
   else if (a.bubble === 'box') { c.fillStyle = '#9a7048'; c.fillRect(x - 5, y - 5, 10, 9); c.strokeStyle = '#6d4c2c'; c.strokeRect(x - 5, y - 5, 10, 9); }
   else { c.font = "700 13px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', x, y + 1); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
 }
@@ -573,12 +597,12 @@ function render(now) {
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) ctx.drawImage(chunk(cx, cy).cv, cx * CH * T, cy * CH * T);
   const c = ctx, people = agents();
   const tx0 = Math.floor(wx0 / T) - 1, ty0 = Math.floor(wy0 / T) - 1, tx1 = Math.ceil(wx1 / T) + 1, ty1 = Math.ceil(wy1 / T) + 1;
-  for (const i of doorTiles) { const x = i % COLS, y = (i - x) / COLS; if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue; const p = center(i); const open = S.doorS[i] === 2 && people.some(a => Math.abs(a.x - p.x) < T * 1.05 && Math.abs(a.y - p.y) < T * 1.05); drawDoor(c, i, x * T, y * T, open); }
+  for (const i of doorTiles) { const x = i % COLS, y = (i - x) / COLS; if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue; const p = center(i); const open = S.doorS[i] === 2 && !S.locked[i] && people.some(a => Math.abs(a.x - p.x) < T * 1.05 && Math.abs(a.y - p.y) < T * 1.05); drawDoor(c, i, x * T, y * T, open); }
   for (const j of S.jobs) if (j.prog > 0) { const x = (j.i % COLS) * T, y = Math.floor(j.i / COLS) * T; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x + 3, y - 6, T - 6, 5); c.fillStyle = '#f5c518'; c.fillRect(x + 3, y - 6, (T - 6) * j.prog, 5); }
   for (const p of S.pallets) drawPallet(c, p);
-  for (const p of inmates) if (p.searchProg > 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(p.x - 14, p.y - 26, 28, 5); c.fillStyle = '#7fb3ff'; c.fillRect(p.x - 14, p.y - 26, 28 * p.searchProg, 5); }
+  for (const p of inmates) if (p.searchProg > 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(p.x - 14, p.y - 26, 28, 5); c.fillStyle = p.sick ? '#8fe0a0' : '#7fb3ff'; c.fillRect(p.x - 14, p.y - 26, 28 * p.searchProg, 5); }
   drawVehicles(c);
-  for (const d of dust) { c.fillStyle = `rgba(210,200,180,${d.life})`; c.beginPath(); c.arc(d.x, d.y, d.r * (1.6 - d.life), 0, 7); c.fill(); }
+  for (const d of dust) { c.fillStyle = d.steam ? `rgba(235,242,248,${d.life})` : `rgba(210,200,180,${d.life})`; c.beginPath(); c.arc(d.x, d.y, d.r * (1.6 - d.life), 0, 7); c.fill(); }
   const vis = people.filter(a => a.x > wx0 - 40 && a.x < wx1 + 40 && a.y > wy0 - 40 && a.y < wy1 + 40).sort((a, b) => a.y - b.y);
   vis.forEach(a => drawPerson(c, a, now));
   if (selected && selected.x != null) { c.strokeStyle = '#ffb066'; c.lineWidth = 2.5; c.beginPath(); c.arc(selected.x, selected.y, 15, 0, 7); c.stroke(); }
@@ -628,7 +652,7 @@ function drawMini() {
 
 /* ================= People, vehicles and their behaviour ================= */
 let workers = [], guards = [], inmates = [], truck = null, bus = null, now = 0;
-const agents = () => workers.concat(guards, inmates);
+const agents = () => workers.concat(guards, cooks, doctors, visitors, inmates);
 function person(kind, x, y) { return { kind, name: pick(FN) + ' ' + pick(LN), x, y, dir: -Math.PI / 2, phase: 0, path: [], skin: pick(SKIN), hair: pick(HAIR), bald: Math.random() < .2, status: '', bubble: null, sleep: false, carry: false, work: 0, st: 'idle', jobs: [] }; }
 const sidewalk = x => I(Math.max(0, Math.min(COLS - 1, x)), BUILD_ROWS);
 const tileOf = a => I(Math.max(0, Math.min(COLS - 1, Math.floor(a.x / T))), Math.max(0, Math.min(ROWS - 1, Math.floor(a.y / T))));
@@ -744,56 +768,16 @@ function updateDeliveries(dt) {
 }
 function drawVehicles(c) { if (truck) drawTruckAt(c, truck.x, truck.y, truck.load); if (bus) drawBusAt(c, bus.x, (BUILD_ROWS + 1) * T + 2); }
 
-/* ---------- Guards ---------- */
-function updateGuard(g, dt) {
-  // intake searches come first
-  if (g.st === 'toSearch') {
-    const p = g.target; if (!inmates.includes(p) || p.processed) { g.st = 'idle'; g.target = null; return; }
-    if (!g.path.length) { g.st = 'search'; g.t = SEARCH_TIME; g.dir = Math.atan2(p.y - g.y, p.x - g.x); p.intake = 'searching'; p.handsUp = true; p.dir = g.dir + Math.PI; p.status = `Being searched by ${g.name}`; g.status = `Searching ${p.name}`; }
-    return;
-  }
-  if (g.st === 'search') {
-    const p = g.target; if (!inmates.includes(p)) { g.st = 'idle'; return; }
-    g.t -= dt; p.searchProg = 1 - g.t / SEARCH_TIME;
-    if (g.t <= 0) {
-      p.handsUp = false; p.searchProg = 0; p.processed = true; p.intake = 'done'; p.retarget = true; g.st = 'idle'; g.target = null; g.next = now + 800;
-      if (Math.random() < .15) { const item = pick(CONTRABAND); S.stats.contraband = (S.stats.contraband || 0) + 1; toastFn(`Intake search: ${g.name} found ${item} on ${p.name}`); p.flagged = item; }
-      assignCells(); markDirty();
-    }
-    return;
-  }
-  const waiting = inmates.find(p => !p.processed && p.intake === 'waiting' && !p.path.length && !guards.some(o => o.target === p));
-  if (waiting) {
-    const t = tileOf(waiting), x = t % COLS, y = (t - x) / COLS;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const n = I(x + dx, y + dy); if (inb(x + dx, y + dy) && !blocked(n, 'staff') && goTo(g, n)) { g.st = 'toSearch'; g.target = waiting; g.status = `Going to search ${waiting.name}`; return; } }
-  }
-  if (g.path.length || now < (g.next || 0)) return;
-  const pool = []; for (let k = 0; k < 40; k++) { const i = Math.floor(Math.random() * N); if (S.floorS[i] >= 2 && !blocked(i, 'staff')) pool.push(i); }
-  goTo(g, pool.length ? pick(pool) : sidewalk(20 + Math.floor(Math.random() * 20)), true); g.next = now + 3000 + Math.random() * 6000; g.status = 'On patrol';
-}
-
 /* ---------- Inmates ---------- */
 function cellSlots() { return validRooms(R.CELL).flatMap(r => r.beds); }
 function assignCells() {
   const slots = new Set(cellSlots()), taken = new Set();
-  for (const p of inmates) { if (p.home != null && slots.has(p.home) && !taken.has(p.home)) taken.add(p.home); else if (p.home != null) { p.home = null; p.retarget = true; } }
-  for (const p of inmates) if (p.home == null && p.processed !== false) { const free = [...slots].find(s => !taken.has(s)); if (free != null) { p.home = free; taken.add(free); p.retarget = true; } }
+  for (const p of inmates) { if (p.home != null && slots.has(p.home) && !taken.has(p.home)) taken.add(p.home); else if (p.home != null) { p.home = null; p.redo = true; } }
+  for (const p of inmates) if (p.home == null && p.processed !== false) { const free = [...slots].find(s => !taken.has(s)); if (free != null) { p.home = free; taken.add(free); p.redo = true; } }
 }
 const freeCells = () => { const used = new Set(inmates.map(p => p.home)); return cellSlots().filter(s => !used.has(s)).length; };
 function roomsChanged() { if (inmates) assignCells(); }
-function activity(h) { if (h < 7 || h >= 22) return 'sleep'; if (h === 7 || h === 12 || h === 17) return 'eat'; if ((h >= 8 && h <= 11) || (h >= 13 && h <= 15)) return 'yard'; if (h === 16 || h === 18) return 'shower'; return 'cell'; }
-const randFree = tiles => { const w = tiles.filter(t => !blocked(t, 'inmate')); return w.length ? pick(w) : null; };
-function targetFor(p, h) {
-  p.sleep = false; p.bubble = null; p.wantSleep = false;
-  if (p.home == null) { p.status = 'Waiting — no finished cell for them'; p.bubble = '?'; return sidewalk(Math.floor(COLS / 2) - 4 + Math.floor(Math.random() * 8)); }
-  const cell = rooms.find(r => r.beds.includes(p.home)); const inCell = () => randFree(cell ? cell.tiles : [p.home]) ?? p.home;
-  const a = activity(h);
-  if (a === 'sleep') { p.status = 'Sleeping'; p.wantSleep = true; return p.home; }
-  if (a === 'eat') { const c = validRooms(R.CANTEEN); if (c.length) { const r = pick(c); const seats = r.tiles.filter(t => !blocked(t, 'inmate') && [1, -1, COLS, -COLS].some(d => S.objT[t + d] === OK.table && S.objS[t + d] === 2)); p.status = 'Eating in the canteen'; return pick(seats.length ? seats : r.tiles.filter(t => !blocked(t, 'inmate'))); } p.status = 'Eating in their cell — no canteen'; p.bubble = 'food'; return inCell(); }
-  if (a === 'yard') { const y = validRooms(R.YARD); if (y.length) { p.status = 'In the yard'; return randFree(pick(y).tiles) ?? inCell(); } p.status = 'Stuck in their cell — no yard'; p.bubble = 'yard'; return inCell(); }
-  if (a === 'shower') { const s = validRooms(R.SHOWERS); if (s.length) { const r = pick(s); const sh = r.tiles.filter(t => S.objT[t] === OK.shower && S.objS[t] === 2); p.status = 'Taking a shower'; return pick(sh.length ? sh : r.tiles); } p.status = 'Can\'t shower — no shower room'; p.bubble = 'shower'; return inCell(); }
-  p.status = 'Free time in their cell'; return inCell();
-}
+const randFree = tiles => { const w = (tiles || []).filter(t => !blocked(t, 'inmate')); return w.length ? pick(w) : null; };
 function updateIntake(p) {
   const rec = validRooms(R.RECEPTION);
   if (!rec.length) { p.status = 'Waiting outside — no reception room to process them'; p.bubble = '?'; if (p.intake !== 'outside' && !p.path.length) { p.intake = 'outside'; goTo(p, sidewalk(Math.floor(COLS / 2) - 3 + Math.floor(Math.random() * 6)), true); } return; }
@@ -806,12 +790,9 @@ function updateIntake(p) {
   if (p.intake === 'walking' && !p.path.length) p.intake = 'waiting';
   if (p.intake === 'waiting') { p.status = guards.length ? 'Waiting in reception to be searched' : 'Waiting in reception — no guards to search them'; p.bubble = guards.length ? null : '?'; }
 }
-let retargetBudget = 0;
-function updateInmate(p, h, dt) {
+function updateInmate(p, gm, hourChanged) {
   if (p.processed === false) { if (p.intake !== 'searching') updateIntake(p); return; }
-  if ((p.retarget || p.hour !== h) && retargetBudget > 0) { retargetBudget--; p.retarget = false; p.hour = h; const t = targetFor(p, h); if (t != null && !goTo(p, t, !p.wantSleep)) p.bubble = p.bubble || '?'; }
-  if (!p.path.length && p.wantSleep && tileOf(p) === p.home) { p.sleep = true; const c = center(p.home); p.x = c.x; p.y = c.y + 2; }
-  if (!p.path.length && !p.sleep && p.status === 'In the yard' && Math.random() < dt * .25) { const r = roomAt(tileOf(p)); if (r && r.zone === R.YARD) goTo(p, randFree(r.tiles) ?? tileOf(p), true); }
+  updateInmateLife(p, gm, hourChanged);
 }
 
 /* ---------- Bus ---------- */
@@ -825,39 +806,278 @@ function callBus(auto) {
 function updateBus(dt) {
   if (!bus) return; const stopX = Math.floor(COLS / 2) * T - 80;
   if (bus.st === 'in') { bus.x = Math.min(stopX, bus.x + 260 * dt); if (bus.x >= stopX) { bus.st = 'stop'; bus.t = 0; } }
-  else if (bus.st === 'stop') { bus.t += dt; if (bus.n > 0 && bus.t > .5) { bus.t = 0; bus.n--; const p = person('inmate', (Math.floor(COLS / 2) + .5) * T, (BUILD_ROWS + .5) * T); p.home = null; p.processed = false; p.intake = 'new'; inmates.push(p); S.stats.arrivals++; assignCells(); } if (bus.n <= 0 && bus.t > 1) bus.st = 'out'; }
+  else if (bus.st === 'stop') { bus.t += dt; if (bus.n > 0 && bus.t > .5) { bus.t = 0; bus.n--; const p = person('inmate', (Math.floor(COLS / 2) + .5) * T, (BUILD_ROWS + .5) * T); p.home = null; p.processed = false; p.intake = 'new'; p.n = freshNeeds(); inmates.push(p); S.stats.arrivals++; assignCells(); } if (bus.n <= 0 && bus.t > 1) bus.st = 'out'; }
   else { bus.x += 300 * dt; if (bus.x > WW + 120) bus = null; }
 }
 
 /* ---------- Staff ---------- */
+const STAFF_LIST = k => ({ worker: workers, guard: guards, cook: cooks, doctor: doctors })[k];
+const STAFF_NAME = { worker: 'a construction worker', guard: 'a guard', cook: 'a cook', doctor: 'a doctor' };
 function hire(kind) {
   if (!spend(HIRE[kind])) return;
-  const p = person(kind, .5 * T, (BUILD_ROWS + .5) * T); (kind === 'worker' ? workers : guards).push(p);
-  goTo(p, sidewalk(4 + Math.floor(Math.random() * 6)), true); toastFn(`Hired ${kind === 'worker' ? 'a construction worker' : 'a guard'}: ${p.name}`);
+  const p = person(kind, .5 * T, (BUILD_ROWS + .5) * T); STAFF_LIST(kind).push(p);
+  goTo(p, sidewalk(4 + Math.floor(Math.random() * 6)), true); toastFn(`Hired ${STAFF_NAME[kind]}: ${p.name}`);
 }
-function dismiss(kind) { const list = kind === 'worker' ? workers : guards; if (!list.length) return; const p = list.pop(); if (kind === 'worker') releaseJobs(p); toastFn(`${p.name} has left`); }
+function dismiss(kind) { const list = STAFF_LIST(kind); if (!list.length) return; const p = list.pop(); if (kind === 'worker') releaseJobs(p); toastFn(`${p.name} has left`); }
 
 /* ---------- Save / load people ---------- */
-function savePeople() { return { workers: workers.length, guards: guards.length, inmates: inmates.map(p => ({ n: p.name, s: p.skin, h: p.hair, b: p.bald, home: p.home, x: Math.round(p.x), y: Math.round(p.y), pr: p.processed !== false, f: p.flagged || null })) }; }
+function savePeople() { return { workers: workers.length, guards: guards.length, cooks: cooks.length, doctors: doctors.length, inmates: inmates.map(p => ({ n: p.name, s: p.skin, h: p.hair, b: p.bald, home: p.home, x: Math.round(p.x), y: Math.round(p.y), pr: p.processed !== false, f: p.flagged || null, nd: p.n, sk: !!p.sick })) }; }
 function loadPeople(o) {
-  workers = []; guards = []; inmates = []; truck = null; bus = null;
+  workers = []; guards = []; inmates = []; cooks = []; doctors = []; visitors = []; visits = []; truck = null; bus = null;
   for (let k = 0; k < (o.workers ?? 6); k++) workers.push(person('worker', (2 + k * 1.3) * T, (BUILD_ROWS + .5) * T));
-  for (let k = 0; k < (o.guards ?? 2); k++) guards.push(person('guard', (COLS - 6 + k * 2) * T, (BUILD_ROWS + .5) * T));
-  for (const q of (o.inmates || [])) { const p = person('inmate', q.x, q.y); Object.assign(p, { name: q.n, skin: q.s, hair: q.h, bald: q.b, home: q.home, retarget: true, processed: q.pr !== false, intake: q.pr === false ? 'new' : 'done', flagged: q.f || null }); inmates.push(p); }
+  for (let k = 0; k < (o.guards ?? 3); k++) guards.push(person('guard', (COLS - 6 + k * 2) * T, (BUILD_ROWS + .5) * T));
+  for (let k = 0; k < (o.cooks ?? 1); k++) cooks.push(person('cook', (8 + k * 1.5) * T, (BUILD_ROWS + .5) * T));
+  for (let k = 0; k < (o.doctors ?? 0); k++) doctors.push(person('doctor', (12 + k * 1.5) * T, (BUILD_ROWS + .5) * T));
+  for (const q of (o.inmates || [])) { const p = person('inmate', q.x, q.y); Object.assign(p, { name: q.n, skin: q.s, hair: q.h, bald: q.b, home: q.home, redo: true, processed: q.pr !== false, intake: q.pr === false ? 'new' : 'done', flagged: q.f || null, n: q.nd || freshNeeds(), sick: !!q.sk }); inmates.push(p); }
 }
 
 /* ---------- Day cycle & economy ---------- */
 function newDay(day) {
-  const inc = inmates.length * FUNDING, wages = workers.length * WAGE.worker + guards.length * WAGE.guard;
+  const inc = inmates.length * FUNDING, wages = workers.length * WAGE.worker + guards.length * WAGE.guard + cooks.length * WAGE.cook + doctors.length * WAGE.doctor;
+  dailyIllness();
   S.money += inc - wages;
   toastFn(`Day ${day}: ${fmt(inc)} funding for ${inmates.length} inmate${inmates.length === 1 ? '' : 's'}, ${fmt(wages)} wages`);
+}
+
+/* ================= Prison life: regime, needs, guards, cooks, doctors, visits ================= */
+const ACTS = ['Sleep', 'Lockup', 'Eat', 'Shower', 'Yard', 'Free', 'Visits'];
+const ACT_COL = { Sleep: '#3b4a7a', Lockup: '#8a3b3b', Eat: '#3f9b5f', Shower: '#2f9fa8', Yard: '#7aa84a', Free: '#b08a52', Visits: '#a868a8' };
+const ACT_TXT = { Sleep: 'Sleep in cells', Lockup: 'Locked in cells', Eat: 'Meal in the canteen', Shower: 'Shower time', Yard: 'Yard time', Free: 'Free time', Visits: 'Family visits' };
+function defaultRegime() { const r = Array(24).fill('Free'); [0, 1, 2, 3, 4, 5, 6, 22, 23].forEach(h => r[h] = 'Sleep'); r[7] = r[12] = r[17] = 'Eat'; r[8] = r[9] = r[13] = r[14] = r[19] = 'Yard'; r[11] = 'Shower'; r[15] = 'Visits'; r[21] = 'Lockup'; return r; }
+const NEEDS = [['hunger', 'Hunger', 'food'], ['sleep', 'Sleep', 'sleep'], ['hygiene', 'Hygiene', 'shower'], ['bladder', 'Bladder', 'toilet'], ['rec', 'Recreation', 'ball'], ['family', 'Family', 'heart'], ['health', 'Health', 'cross']];
+const freshNeeds = () => ({ hunger: 55 + Math.random() * 30, sleep: 60 + Math.random() * 30, hygiene: 40 + Math.random() * 40, bladder: 50 + Math.random() * 40, rec: 40 + Math.random() * 40, family: 30 + Math.random() * 50, health: 100 });
+const hourNow = () => Math.floor((S.tmin % 1440) / 60);
+const actNow = () => S.regime[hourNow()];
+let cooks = [], doctors = [], visitors = [], visits = [];
+const sv = () => S.servings || (S.servings = {});
+
+/* ---------- small helpers ---------- */
+const objTiles = (rs, k) => rs.flatMap(r => r.tiles.filter(t => S.objT[t] === OK[k] && S.objS[t] === 2));
+const nbrs = i => { const x = i % COLS, y = (i - x) / COLS, o = []; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inb(x + dx, y + dy)) o.push(I(x + dx, y + dy)); return o; };
+const taken = (t, me) => inmates.some(o => o !== me && o.task && o.task.tile === t);
+const freeNear = (t, who, me) => nbrs(t).filter(n => !blocked(n, who) && !taken(n, me));
+function homeRoom(p) { return p.home == null ? null : rooms.find(r => r.beds.includes(p.home)) || null; }
+function inCell(p) { const r = homeRoom(p); return r ? (randFree(r.tiles) ?? p.home) : p.home; }
+
+/* ---------- Needs ---------- */
+function updateNeeds(p, gm) {
+  const n = p.n;
+  n.hunger -= .1 * gm; n.sleep += p.sleep ? .3 * gm : -.06 * gm; n.hygiene -= .05 * gm; n.bladder -= .15 * gm; n.rec -= .06 * gm; n.family -= .015 * gm; if (p.sick) n.health -= .05 * gm;
+  for (const k in n) n[k] = Math.max(0, Math.min(100, n[k]));
+  p.mood = (n.hunger * 1.3 + n.sleep + n.hygiene * .8 + n.bladder * .7 + n.rec + n.family * .7 + n.health * 1.2) / 6.7;
+  if (!p.forcedBubble) { let low = null, lv = 28; for (const [k, , ic] of NEEDS) if (n[k] < lv) { lv = n[k]; low = ic; } p.bubble = low; }
+}
+
+/* ---------- Choosing what to do ---------- */
+function setTask(p, t) {
+  p.sleep = false; p.forcedBubble = false; t.phase = 'go'; p.task = t; p.status = t.label;
+  if (t.tile != null && !goTo(p, t.tile, !!t.jitter)) { const keyPath = astar(tileOf(p), t.tile, 'inmateKey');
+    if (keyPath) { for (const i of keyPath) if (S.locked[i]) unlockReq.set(i, S.tmin + 30); p.task = { kind: 'stuck', until: S.tmin + 2 }; p.status = 'Waiting for a guard to unlock a door'; }
+    else { p.task = { kind: 'stuck', until: S.tmin + 8 }; p.status = 'Can\'t find a way there — check doors and walls'; } p.bubble = '?'; p.forcedBubble = true; return false; }
+  return true;
+}
+function idle(p, tiles, label, dur) { const t = tiles && tiles.length ? randFree(tiles) : null; return setTask(p, { kind: 'idle', tile: t ?? inCell(p), label, dur: dur || 20, jitter: true }); }
+function decide(p) {
+  const act = actNow(); p.act = act; p.hasTray = false;
+  if (p.home == null) { p.task = null; p.status = 'Waiting for a cell'; p.bubble = '?'; p.forcedBubble = true; return goTo(p, sidewalk(Math.floor(COLS / 2) - 3 + Math.floor(Math.random() * 6)), true); }
+  if (p.sick && act !== 'Sleep') {
+    const inf = validRooms(R.INFIRMARY), beds = objTiles(inf, 'medbed').filter(t => !taken(t, p));
+    if (inf.length && doctors.length && beds.length) return setTask(p, { kind: 'doctor', tile: beds[0], label: 'Waiting for the doctor' });
+    p.forcedBubble = true; p.bubble = 'cross';
+  }
+  if (act === 'Sleep') return setTask(p, { kind: 'sleep', tile: p.home, label: 'Sleeping' });
+  if (act === 'Lockup') { if (p.n.bladder < 50) return toilet(p); return idle(p, homeRoom(p)?.tiles, 'Locked in their cell', 30); }
+  if (act === 'Eat') return eat(p);
+  if (act === 'Shower') { if (p.n.hygiene < 85 && shower(p)) return; return free(p); }
+  if (act === 'Yard') { if (yard(p)) return; p.bubble = 'ball'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, 'Stuck inside — no yard', 30); }
+  if (act === 'Visits' && p.visit) return;
+  return free(p);
+}
+function toilet(p) { const r = homeRoom(p), t = r ? objTiles([r], 'toilet')[0] : null; if (t == null) return idle(p, r?.tiles, 'Needs the toilet'); return setTask(p, { kind: 'toilet', tile: t, label: 'Using the toilet', dur: 3 }); }
+function shower(p) { const s = objTiles(validRooms(R.SHOWERS), 'shower').filter(t => !taken(t, p)); if (!s.length) return false; return setTask(p, { kind: 'shower', tile: pick(s), label: 'Taking a shower', dur: 8 }); }
+function yard(p) {
+  const y = validRooms(R.YARD); if (!y.length) return false;
+  const gym = objTiles(y, 'weights').concat(objTiles(y, 'bench')).flatMap(t => freeNear(t, 'inmate', p).slice(0, 1));
+  if (gym.length && Math.random() < .5) return setTask(p, { kind: 'rec', tile: pick(gym), label: 'Working out in the yard', dur: 20, rate: 2.2 });
+  return setTask(p, { kind: 'rec', tile: randFree(pick(y).tiles), label: 'Hanging out in the yard', dur: 20, rate: 1.2, jitter: true });
+}
+function eat(p) {
+  const can = validRooms(R.CANTEEN);
+  if (!can.length) { p.bubble = 'food'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, 'No canteen to eat in', 30); }
+  if (p.n.hunger > 92) return idle(p, can.flatMap(r => r.tiles), 'Hanging around the canteen');
+  const serve = objTiles(can, 'serving'); if (!serve.length) return idle(p, can.flatMap(r => r.tiles), 'No serving table in the canteen');
+  const inCan = new Set(can.flatMap(r => r.tiles)), s = pick(serve), stand = freeNear(s, 'inmate', p).filter(n => inCan.has(n)); const spot = stand.length ? pick(stand) : nbrs(s).find(n => inCan.has(n) && !blocked(n, 'inmate'));
+  return setTask(p, { kind: 'eat', stage: 'queue', serve: s, tile: spot ?? s, label: 'Queuing for food', dur: 15, jitter: true });
+}
+function free(p) {
+  const n = p.n;
+  if (n.bladder < 45) return toilet(p);
+  if (n.hygiene < 40 && shower(p)) return;
+  const reach = validRooms(R.YARD).concat(validRooms(R.COMMON), validRooms(R.CANTEEN));
+  if (n.family < 55) { const ph = objTiles(reach, 'phone').flatMap(t => freeNear(t, 'inmate', p).slice(0, 1)); if (ph.length) return setTask(p, { kind: 'phone', tile: pick(ph), label: 'On the phone to family', dur: 10 }); }
+  if (n.rec < 70) {
+    const com = validRooms(R.COMMON); const tv = objTiles(com, 'chair').filter(t => !taken(t, p));
+    if (tv.length) return setTask(p, { kind: 'rec', tile: pick(tv), label: 'Watching TV in the common room', dur: 25, rate: 1.4 });
+    if (yard(p)) return;
+  }
+  const places = reach.flatMap(r => r.tiles).concat(homeRoom(p)?.tiles || []);
+  return idle(p, places, 'Free time');
+}
+
+/* ---------- Doing it ---------- */
+let decideBudget = 0;
+function updateInmateLife(p, gm, hourChanged) {
+  updateNeeds(p, gm);
+  if (p.visit) { p.status = p.visit.on ? 'Visit from family' : 'Waiting for their visitor'; return; }
+  const act = actNow();
+  if (!p.task || (hourChanged && act !== p.act) || p.redo) { if (decideBudget-- > 0) { p.redo = false; decide(p); } else p.redo = true; return; }
+  const t = p.task;
+  if (t.kind === 'stuck') { if (S.tmin >= t.until) p.redo = true; return; }
+  if (p.path.length) return;
+  if (t.phase === 'go') { t.phase = 'use'; t.left = t.dur || 0; if (t.kind === 'sleep') { p.sleep = true; const c = center(p.home); p.x = c.x; p.y = c.y + 2; } }
+  switch (t.kind) {
+    case 'sleep': p.sleep = tileOf(p) === p.home; break;
+    case 'idle': if ((t.left -= gm) <= 0) p.redo = true; break;
+    case 'toilet': if ((t.left -= gm) <= 0) { p.n.bladder = 100; p.redo = true; } break;
+    case 'shower': p.n.hygiene += 10 * gm; if (Math.random() < gm * .6) dust.push({ x: p.x + (Math.random() - .5) * 14, y: p.y - 6, r: 3, life: .5, steam: true }); if ((t.left -= gm) <= 0) { p.n.hygiene = 100; p.redo = true; } break;
+    case 'rec': p.n.rec += (t.rate || 1.2) * gm; if ((t.left -= gm) <= 0) p.redo = true; break;
+    case 'phone': p.n.family += 3 * gm; if ((t.left -= gm) <= 0) p.redo = true; break;
+    case 'doctor': p.status = doctors.length ? 'Waiting for the doctor' : 'Sick — no doctor to treat them'; break;
+    case 'eat':
+      if (t.stage === 'queue') {
+        if ((sv()[t.serve] || 0) > 0) { sv()[t.serve]--; p.hasTray = true; t.stage = 'seat'; const can = rooms.find(r => r.tiles.includes(t.serve)); const seats = can ? objTiles([can], 'table').flatMap(tb => freeNear(tb, 'inmate', p)) : []; t.tile = seats.length ? pick(seats) : tileOf(p); t.phase = 'go'; p.status = 'Taking their tray to a table'; goTo(p, t.tile, false); }
+        else { p.status = cooks.length ? 'Waiting for food to be served' : 'Waiting for food — no cooks'; p.bubble = 'food'; p.forcedBubble = true; }
+      } else { p.forcedBubble = false; p.status = 'Eating'; p.n.hunger += 5 * gm; if ((t.left -= gm) <= 0) { p.hasTray = false; p.n.hunger = Math.min(100, p.n.hunger); const can = validRooms(R.CANTEEN); idle(p, can.flatMap(r => r.tiles), 'Chatting in the canteen'); } }
+      break;
+  }
+}
+
+/* ---------- Guards: intake searches, cell doors, patrols ---------- */
+let doorWant = new Map(), doorScan = 0; const unlockReq = new Map();
+function scanDoors() {
+  const act = actNow(), lockTime = act === 'Sleep' || act === 'Lockup'; doorWant = new Map();
+  for (const r of validRooms(R.CELL)) {
+    const occ = inmates.filter(p => p.processed !== false && r.beds.includes(p.home));
+    for (const d of r.doors) {
+      if (S.doorT[d] !== 2) continue;
+      const allIn = occ.length > 0 && occ.every(p => r.tiles.includes(tileOf(p)) && !p.path.length);
+      const lock = lockTime && allIn;
+      if (lock && !S.locked[d]) doorWant.set(d, 'lock');
+      else if (!lock && S.locked[d] && (!lockTime || !allIn)) doorWant.set(d, 'unlock');
+    }
+  }
+  for (const [d, until] of unlockReq) { if (S.tmin > until || !S.locked[d]) unlockReq.delete(d); else doorWant.set(d, 'unlock'); }
+}
+function updateGuard(g, dt) {
+  if (g.st === 'toSearch' || g.st === 'search') return guardSearch(g, dt);
+  if (g.st === 'toDoor') { if (doorWant.get(g.door) !== g.doorAct) { g.st = 'idle'; g.door = null; return; } if (!g.path.length) { g.st = 'keys'; g.t = 1; g.dir = Math.atan2(center(g.door).y - g.y, center(g.door).x - g.x); g.status = `${g.doorAct === 'lock' ? 'Locking' : 'Unlocking'} a cell door`; } return; }
+  if (g.st === 'keys') { g.t -= dt; if (g.t <= 0) { S.locked[g.door] = g.doorAct === 'lock' ? 1 : 0; doorWant.delete(g.door); g.st = 'idle'; g.door = null; markDirty(); } return; }
+  const waiting = inmates.find(p => p.processed === false && p.intake === 'waiting' && !p.path.length && !guards.some(o => o.target === p));
+  if (waiting) { for (const n of nbrs(tileOf(waiting))) if (!blocked(n, 'staff') && goTo(g, n)) { g.st = 'toSearch'; g.target = waiting; g.status = `Going to search ${waiting.name}`; return; } }
+  for (const [d, a] of doorWant) {
+    if (guards.some(o => o.door === d)) continue;
+    const cell = rooms.find(r => r.doors.has(d) && r.zone === R.CELL);
+    const spots = nbrs(d).filter(n => !blocked(n, 'staff')).sort((x, y) => (cell && cell.tiles.includes(x) ? 1 : 0) - (cell && cell.tiles.includes(y) ? 1 : 0));
+    for (const s of spots) if (goTo(g, s)) { g.st = 'toDoor'; g.door = d; g.doorAct = a; g.status = `Heading to ${a} a cell door`; return; }
+  }
+  if (g.path.length || now < (g.next || 0)) return;
+  const pool = []; for (let k = 0; k < 40; k++) { const i = Math.floor(Math.random() * N); if (S.floorS[i] >= 2 && !blocked(i, 'staff')) pool.push(i); }
+  goTo(g, pool.length ? pick(pool) : sidewalk(20 + Math.floor(Math.random() * 20)), true); g.next = now + 3000 + Math.random() * 6000; g.status = 'On patrol';
+}
+function guardSearch(g, dt) {
+  const p = g.target; if (!inmates.includes(p) || p.processed) { g.st = 'idle'; g.target = null; return; }
+  if (g.st === 'toSearch') { if (!g.path.length) { g.st = 'search'; g.t = SEARCH_TIME; g.dir = Math.atan2(p.y - g.y, p.x - g.x); p.intake = 'searching'; p.handsUp = true; p.dir = g.dir + Math.PI; p.status = `Being searched by ${g.name}`; g.status = `Searching ${p.name}`; } return; }
+  g.t -= dt; p.searchProg = 1 - g.t / SEARCH_TIME;
+  if (g.t <= 0) {
+    p.handsUp = false; p.searchProg = 0; p.processed = true; p.intake = 'done'; p.redo = true; g.st = 'idle'; g.target = null; g.next = now + 800;
+    if (Math.random() < .15) { const item = pick(CONTRABAND); S.stats.contraband = (S.stats.contraband || 0) + 1; toastFn(`Intake search: ${g.name} found ${item} on ${p.name}`); p.flagged = item; }
+    assignCells(); markDirty();
+  }
+}
+
+/* ---------- Cooks ---------- */
+function updateCook(c, dt) {
+  const kit = validRooms(R.KITCHEN), can = validRooms(R.CANTEEN), serve = objTiles(can, 'serving'), h = hourNow();
+  const stand = (t, me) => { const s = nbrs(t).filter(n => !blocked(n, 'staff')); return s.length ? s.sort((a, b) => Math.hypot(center(a).x - me.x, center(a).y - me.y) - Math.hypot(center(b).x - me.x, center(b).y - me.y))[0] : null; };
+  if (c.st === 'idle') {
+    if (!kit.length || !serve.length) { c.status = !kit.length ? 'No working kitchen (cooker, fridge, sink)' : 'No serving table in a working canteen'; c.bubble = '?'; return; }
+    c.bubble = null;
+    const soon = S.regime[h] === 'Eat' || S.regime[(h + 1) % 24] === 'Eat';
+    const want = inmates.filter(p => p.processed !== false).length, have = Object.values(sv()).reduce((a, b) => a + b, 0) + cooks.filter(o => o.st !== 'idle').length * 8;
+    if (soon && have < want) {
+      const k = pick(kit), fridge = objTiles([k], 'fridge')[0], cooker = objTiles([k], 'cooker')[0];
+      c.job = { fridge, cooker, serve: pick(serve) }; const s = stand(fridge, c);
+      if (s != null && goTo(c, s)) { c.st = 'toFridge'; c.status = 'Getting ingredients from the fridge'; return; }
+    }
+    if (!c.path.length && Math.random() < dt * .3) goTo(c, randFree(kit[0].tiles) ?? tileOf(c), true);
+    c.status = soon ? 'Kitchen stocked for the meal' : 'Waiting for the next meal';
+    return;
+  }
+  if (c.path.length) return;
+  const j = c.job;
+  if (c.st === 'toFridge') { c.st = 'fridge'; c.t = .8; }
+  else if (c.st === 'fridge') { if ((c.t -= dt) <= 0) { const s = stand(j.cooker, c); if (s != null && goTo(c, s)) { c.st = 'toCook'; c.status = 'Cooking'; } else c.st = 'idle'; } }
+  else if (c.st === 'toCook') { c.st = 'cook'; c.t = 4; c.dir = Math.atan2(center(j.cooker).y - c.y, center(j.cooker).x - c.x); }
+  else if (c.st === 'cook') { c.work += dt * 10; if (Math.random() < dt * 6) dust.push({ x: center(j.cooker).x + (Math.random() - .5) * 12, y: center(j.cooker).y - 4, r: 3, life: .7, steam: true }); if ((c.t -= dt) <= 0) { c.carry = true; c.carryCol = '#c9d1d6'; const s = stand(j.serve, c); if (s != null && goTo(c, s)) { c.st = 'toServe'; c.status = 'Taking food to the serving table'; } else { c.st = 'idle'; c.carry = false; } } }
+  else if (c.st === 'toServe') { c.st = 'serve'; c.t = .6; }
+  else if (c.st === 'serve') { if ((c.t -= dt) <= 0) { sv()[j.serve] = (sv()[j.serve] || 0) + 8; c.carry = false; c.st = 'idle'; } }
+}
+
+/* ---------- Doctors ---------- */
+function updateDoctor(d, dt) {
+  if (d.st === 'idle') {
+    const p = inmates.find(q => q.sick && q.task && q.task.kind === 'doctor' && q.task.phase === 'use' && !doctors.some(o => o.target === q));
+    if (p) { for (const n of nbrs(tileOf(p))) if (!blocked(n, 'staff') && goTo(d, n)) { d.st = 'toTreat'; d.target = p; d.status = `Going to treat ${p.name}`; return; } }
+    const inf = validRooms(R.INFIRMARY); d.status = inf.length ? 'Waiting for patients' : 'No working infirmary (needs a medical bed)';
+    if (inf.length && !d.path.length && Math.random() < dt * .2) goTo(d, randFree(inf[0].tiles) ?? tileOf(d), true);
+    return;
+  }
+  const p = d.target; if (!inmates.includes(p) || !p.sick) { d.st = 'idle'; d.target = null; return; }
+  if (d.path.length) return;
+  if (d.st === 'toTreat') { d.st = 'treat'; d.t = 4; d.dir = Math.atan2(p.y - d.y, p.x - d.x); d.status = `Treating ${p.name}`; p.status = `Being treated by ${d.name}`; }
+  else if ((d.t -= dt) <= 0) { p.sick = false; p.n.health = 100; p.searchProg = 0; p.redo = true; d.st = 'idle'; d.target = null; toastFn(`${d.name} treated ${p.name}`); }
+  else p.searchProg = 1 - d.t / 4;
+}
+function dailyIllness() { let n = 0; for (const p of inmates) if (p.processed !== false && !p.sick && Math.random() < .05 + (p.n.hygiene < 25 ? .1 : 0)) { p.sick = true; p.n.health = 60; p.redo = true; n++; } if (n) toastFn(`${n} inmate${n > 1 ? 's are' : ' is'} feeling sick${doctors.length && validRooms(R.INFIRMARY).length ? ' and heading to the infirmary' : ' — you need a doctor and an infirmary'}`); }
+
+/* ---------- Family visits ---------- */
+const SHIRTS = ['#c0392b', '#2e86c1', '#27ae60', '#8e44ad', '#d35400', '#566573', '#f1c40f', '#16a085'];
+function startVisits() {
+  for (const r of validRooms(R.VISITATION)) for (const tb of objTiles([r], 'table')) {
+    const sides = nbrs(tb).filter(t => r.tiles.includes(t) && !blocked(t, 'inmate')); if (sides.length < 2) continue;
+    const p = inmates.filter(x => x.processed !== false && !x.visit && !x.sick && x.home != null).sort((a, b) => a.n.family - b.n.family)[0];
+    if (!p || p.n.family > 85) return;
+    const v = person('visitor', (Math.random() < .5 ? 1 : COLS - 2) * T, (BUILD_ROWS + .5) * T); v.shirt = pick(SHIRTS);
+    if (!goTo(v, sides[0], false)) continue;
+    const vis = { p, v, left: 25, on: false }; p.visit = vis; v.visit = vis; visitors.push(v); visits.push(vis);
+    p.task = { kind: 'visit', tile: sides[1], phase: 'go' }; if (!goTo(p, sides[1], false)) { endVisit(vis); continue; }
+  }
+}
+function endVisit(vis) { vis.done = true; vis.p.visit = null; vis.p.redo = true; vis.v.leaving = true; goTo(vis.v, sidewalk(vis.v.x < WW / 2 ? 1 : COLS - 2), false); }
+function updateVisits(gm) {
+  for (const vis of visits) {
+    if (vis.done) continue;
+    if (actNow() !== 'Visits') { endVisit(vis); continue; }
+    if (!vis.p.path.length && !vis.v.path.length) { vis.on = true; vis.v.status = `Visiting ${vis.p.name}`; vis.left -= gm; vis.p.n.family += 2.5 * gm; vis.v.dir = Math.atan2(vis.p.y - vis.v.y, vis.p.x - vis.v.x); vis.p.dir = vis.v.dir + Math.PI; if (vis.left <= 0) endVisit(vis); }
+    else vis.v.status = `Coming to visit ${vis.p.name}`;
+  }
+  visits = visits.filter(v => !v.done);
+  visitors = visitors.filter(v => !(v.leaving && !v.path.length));
+}
+
+/* ---------- Hour change ---------- */
+let lastHourSeen = -1;
+function onHour(h) {
+  const prev = S.regime[(h + 23) % 24], act = S.regime[h];
+  if (prev === 'Eat' && act !== 'Eat') S.servings = {};
+  if (act === 'Visits' && prev !== 'Visits') startVisits();
 }
 
 /* ================= Tools, toolbar and input ================= */
 const $ = s => document.querySelector(s);
 let tool = 'look', sub = { wall: 1, floor: 1, door: 1, obj: OK.bed, zone: 1 }, rot = 0;
 const TOOLS = [
-  ['look', 'Look'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['bulldoze', 'Demolish'], ['|'], ['staff', 'Staff'], ['bus', 'Bus']
+  ['look', 'Look'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['bulldoze', 'Demolish'], ['|'], ['regime', 'Regime'], ['report', 'Report'], ['staff', 'Staff'], ['bus', 'Bus']
 ];
 let ICONS = null;
 function makeIcons() {
@@ -869,7 +1089,7 @@ function makeIcons() {
     wall: thumb(g => { g.fillStyle = '#3a3e43'; g.fillRect(2, 9, 28, 14); g.fillStyle = '#6c737a'; g.fillRect(3, 10, 26, 10); g.strokeStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.moveTo(3, 15); g.lineTo(29, 15); g.moveTo(12, 10); g.lineTo(12, 15); g.moveTo(21, 15); g.lineTo(21, 20); g.stroke(); }),
     fence: thumb(g => { g.strokeStyle = '#c9d0d6'; g.setLineDash([2, 2]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(2, 16); g.lineTo(30, 16); g.stroke(); g.setLineDash([]); g.fillStyle = '#6b737a'; [6, 16, 26].forEach(x => { g.beginPath(); g.arc(x, 16, 3, 0, 7); g.fill(); }); }),
     bulldoze: thumb(g => { g.fillStyle = '#f2c230'; g.fillRect(6, 12, 16, 10); g.fillStyle = '#3a3e43'; g.fillRect(4, 22, 20, 5); g.fillStyle = '#8f9aa5'; g.fillRect(22, 10, 6, 14); }),
-    staff: P('worker'), bus: thumb(g => drawBusAt(g, -40, 6)), rotate: thumb(g => { g.strokeStyle = '#dfe6ec'; g.lineWidth = 3; g.beginPath(); g.arc(16, 16, 9, -1.2, 4); g.stroke(); g.fillStyle = '#dfe6ec'; g.beginPath(); g.moveTo(20, 2); g.lineTo(26, 8); g.lineTo(18, 10); g.fill(); })
+    staff: P('worker'), regime: thumb(g => { g.fillStyle = '#e7edf3'; g.beginPath(); g.arc(16, 16, 12, 0, 7); g.fill(); g.strokeStyle = '#1d2329'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(16, 16); g.lineTo(16, 8); g.moveTo(16, 16); g.lineTo(22, 19); g.stroke(); }), report: thumb(g => { g.fillStyle = '#c9a46a'; g.fillRect(7, 4, 18, 24); g.fillStyle = '#f4efe6'; g.fillRect(9, 8, 14, 18); g.fillStyle = '#5a6a7a'; for (let k = 0; k < 4; k++) g.fillRect(11, 11 + k * 4, 10 - (k % 2) * 3, 2); }), bus: thumb(g => drawBusAt(g, -40, 6)), rotate: thumb(g => { g.strokeStyle = '#dfe6ec'; g.lineWidth = 3; g.beginPath(); g.arc(16, 16, 9, -1.2, 4); g.stroke(); g.fillStyle = '#dfe6ec'; g.beginPath(); g.moveTo(20, 2); g.lineTo(26, 8); g.lineTo(18, 10); g.fill(); })
   };
   ICONS.floor = FLOORS.map((F, k) => F && thumb(g => { g.fillStyle = F.col; g.fillRect(3, 3, 26, 26); g.strokeStyle = 'rgba(0,0,0,.2)'; g.strokeRect(3.5, 3.5, 25, 25); if (F.grid) { g.beginPath(); g.moveTo(16, 3); g.lineTo(16, 29); g.moveTo(3, 16); g.lineTo(29, 16); g.stroke(); } if (F.plank) { g.beginPath(); for (let y = 9; y < 29; y += 6) { g.moveTo(3, y); g.lineTo(29, y); } g.stroke(); } }));
   ICONS.door = DOORS.map((D, k) => D && thumb(g => { g.save(); g.translate(16, 16); if (k === 4) { g.fillStyle = '#6b737a'; g.fillRect(-16, -3, 4, 6); g.fillRect(12, -3, 4, 6); g.strokeStyle = '#c9d0d6'; g.strokeRect(-12, -3, 24, 6); } else { g.fillStyle = '#3a3e43'; g.fillRect(-16, -7, 4, 14); g.fillRect(12, -7, 4, 14); g.fillStyle = k === 2 ? '#8a949c' : k === 3 ? '#4f6f96' : '#9a7048'; g.fillRect(-12, -4, 24, 8); if (k === 2) { g.fillStyle = '#5c656d'; for (let x = -9; x < 12; x += 5) g.fillRect(x, -4, 1.6, 8); } if (k === 3) { g.fillStyle = '#f2c230'; g.fillRect(-12, -1, 24, 2); } } g.restore(); }));
@@ -910,7 +1130,7 @@ function renderBar() {
 function bindDock() {
   $('.dock').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.tool) { const t = b.dataset.tool; if (t === 'staff') return openStaff(); if (t === 'bus') return callBus(false); tool = t; ghost = null; }
+    if (b.dataset.tool) { const t = b.dataset.tool; if (t === 'staff') return openStaff(); if (t === 'regime') return openRegime(); if (t === 'report') return openReport(); if (t === 'bus') return callBus(false); tool = t; ghost = null; }
     if (b.dataset.sub != null) sub[tool] = +b.dataset.sub;
     if (b.dataset.rot) rot = (rot + 1) % 4;
     renderBar();
@@ -1001,8 +1221,9 @@ function showInfo() {
     const objs = Object.entries(a.obj); if (objs.length) h += `<div class="mut" style="margin-top:4px">${objs.map(([k, n]) => `${n} ${esc(OBJ[OK[k]].n.toLowerCase())}${n > 1 ? 's' : ''}`).join(' · ')}</div>`;
     if (a.zone === R.CELL && a.valid) { const who = inmates.filter(p => a.beds.includes(p.home)); h += `<div style="margin-top:4px">${who.length ? 'Occupied by ' + who.map(p => esc(p.name)).join(', ') : 'Empty'}</div>`; }
   } else {
-    const role = a.kind === 'inmate' ? 'Inmate' : a.kind === 'guard' ? 'Guard' : 'Construction worker';
-    h = `<h3>${esc(a.name)}</h3><div class="mut">${role}</div><div style="margin-top:4px">${esc(a.status)}</div>${a.kind === 'inmate' ? `<div class="mut" style="margin-top:4px">${a.home != null ? 'Has a cell' : 'No cell yet'}</div>` : ''}`;
+    const roleName = { inmate: 'Inmate', guard: 'Guard', worker: 'Construction worker', cook: 'Cook', doctor: 'Doctor', visitor: 'Visitor' }[a.kind];
+    h = `<h3>${esc(a.name)}</h3><div class="mut">${roleName}${a.sick ? ' · <span class="bad">sick</span>' : ''}${a.flagged ? ` · <span class="bad">had ${esc(a.flagged)} at intake</span>` : ''}</div><div style="margin-top:4px">${esc(a.status)}</div>`;
+    if (a.kind === 'inmate' && a.n) h += `<div class="needs">${NEEDS.map(([k, l]) => { const v = Math.round(a.n[k]); return `<span>${l}</span><i><b style="width:${v}%;background:${v < 30 ? '#e5484d' : v < 55 ? '#e8b931' : '#4cc38a'}"></b></i>`; }).join('')}<span>Mood</span><i><b style="width:${Math.round(a.mood || 0)}%;background:#7fb3ff"></b></i></div>`;
   }
   $('#infoBody').innerHTML = h; el.classList.add('show');
 }
@@ -1012,8 +1233,8 @@ function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').classLi
 function closeSheet() { $('#sheet').classList.remove('show'); }
 function openStaff() {
   const row = (kind, label, list, desc) => `<div class="srow"><div><b>${label}</b> <span class="mut">× ${list.length}</span><div class="mut small">${desc}</div></div><div class="row"><button class="btn" data-dismiss="${kind}" ${list.length ? '' : 'disabled'}>Dismiss</button><button class="btn pri" data-hire="${kind}">Hire ${fmt(HIRE[kind])}</button></div></div>`;
-  openSheet(`<h2>Staff</h2>${row('worker', 'Construction workers', workers, `Fetch materials and build everything you plan. ${fmt(WAGE.worker)}/day each.`)}${row('guard', 'Guards', guards, `Patrol the prison. ${fmt(WAGE.guard)}/day each.`)}
-    <p class="mut small">Each inmate brings ${fmt(FUNDING)} a day in government funding, paid at midnight along with wages. More staff roles (cooks, doctors, teachers…) come in the next stage.</p>`);
+  openSheet(`<h2>Staff</h2>${row('worker', 'Construction workers', workers, `Fetch materials and build everything you plan. ${fmt(WAGE.worker)}/day each.`)}${row('guard', 'Guards', guards, `Search new arrivals, lock and unlock cell doors, patrol. ${fmt(WAGE.guard)}/day each.`)}${row('cook', 'Cooks', cooks, `Cook in the kitchen and fill the serving tables before meals. ${fmt(WAGE.cook)}/day each.`)}${row('doctor', 'Doctors', doctors, `Treat sick inmates in the infirmary. ${fmt(WAGE.doctor)}/day each.`)}
+    <p class="mut small">Each inmate brings ${fmt(FUNDING)} a day in government funding, paid at midnight along with wages.</p>`);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-hire],[data-dismiss],[data-menu],#sheetClose,#infoClose'); if (!b) return;
@@ -1024,6 +1245,37 @@ document.addEventListener('click', e => {
 });
 let toastT = 0;
 toastFn = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
+
+/* ---------- Regime and report ---------- */
+function openRegime() {
+  const cells = S.regime.map((a, h) => `<button class="rg" data-rg="${h}" style="background:${ACT_COL[a]}"><span>${String(h).padStart(2, '0')}:00</span>${a}</button>`).join('');
+  openSheet(`<h2>Daily regime</h2><p class="mut small">Tap an hour to change what inmates do. Guards lock cell doors for Sleep and Lockup and unlock them otherwise.</p><div class="rgrid">${cells}</div>
+    <div class="legend">${ACTS.map(a => `<span><i style="background:${ACT_COL[a]}"></i>${a}: ${ACT_TXT[a]}</span>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><button class="btn" data-rgreset="1">Reset to default</button></div>`);
+}
+function openReport() {
+  const live = inmates.filter(p => p.processed !== false && p.n);
+  const avg = k => live.length ? live.reduce((s, p) => s + p.n[k], 0) / live.length : 0;
+  const warn = [], has = z => validRooms(z).length > 0;
+  if (!has(R.CANTEEN)) warn.push('No working canteen (needs walls, a door, tables and a serving table).');
+  if (!has(R.KITCHEN)) warn.push('No working kitchen (needs a cooker, fridge and sink).');
+  if (!cooks.length) warn.push('No cooks — nobody will serve meals. Hire one in Staff.');
+  if (!has(R.SHOWERS)) warn.push('No shower room — hygiene will drop.');
+  if (!has(R.YARD)) warn.push('No yard — recreation will suffer.');
+  if (!guards.length) warn.push('No guards — nobody can search arrivals or unlock cell doors.');
+  if (inmates.some(p => p.sick) && (!doctors.length || !has(R.INFIRMARY))) warn.push('Sick inmates need a doctor and an infirmary (medical bed).');
+  if (!has(R.VISITATION)) warn.push('No visitation room — families can\'t visit (needs a table and 2 chairs).');
+  if (!objTiles(rooms.filter(r => r.valid), 'phone').length) warn.push('No phone booths — another way for inmates to keep in touch with family.');
+  const sick = inmates.filter(p => p.sick).length, waiting = inmates.filter(p => p.processed === false).length;
+  openSheet(`<h2>Prison report</h2><p class="mut small">${live.length} inmates housed · ${waiting} in intake · ${sick} sick · now: ${ACT_TXT[actNow()]}</p>
+    ${live.length ? `<div class="needs big">${NEEDS.map(([k, l]) => { const v = Math.round(avg(k)); return `<span>${l}</span><i><b style="width:${v}%;background:${v < 30 ? '#e5484d' : v < 55 ? '#e8b931' : '#4cc38a'}"></b></i><em>${v}</em>`; }).join('')}</div>` : '<p class="mut">No inmates yet.</p>'}
+    <h3 style="margin-top:14px">To fix</h3>${warn.length ? warn.map(w => `<div class="warn">${esc(w)}</div>`).join('') : '<div class="warn good">Everything inmates need is in place.</div>'}`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rg],[data-rgreset]'); if (!b) return;
+  if (b.dataset.rgreset) S.regime = defaultRegime(); else { const h = +b.dataset.rg; S.regime[h] = ACTS[(ACTS.indexOf(S.regime[h]) + 1) % ACTS.length]; }
+  inmates.forEach(p => p.redo = true); markDirty(); openRegime();
+});
 
 /* ================= Saving: Claude account, Firebase account, or this browser ================= */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1121,10 +1373,14 @@ function frame(t) {
     S.tmin += dt; /* 1x: one game minute per real second */ const day = Math.floor(S.tmin / 1440) + 1, h = Math.floor((S.tmin % 1440) / 60);
     if (day !== lastDay) { if (lastDay) newDay(day); lastDay = day; S.busDay = S.busDay || 0; }
     if (h >= 8 && S.busDay !== day) { S.busDay = day; callBus(true); }
-    retargetBudget = 8;
+    const hourChanged = h !== lastHourSeen; if (hourChanged) { if (lastHourSeen >= 0) onHour(h); lastHourSeen = h; }
+    decideBudget = 10; if (now > doorScan) { scanDoors(); doorScan = now + 1200; }
     for (const w of workers) { updateWorker(w, dt); move(w, dt, 3.4); }
     for (const g of guards) { updateGuard(g, dt); move(g, dt, 2.1); }
-    for (const p of inmates) { updateInmate(p, h, dt); move(p, dt, p.sleep ? 0 : 2.3); }
+    for (const c of cooks) { updateCook(c, dt); move(c, dt, 2.6); }
+    for (const d of doctors) { updateDoctor(d, dt); move(d, dt, 2.4); }
+    for (const p of inmates) { updateInmate(p, dt, hourChanged); move(p, dt, p.sleep ? 0 : 2.3); }
+    updateVisits(dt); for (const v of visitors) move(v, dt, 2.2);
     updateDeliveries(dt); updateBus(dt); needSave = true;
   }
   for (let k = dust.length - 1; k >= 0; k--) { dust[k].life -= dt0 * 1.2; if (dust[k].life <= 0) dust.splice(k, 1); }
@@ -1138,29 +1394,37 @@ function hud() {
   $('#money').textContent = fmt(S.money); $('#money').classList.toggle('neg', S.money < 0);
   $('#clock').innerHTML = `Day ${day} <b>${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}</b>`;
   const busy = workers.filter(w => w.st !== 'idle').length, pal = S.pallets.reduce((s, p) => s + p.u, 0);
-  $('#counts').innerHTML = `<span>${S.jobs.length} jobs</span><span>${busy}/${workers.length} workers busy</span><span>${pal} materials</span><span>${inmates.length} inmates</span><span>${freeCells()} empty beds</span>`;
+  const moodAvg = inmates.length ? Math.round(inmates.reduce((s, p) => s + (p.mood || 60), 0) / inmates.length) : null;
+  $('#counts').innerHTML = `<span style="color:${ACT_COL[actNow()]};filter:brightness(1.6)">${ACT_TXT[actNow()]}</span>${moodAvg != null ? `<span>Mood ${moodAvg}%</span>` : ''}<span>${S.jobs.length} jobs</span><span>${busy}/${workers.length} workers busy</span><span>${pal} materials</span><span>${inmates.length} inmates</span><span>${freeCells()} empty beds</span>`;
   if (selected) showInfo();
 }
 
 /* ---------- Starter building ---------- */
 function starterBuilding() {
   const ox = Math.max(2, Math.floor(COLS / 2) - 16), oy = Math.max(2, BUILD_ROWS - 20);
-  planFoundation({ x: ox, y: oy, w: 16, h: 12 });
+  planFoundation({ x: ox, y: oy, w: 16, h: 14 });
   planWalls({ x: ox, y: oy + 5, w: 16, h: 1 }, 1);
   for (const x of [ox + 4, ox + 8, ox + 12]) planWalls({ x, y: oy, w: 1, h: 6 }, 1);
   for (const x of [ox + 2, ox + 6, ox + 10, ox + 14]) planDoor(I(x, oy + 5), 2);
-  planDoor(I(ox + 7, oy + 11), 1);
+  planDoor(I(ox + 7, oy + 13), 1);
   for (const [b, t] of [[ox + 1, ox + 3], [ox + 5, ox + 7], [ox + 9, ox + 11], [ox + 13, ox + 14]]) { planObj(I(b, oy + 1), OK.bed, 0); planObj(I(t, oy + 1), OK.toilet, 0); }
-  for (const [x, y] of [[3, 7], [6, 7], [9, 7], [3, 9], [6, 9], [9, 9]]) planObj(I(ox + x, oy + y), OK.table, 0);
+  for (const [x, y] of [[3, 8], [6, 8], [9, 8], [3, 10], [6, 10], [9, 10]]) planObj(I(ox + x, oy + y), OK.table, 0);
   for (const [a, b] of [[1, 3], [5, 7], [9, 11], [13, 14]]) paintZone({ x: ox + a, y: oy + 1, w: b - a + 1, h: 4 }, R.CELL);
-  paintZone({ x: ox + 1, y: oy + 6, w: 14, h: 5 }, R.CANTEEN);
+  // kitchen beside the canteen, joined by a staff door
+  // (a corridor row under the cells keeps every cell door clear of the kitchen)
+  planWalls({ x: ox + 11, y: oy + 7, w: 4, h: 1 }, 1); planWalls({ x: ox + 11, y: oy + 7, w: 1, h: 6 }, 1); planDoor(I(ox + 11, oy + 10), 3);
+  planObj(I(ox + 12, oy + 8), OK.sink, 0); planObj(I(ox + 13, oy + 8), OK.cooker, 0); planObj(I(ox + 14, oy + 8), OK.fridge, 0); planObj(I(ox + 10, oy + 12), OK.serving, 0);
+  paintZone({ x: ox + 1, y: oy + 6, w: 14, h: 1 }, R.CANTEEN); paintZone({ x: ox + 1, y: oy + 7, w: 10, h: 6 }, R.CANTEEN); paintZone({ x: ox + 12, y: oy + 8, w: 3, h: 5 }, R.KITCHEN);
   planWalls({ x: ox + 19, y: oy, w: 12, h: 12 }, 2); planDoor(I(ox + 19, oy + 6), 4);
   paintZone({ x: ox + 20, y: oy + 1, w: 10, h: 10 }, R.YARD);
   for (let k = 0; k < 6; k++) { planObj(I(ox + 21 + k % 3 * 3, oy + 2 + Math.floor(k / 3) * 6), k < 3 ? OK.weights : OK.bench, 0); }
+  planObj(I(ox + 29, oy + 5), OK.phone, 3);
   paintZone({ x: 2, y: BUILD_ROWS - 3, w: 7, h: 3 }, R.DELIVERIES);
   // reception: new arrivals are searched here before going to their cells
-  const rx = ox + 4, ry = oy + 13;
-  planFoundation({ x: rx, y: ry, w: 7, h: 5 }); planDoor(I(rx + 3, ry), 1); planDoor(I(rx + 3, ry + 4), 1);
+  const rx = ox + 4, ry = oy + 15;
+  planFoundation({ x: rx, y: ry, w: 12, h: 5 }); planDoor(I(rx + 3, ry), 1); planDoor(I(rx + 3, ry + 4), 1);
+  planWalls({ x: rx + 6, y: ry, w: 1, h: 5 }, 1); planDoor(I(rx + 6, ry + 2), 1);
+  for (const x of [8, 9, 10]) planObj(I(rx + x, ry + 1), OK.shower, 0); paintZone({ x: rx + 7, y: ry + 1, w: 4, h: 3 }, R.SHOWERS);
   planObj(I(rx + 1, ry + 1), OK.desk, 0); planObj(I(rx + 1, ry + 2), OK.chair, 2); planObj(I(rx + 5, ry + 1), OK.bench, 1); planObj(I(rx + 5, ry + 3), OK.bench, 1);
   paintZone({ x: rx + 1, y: ry + 1, w: 5, h: 3 }, R.RECEPTION);
   return { x: (ox + 15) * T, y: (oy + 9) * T };
@@ -1185,7 +1449,7 @@ function renderTitle() {
       <label class="f">Name</label><input id="ngName" type="text" maxlength="40" value="${esc(g.name)}">
       <label class="f">Site size</label>${seg('size', [['Small', 'Small 72×49'], ['Large', 'Large 110×77']])}
       <label class="f">Starting money</label>${seg('money', [[80000, '$80k'], [150000, '$150k'], [500000, '$500k']])}
-      <label class="chk"><input type="checkbox" id="ngStarter" ${g.starter ? 'checked' : ''}> Start with a planned building (4 cells, canteen, reception, yard) so workers begin straight away</label>
+      <label class="chk"><input type="checkbox" id="ngStarter" ${g.starter ? 'checked' : ''}> Start with a planned building (4 cells, canteen, kitchen, reception, showers, yard) so workers begin straight away</label>
       <button class="btn pri big" data-ng-go="1">Create prison</button></div>`;
 }
 document.addEventListener('click', async e => {
@@ -1236,8 +1500,9 @@ async function menuAction(a) {
     <li><b>Rooms</b> marks what a space is for. Its label turns green when it has everything it needs.</li>
     <li>Everything starts as a blue blueprint. A delivery truck brings pallets of materials; construction workers carry them over and build piece by piece.</li>
     <li>Build a <b>Reception</b> (desk, chair and a bench). When cells are finished, press <b>Bus</b> (or wait for 08:00): new arrivals go to reception, a guard searches them, then they walk to their cells. Each inmate brings ${fmt(FUNDING)} a day.</li>
+    <li><b>Regime</b> sets what inmates do each hour. <b>Report</b> shows their needs and what's missing. Cooks make meals in the kitchen and serve them at the serving table; guards lock cell doors at night and unlock them in the morning; doctors treat the sick in the infirmary; families visit in visitation rooms.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">This is Stage 1 of the 2D game: building, workers and deliveries. Prison life (needs, cooks, guards locking doors) and the management systems from the classic game come in the next stages.</p>`);
+    <p class="mut small">Stage 2 of the 2D game: building plus prison life. Management systems from the classic game (discipline, parole, classifications, finances) come in stage 3.</p>`);
 }
 
 /* ---------- Boot ---------- */
@@ -1254,7 +1519,7 @@ async function menuAction(a) {
   $('#titleBody').innerHTML = '<p class="mut">Connecting…</p>'; $('#title').classList.add('show');
   await Store.init(); showTitle();
 })();
-window.__pa = { get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
+window.__pa = { ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
 
 
 }
