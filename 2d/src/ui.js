@@ -203,7 +203,7 @@ function openRegime() {
   if (regTab !== 'default' && !own) body = `<p><b>${CLS_L[regTab]}</b> follows the default schedule.</p><div class="row"><button class="btn pri" data-rgown="1">Give ${CLS_L[regTab].toLowerCase()} its own schedule</button></div>`;
   else {
     const who = regTab === 'default' ? `Every class without its own schedule${CLS.some(c => R2[c]) ? ` (all except ${CLS.filter(c => R2[c]).map(c => CLS_S[c]).join(', ')})` : ''}` : CLS_L[regTab];
-    body = `<p class="mut small"><b>${who}</b>. Tap an hour to change it. Guards lock cell doors when everyone in the cell is on Sleep or Lockup.</p><div class="rgrid">${reg.map((a, h) => `<button class="rg" data-rg="${h}" style="background:${ACT_COL[a]}"><span>${String(h).padStart(2, '0')}:00</span>${a}</button>`).join('')}</div>
+    body = `<p class="mut small"><b>${who}</b>. Pick an activity from each hour's list. Guards lock cell doors when everyone in the cell is on Sleep or Lockup.</p><div class="rgrid">${reg.map((a, h) => `<label class="rg" style="background:${ACT_COL[a]}"><span>${String(h).padStart(2, '0')}:00</span><select data-rgs="${h}" aria-label="Activity at ${String(h).padStart(2, '0')}:00">${ACTS.map(x => `<option${x === a ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`).join('')}</div>
     <div class="row" style="margin-top:10px"><button class="btn" data-rgreset="1">Reset to the standard day</button>${regTab !== 'default' ? '<button class="btn" data-rgdrop="1">Use the default schedule instead</button>' : ''}</div>`;
   }
   openSheet(`<h2>Daily regime</h2><p class="mut small">Each security class can have its own day — for example keep maximum security in the yard while minimum security eats, so they never mix. A dot marks classes with their own schedule.</p>${tabsH}${body}
@@ -219,4 +219,11 @@ document.addEventListener('click', e => {
     if (b.dataset.rgreset) { const d = defaultRegime(); for (let h = 0; h < 24; h++) reg[h] = d[h]; }
     else { const h = +b.dataset.rg; reg[h] = ACTS[(ACTS.indexOf(reg[h]) + 1) % ACTS.length]; } }
   inmates.forEach(p => p.redo = true); markDirty(); openRegime();
+});
+
+document.addEventListener('change', e => {
+  const sel = e.target.closest('[data-rgs]'); if (!sel) return;
+  const R2 = S.m.regimes || (S.m.regimes = {}), reg = regTab === 'default' ? S.regime : R2[regTab]; if (!reg) return;
+  reg[+sel.dataset.rgs] = sel.value; inmates.forEach(p => p.redo = true); markDirty();
+  const top = $('.sheetIn').scrollTop; openRegime(); $('.sheetIn').scrollTop = top;
 });
