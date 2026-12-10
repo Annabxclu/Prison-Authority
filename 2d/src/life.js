@@ -1,8 +1,8 @@
 /* ================= Prison life: regime, needs, guards, cooks, doctors, visits ================= */
-const ACTS = ['Sleep', 'Lockup', 'Eat', 'Shower', 'Yard', 'Free', 'Visits', 'Programs'];
-const ACT_COL = { Sleep: '#3b4a7a', Lockup: '#8a3b3b', Eat: '#3f9b5f', Shower: '#2f9fa8', Yard: '#7aa84a', Free: '#b08a52', Visits: '#a868a8', Programs: '#7d62c4' };
-const ACT_TXT = { Sleep: 'Sleep in cells', Lockup: 'Locked in cells', Eat: 'Meal in the canteen', Shower: 'Shower time', Yard: 'Yard time', Free: 'Free time', Visits: 'Family visits', Programs: 'Programs and classes' };
-function defaultRegime() { const r = Array(24).fill('Free'); [0, 1, 2, 3, 4, 5, 6, 22, 23].forEach(h => r[h] = 'Sleep'); r[7] = r[12] = r[17] = 'Eat'; r[8] = r[9] = r[13] = r[14] = r[19] = 'Yard'; r[11] = 'Shower'; r[15] = 'Visits'; r[10] = r[16] = 'Programs'; r[21] = 'Lockup'; return r; }
+const ACTS = ['Sleep', 'Lockup', 'Eat', 'Shower', 'Yard', 'Free', 'Visits', 'Programs', 'Work'];
+const ACT_COL = { Sleep: '#3b4a7a', Lockup: '#8a3b3b', Eat: '#3f9b5f', Shower: '#2f9fa8', Yard: '#7aa84a', Free: '#b08a52', Visits: '#a868a8', Programs: '#7d62c4', Work: '#b5733a' };
+const ACT_TXT = { Sleep: 'Sleep in cells', Lockup: 'Locked in cells', Eat: 'Meal in the canteen', Shower: 'Shower time', Yard: 'Yard time', Free: 'Free time', Visits: 'Family visits', Programs: 'Programs and classes', Work: 'Work shifts for inmates with jobs' };
+function defaultRegime() { const r = Array(24).fill('Free'); [0, 1, 2, 3, 4, 5, 6, 22, 23].forEach(h => r[h] = 'Sleep'); r[7] = r[12] = r[17] = 'Eat'; r[8] = r[9] = r[13] = r[14] = r[19] = 'Yard'; r[11] = 'Shower'; r[15] = 'Visits'; r[10] = r[16] = 'Programs'; r[14] = r[18] = 'Work'; r[21] = 'Lockup'; return r; }
 const NEEDS = [['hunger', 'Hunger', 'food'], ['sleep', 'Sleep', 'sleep'], ['hygiene', 'Hygiene', 'shower'], ['bladder', 'Bladder', 'toilet'], ['rec', 'Recreation', 'ball'], ['family', 'Family', 'heart'], ['health', 'Health', 'cross']];
 const freshNeeds = () => ({ hunger: 55 + Math.random() * 30, sleep: 60 + Math.random() * 30, hygiene: 40 + Math.random() * 40, bladder: 50 + Math.random() * 40, rec: 40 + Math.random() * 40, family: 30 + Math.random() * 50, health: 100 });
 const hourNow = () => Math.floor((S.tmin % 1440) / 60);
@@ -31,7 +31,7 @@ function inCell(p) { const r = homeRoom(p); return r ? (randFree(r.tiles) ?? p.h
 /* ---------- Needs ---------- */
 function updateNeeds(p, gm) {
   const n = p.n;
-  n.hunger -= .1 * gm; n.sleep += p.sleep ? .3 * gm : -.06 * gm; n.hygiene -= .05 * gm; n.bladder -= .15 * gm; n.rec -= .06 * gm; n.family -= .015 * gm; if (p.sick) n.health -= .05 * gm;
+  n.hunger -= .1 * gm; n.sleep += p.sleep ? .3 * gm : -.06 * gm; n.hygiene -= .05 * gm * hygieneMul(); n.bladder -= .15 * gm; n.rec -= .06 * gm; n.family -= .015 * gm; if (p.sick) n.health -= .05 * gm;
   for (const k in n) n[k] = Math.max(0, Math.min(100, n[k]));
   p.mood = (n.hunger * 1.3 + n.sleep + n.hygiene * .8 + n.bladder * .7 + n.rec + n.family * .7 + n.health * 1.2) / 6.7;
   if (!p.forcedBubble) { let low = null, lv = 28; for (const [k, , ic] of NEEDS) if (n[k] < lv) { lv = n[k]; low = ic; } p.bubble = low; }
@@ -40,8 +40,9 @@ function updateNeeds(p, gm) {
 /* ---------- Choosing what to do ---------- */
 function setTask(p, t) {
   p.sleep = false; p.forcedBubble = false; t.phase = 'go'; p.task = t; p.status = t.label;
-  const solRoom = (roomAt(tileOf(p)) || {}).zone === R.SOLITARY && !punActive(p, 'Solitary');
-  if ((solRoom || p.escortHome) && t.tile != null) { if (goTo(p, t.tile, !!t.jitter, 'staff')) { p.escortHome = false; return true; } }
+  const here = roomAt(tileOf(p)), solRoom = (here || {}).zone === R.SOLITARY && !punActive(p, 'Solitary');
+  const trapped = here && here.zone && here.doors.size && [...here.doors].every(d => !DOORS[S.doorT[d]].inmates); // e.g. leaving the kitchen after a shift
+  if ((solRoom || trapped || p.escortHome || t.who === 'staff') && t.tile != null) { if (goTo(p, t.tile, !!t.jitter, 'staff')) { p.escortHome = false; return true; } }
   if (t.tile != null && !goTo(p, t.tile, !!t.jitter)) { const keyPath = astar(tileOf(p), t.tile, 'inmateKey');
     if (keyPath) { for (const i of keyPath) if (S.locked[i]) unlockReq.set(i, S.tmin + 30); p.task = { kind: 'stuck', until: S.tmin + 2 }; p.status = 'Waiting for a guard to unlock a door'; p.bubble = null; return true; }
     else { p.task = { kind: 'stuck', until: S.tmin + 8 }; p.status = 'Can\'t find a way there — check doors and walls'; } p.bubble = '?'; p.forcedBubble = true; return false; }
@@ -49,7 +50,7 @@ function setTask(p, t) {
 }
 function idle(p, tiles, label, dur) { const t = tiles && tiles.length ? randFree(tiles) : null; return setTask(p, { kind: 'idle', tile: t ?? inCell(p), label, dur: dur || 20, jitter: true }); }
 function decide(p) {
-  const act = actOf(p); p.act = act; p.hasTray = false;
+  const act = actOf(p); p.act = act; p.hasTray = false; p.working = false;
   if (p.sol != null && punActive(p, 'Solitary')) {
     const r = roomAt(tileOf(p));
     if (r && r.tiles.includes(p.sol)) { if (act === 'Eat' && p.n.hunger < 80) { p.n.hunger = 95; } p.n.bladder = Math.max(p.n.bladder, 60); return setTask(p, { kind: act === 'Sleep' ? 'sleep' : 'idle', tile: act === 'Sleep' ? tileOf(p) : (randFree(r.tiles) ?? tileOf(p)), label: 'In solitary confinement', dur: 30, jitter: act !== 'Sleep' }); }
@@ -75,6 +76,7 @@ function decide(p) {
     if (p.needMeal) return idle(p, homeRoom(p)?.tiles, 'Waiting for a meal to be brought to their cell', 8);
     return idle(p, homeRoom(p)?.tiles, confined(p) ? (punActive(p, 'Psychiatric observation') ? 'Under psychiatric observation in their cell' : 'Confined to their cell (punishment)') : 'In their death row cell', 30);
   }
+  if (act === 'Work') { if (p.rec.job && !p.sick) return workTask(p); return free(p); }
   if (act === 'Programs') { if (p.session) return classTask(p); return free(p); }
   if (p.sick && act !== 'Sleep') {
     const inf = rooms4(R.INFIRMARY), beds = objs4(inf, 'medbed').filter(t => !taken(t, p));
@@ -151,6 +153,7 @@ function updateInmateLife(p, gm, hourChanged) {
     case 'shower': p.n.hygiene += 10 * gm; if (Math.random() < gm * .6) dust.push({ x: p.x + (Math.random() - .5) * 14, y: p.y - 6, r: 3, life: .5, steam: true }); if ((t.left -= gm) <= 0) { p.n.hygiene = 100; p.redo = true; } break;
     case 'rec': p.n.rec += (t.rate || 1.2) * gm; if ((t.left -= gm) <= 0) p.redo = true; break;
     case 'phone': p.n.family += 3 * gm; if ((t.left -= gm) <= 0) p.redo = true; break;
+    case 'work': updateWork(p, gm); break;
     case 'cellmeal': p.hasTray = true; p.n.hunger += 5 * gm; if ((t.left -= gm) <= 0) { p.hasTray = false; p.n.hunger = Math.min(100, p.n.hunger); p.redo = true; } break;
     case 'appeal': p.status = 'At their appeal hearing'; if ((t.left -= gm) <= 0) { p.appealTrip = null; p.escortHome = true; p.redo = true; const a = p.rec.appeal; if (a) { a.hearing = null; a.next = Math.min(a.next, curDay()); processAppeal(p, curDay()); } } break;
     case 'doctor': p.status = doctors.length ? 'Waiting for the doctor' : 'Sick — no doctor to treat them'; break;
@@ -248,10 +251,10 @@ function updateCook(c, dt) {
   const j = c.job;
   if (c.st === 'toFridge') { c.st = 'fridge'; c.t = .8; }
   else if (c.st === 'fridge') { if ((c.t -= dt) <= 0) { const s = stand(j.cooker, c); if (s != null && goTo(c, s)) { c.st = 'toCook'; c.status = 'Cooking'; } else c.st = 'idle'; } }
-  else if (c.st === 'toCook') { c.st = 'cook'; c.t = 4; c.dir = Math.atan2(center(j.cooker).y - c.y, center(j.cooker).x - c.x); }
+  else if (c.st === 'toCook') { c.st = 'cook'; c.t = kitchenHelpersNow() ? 2.2 : 4; c.dir = Math.atan2(center(j.cooker).y - c.y, center(j.cooker).x - c.x); }
   else if (c.st === 'cook') { c.work += dt * 10; if (Math.random() < dt * 6) dust.push({ x: center(j.cooker).x + (Math.random() - .5) * 12, y: center(j.cooker).y - 4, r: 3, life: .7, steam: true }); if ((c.t -= dt) <= 0) { c.carry = true; c.carryCol = '#c9d1d6'; const s = stand(j.serve, c); if (s != null && goTo(c, s)) { c.st = 'toServe'; c.status = 'Taking food to the serving table'; } else { c.st = 'idle'; c.carry = false; } } }
   else if (c.st === 'toServe') { c.st = 'serve'; c.t = .6; }
-  else if (c.st === 'serve') { if ((c.t -= dt) <= 0) { sv()[j.serve] = (sv()[j.serve] || 0) + 8; c.carry = false; c.st = 'idle'; } }
+  else if (c.st === 'serve') { if ((c.t -= dt) <= 0) { sv()[j.serve] = (sv()[j.serve] || 0) + 8 + Math.min(4, kitchenHelpersNow() * 2); c.carry = false; c.st = 'idle'; } }
 }
 
 /* ---------- Doctors ---------- */

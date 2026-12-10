@@ -175,6 +175,7 @@ function logIncident(type, p, others, desc, punishOthers) {
   for (const q of all) {
     if (q !== p && !punishOthers) continue;
     q.rec.inc++; q.rec.incDays.push(curDay()); q.rec.beh = clamp(q.rec.beh - (INC_BEH[type] || 3));
+    if (['Fight', 'Assault on staff', 'Attempted escape', 'Assault on protective custody', 'Contraband'].includes(type) && q.rec.job) leaveJob(q, `after ${type.toLowerCase()}`);
     const pu = applyPolicy(q, type); puns.push(`${q.name}: ${pu.join(', ') || 'none'}`);
   }
   const e = { id: m.incSeq++, t: S.tmin, type, who: all.map(q => q.name), ids: all.map(q => q.rec.id), desc, pun: puns.join(' · ') };
@@ -190,6 +191,7 @@ function rollIncidents() {
     let rate = .004 * CLS_MULT[r.cls] * r.traits.reduce((m, t) => m * TRAITS[t].inc, 1) * ((p.mood || 60) < 30 ? 3 : (p.mood || 60) < 50 ? 1.6 : .7) * (r.beh < 40 ? 1.5 : 1);
     if (r.cls === 'Insane' && r.psych < 45) rate += .035 * (45 - r.psych) / 45;
     if (confined(p)) rate *= .4;
+    rate *= calmMul();
     if (Math.random() < rate) startIncident(p);
   }
 }
@@ -410,7 +412,7 @@ function updateTeacher(t, dt) {
 /* ---------- Parole, release and death row ---------- */
 function paroleScore(p) {
   const r = p.rec, recent = r.incDays.filter(d => d > curDay() - 7).length;
-  let s = 40 + (r.beh - 50) * .6 + (r.paroleBonus || 0) - recent * 12 - r.sev * 4 + ((p.mood || 60) - 50) * .2;
+  let s = 40 + (r.beh - 50) * .6 + (r.paroleBonus || 0) + Math.min(10, (r.jobH || 0) / 2) - recent * 12 - r.sev * 4 + ((p.mood || 60) - 50) * .2;
   if (r.pun.some(x => x.until > S.tmin && x.s !== 'Warning')) s -= 10;
   if (r.cls === 'Insane') s += ((r.psych ?? 50) - 55) * .5;
   return Math.round(clamp(s));
@@ -498,6 +500,7 @@ function newDay(day) {
   const wageList = [[workers, WAGE.worker], [guards, WAGE.guard], [cooks, WAGE.cook], [doctors, WAGE.doctor], [teachers, WAGE.teacher], [psychologists, WAGE.psychologist], [psychiatrists, WAGE.psychiatrist]];
   const wages = wageList.reduce((s, [l, w]) => s + l.length * w, 0);
   money(fund, 'Government funding'); money(-wages, 'Wages');
+  jobsDaily();
   m.hist.unshift({ d: day - 1, inc: m.day.inc, exp: m.day.exp, incN: m.day.incN || 0, bal: Math.round(S.money), pop: inmates.length });
   if (m.hist.length > 30) m.hist.length = 30;
   m.day = { inc: {}, exp: {} };
@@ -506,7 +509,7 @@ function newDay(day) {
   toastFn(`Day ${day}: ${fmt(fund)} funding, ${fmt(wages)} wages`);
 }
 function onHourManage(h) {
-  rollIncidents();
+  rollIncidents(); jobsHourly();
   const ph = (h + 23) % 24, now = inmates.filter(p => housed(p) && actOf(p, h) === 'Programs'), fresh = now.some(p => actOf(p, ph) !== 'Programs');
   if (now.length && (fresh || !sessions.length)) startSessions();
   else if (!now.length && sessions.length) endSessions();

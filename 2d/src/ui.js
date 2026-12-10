@@ -7,7 +7,7 @@ function autoRot(i) { const x = i % COLS, y = (i - x) / COLS; const w = (dx, dy)
 const rotFor = i => rot < 0 ? autoRot(i) : rot;
 const nextRot = () => { rot = rot >= 3 ? -1 : rot + 1; };
 const TOOLS = [
-  ['look', 'Look'], ['plan', 'Plan'], ['tpl', 'Ready-made'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['area', 'Areas'], ['bulldoze', 'Demolish'], ['|'], ['regime', 'Regime'], ['inmates', 'Inmates'], ['policy', 'Policy'], ['report', 'Report'], ['staff', 'Staff'], ['bus', 'Bus']
+  ['look', 'Look'], ['plan', 'Plan'], ['tpl', 'Ready-made'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['area', 'Areas'], ['bulldoze', 'Demolish'], ['|'], ['regime', 'Regime'], ['inmates', 'Inmates'], ['jobs', 'Jobs'], ['policy', 'Policy'], ['report', 'Report'], ['staff', 'Staff'], ['bus', 'Bus']
 ];
 let ICONS = null;
 function makeIcons() {
@@ -19,6 +19,7 @@ function makeIcons() {
     wall: thumb(g => { g.fillStyle = '#3a3e43'; g.fillRect(2, 9, 28, 14); g.fillStyle = '#6c737a'; g.fillRect(3, 10, 26, 10); g.strokeStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.moveTo(3, 15); g.lineTo(29, 15); g.moveTo(12, 10); g.lineTo(12, 15); g.moveTo(21, 15); g.lineTo(21, 20); g.stroke(); }),
     fence: thumb(g => { g.strokeStyle = '#c9d0d6'; g.setLineDash([2, 2]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(2, 16); g.lineTo(30, 16); g.stroke(); g.setLineDash([]); g.fillStyle = '#6b737a'; [6, 16, 26].forEach(x => { g.beginPath(); g.arc(x, 16, 3, 0, 7); g.fill(); }); }),
     bulldoze: thumb(g => { g.fillStyle = '#f2c230'; g.fillRect(6, 12, 16, 10); g.fillStyle = '#3a3e43'; g.fillRect(4, 22, 20, 5); g.fillStyle = '#8f9aa5'; g.fillRect(22, 10, 6, 14); }),
+    jobs: thumb(g => { g.fillStyle = '#c9a46a'; g.fillRect(5, 14, 22, 13); g.fillStyle = '#8a6a3a'; g.fillRect(12, 9, 8, 6); g.fillStyle = '#5a4020'; g.fillRect(5, 18, 22, 2); g.fillStyle = '#f2c230'; g.fillRect(14, 17, 4, 4); }),
     staff: P('worker'), regime: thumb(g => { g.fillStyle = '#e7edf3'; g.beginPath(); g.arc(16, 16, 12, 0, 7); g.fill(); g.strokeStyle = '#1d2329'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(16, 16); g.lineTo(16, 8); g.moveTo(16, 16); g.lineTo(22, 19); g.stroke(); }), report: thumb(g => { g.fillStyle = '#c9a46a'; g.fillRect(7, 4, 18, 24); g.fillStyle = '#f4efe6'; g.fillRect(9, 8, 14, 18); g.fillStyle = '#5a6a7a'; for (let k = 0; k < 4; k++) g.fillRect(11, 11 + k * 4, 10 - (k % 2) * 3, 2); }), bus: thumb(g => drawBusAt(g, -40, 6)), inmates: thumb(g => drawPerson(g, Object.assign(person('inmate', 16, 17), { dir: Math.PI / 2, skin: '#b97a52', hair: '#2a1d14', bald: false, rec: { cls: 'Medium' } }), 0)), policy: thumb(g => { g.fillStyle = '#d9dee3'; g.fillRect(8, 4, 16, 22); g.fillStyle = '#8a949c'; g.fillRect(12, 2, 8, 5); g.fillStyle = '#e5484d'; g.fillRect(11, 10, 3, 3); g.fillRect(11, 16, 3, 3); g.fillStyle = '#5a6a7a'; g.fillRect(16, 11, 6, 1.5); g.fillRect(16, 17, 6, 1.5); }), rotate: thumb(g => { g.strokeStyle = '#dfe6ec'; g.lineWidth = 3; g.beginPath(); g.arc(16, 16, 9, -1.2, 4); g.stroke(); g.fillStyle = '#dfe6ec'; g.beginPath(); g.moveTo(20, 2); g.lineTo(26, 8); g.lineTo(18, 10); g.fill(); })
   };
   ICONS.tpl = TEMPLATES.map(tplIcon);
@@ -70,7 +71,7 @@ function renderBar() {
 function bindDock() {
   $('.dock').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.dataset.planbuild || b.dataset.planhide || b.dataset.planclear) return;
-    if (b.dataset.tool) { const t = b.dataset.tool; if (t === 'staff') return openStaff(); if (t === 'regime') return openRegime(); if (t === 'report') return openReport(); if (t === 'inmates') return openRoster(); if (t === 'policy') return openPolicy(); if (t === 'bus') return callBus(false); tool = t; ghost = null; }
+    if (b.dataset.tool) { const t = b.dataset.tool; if (t === 'staff') return openStaff(); if (t === 'regime') return openRegime(); if (t === 'report') return openReport(); if (t === 'inmates') return openRoster(); if (t === 'jobs') return openJobs(); if (t === 'policy') return openPolicy(); if (t === 'bus') return callBus(false); tool = t; ghost = null; }
     if (b.dataset.sub != null) sub[tool] = +b.dataset.sub;
     if (b.dataset.rot) nextRot();
     if (b.dataset.trot) tplRot = (tplRot + 1) % 4;

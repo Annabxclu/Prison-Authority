@@ -127,3 +127,5 @@ input[type=text],input[type=email],input[type=password]{width:100%;min-height:44
 label.rg{cursor:default}
 label.rg{gap:3px;padding:4px}
 @media (max-width:480px){.rgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}.rg select{font-size:13px;padding-right:16px}}
+
+.jcard{padding:10px 0;border-bottom:1px solid #2a343e}.jcard .gbar{max-width:none}

@@ -98,7 +98,7 @@ function drawPerson(c, a, now) {
   const body = uni ? uni[0] : { inmate: '#e87a1e', guard: '#2c4f8a', worker: '#f2c230', cook: '#f4f4f2', doctor: '#7fc4d8', teacher: '#6b8e4e', psychologist: '#7b68a6', psychiatrist: '#e8edf0' }[a.kind] || a.shirt || '#888';
   const dark = uni ? uni[1] : { inmate: '#b85a10', guard: '#1d3760', worker: '#c79a12', cook: '#c6c6c0', doctor: '#4a93a8', teacher: '#4a6636', psychologist: '#58497d', psychiatrist: '#9aa4ac' }[a.kind] || 'rgba(0,0,0,.35)';
   c.fillStyle = '#2a2a2a'; c.beginPath(); c.ellipse(3 * s, -4, 3.4, 2.3, 0, 0, 7); c.ellipse(-3 * s, 4, 3.4, 2.3, 0, 0, 7); c.fill();
-  const working = (a.kind === 'worker' && a.st === 'work') || (a.kind === 'cook' && a.st === 'cook'), frisk = (a.kind === 'guard' && (a.st === 'search' || a.st === 'keys' || a.st === 'shake')) || (a.kind === 'doctor' && a.st === 'treat') || a.teaching;
+  const working = (a.kind === 'worker' && a.st === 'work') || (a.kind === 'cook' && a.st === 'cook'), frisk = (a.kind === 'guard' && (a.st === 'search' || a.st === 'keys' || a.st === 'shake')) || (a.kind === 'doctor' && a.st === 'treat') || a.teaching || (a.kind === 'inmate' && a.working);
   const brawl = a.brawl && a.fight;
   if (a.handsUp) { // arms raised out to the sides while being searched
     c.fillStyle = dark; c.beginPath(); c.ellipse(1, -12, 3, 4.5, 0, 0, 7); c.ellipse(1, 12, 3, 4.5, 0, 0, 7); c.fill();

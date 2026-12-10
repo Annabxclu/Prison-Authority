@@ -3,7 +3,7 @@ set -e; cd "$(dirname "$0")"
 python3 - <<'PY'
 s=open('src/shell.html').read()
 css=open('src/style.css').read()
-js=''.join(open('src/'+f).read()+'\n' for f in ['data.js','world.js','art.js','render.js','agents.js','life.js','manage.js','ui.js','mui.js','polish.js','tpl.js','plan.js','save.js','main.js'])
+js=''.join(open('src/'+f).read()+'\n' for f in ['data.js','world.js','art.js','render.js','agents.js','life.js','manage.js','ui.js','mui.js','polish.js','tpl.js','plan.js','jobs.js','save.js','main.js'])
 import datetime
 build=datetime.datetime.utcnow().strftime('%b %d %H:%M UTC')
 open('index.html','w').write(s.replace('/*CSS*/',css).replace('/*JS*/',js).replace('__BUILD__',build))

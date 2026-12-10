@@ -17,6 +17,7 @@ function inmateDetails(a) {
   if (r.pcr) h += `<div class="kv mut small">Protective custody: ${esc(r.pcr)}</div>`;
   h += `<div class="kv mut small">Traits: ${r.traits.join(', ')}</div>`;
   h += `<div class="kv small">${r.prog ? `Program: <b>${esc(r.prog)}</b> ${r.progH.toFixed(1)}/${PROGS[r.prog].hrs} h` : '<span class="mut">No program — they choose one themselves</span>'}${r.certs.length ? ` · ${r.certs.length} certificate${r.certs.length > 1 ? 's' : ''}` : ''}</div>`;
+  if (r.job) h += `<div class="kv small">Job: <b>${esc(r.job)}</b> · ${(r.jobH || 0).toFixed(1)} h worked</div>`;
   if (r.appeal) { const ap = r.appeal; h += `<div class="kv small ${ap.exec ? 'bad' : ''}">${ap.exec ? `Execution set for day ${ap.exec}` : `${APPEAL_STAGES[ap.stage]} · ruling on day ${ap.next}`} · odds ${Math.round(appealOdds(a) * 100)}%${ap.legal ? ` · legal team ×${ap.legal}` : ''}</div>`; }
   const pun = r.pun.filter(x => x.until > S.tmin);
   if (pun.length) h += `<div class="kv small">${pun.map(x => `<span class="chip bad">${esc(punLabel(x))}</span>`).join(' ')}</div>`;
@@ -33,6 +34,7 @@ function infoActions(a) {
   if (a.kind !== 'inmate' || !a.rec || a.processed === false || a.leaving) return a.kind ? `<div class="chips" style="margin-top:6px">${fol}</div>` : '';
   const r = a.rec; let h = `<div class="chips" style="margin-top:6px">${fol}<button class="chip" data-move="1">Move / swap cell</button>`;
   for (const [s, n] of [['Solitary', 24], ['Cell lockdown', 12], ['No yard', 2], ['No visits', 3], ['Warning', 0], ['Solitary', -1], ['Cell lockdown', -1]]) h += `<button class="chip${n < 0 ? ' perm' : ''}" data-pun="${s}|${n}">${punText(s, n)}</button>`;
+  if (r.job) h += `<button class="chip" data-jquit="1">Remove from job</button>`;
   for (const x of r.pun.filter(x => x.until > S.tmin)) h += `<button class="chip good" data-lift="${x.s}">Lift ${x.s.toLowerCase()}</button>`;
   if (r.appeal && !r.appeal.exec && r.appeal.legal < 3) h += `<button class="chip" data-legal="1">Fund legal team $3,000</button>`;
   if (r.appeal && r.appeal.stage === 3 && !r.appeal.exec) h += `<button class="chip ${r.appeal.support ? 'on' : ''}" data-clem="1">${r.appeal.support ? 'Supporting clemency' : 'Support clemency'}</button>`;
@@ -56,7 +58,7 @@ function openRoster() {
   const shown = list.filter(p => rosterF === 'All' || p.rec.cls === rosterF).sort((a, b) => CLS.indexOf(a.rec.cls) - CLS.indexOf(b.rec.cls) || a.name.localeCompare(b.name));
   openSheet(`<h2>Inmates <span class="mut">(${list.length})</span></h2>
     <div class="chips">${[['All', 'All ' + list.length]].concat(CLS.filter(c => counts[c]).map(c => [c, `${CLS_S[c]} ${counts[c]}`])).map(([k, l]) => `<button class="chip ${rosterF === k ? 'on' : ''}" data-rf="${k}">${l}</button>`).join('')}</div>
-    <div class="roster">${shown.length ? shown.map(p => { const r = p.rec, pun = r.pun.filter(x => x.until > S.tmin); return `<button class="rrow" data-goto="${esc(r.id)}"><div>${tag(r.cls)} <b>${esc(p.name)}</b> <span class="mut small">${r.id}</span><div class="mut small">${esc(p.processed === false ? 'In intake' : p.status || '')}</div></div><div class="small right">${esc(sentenceText(r))}<div class="mut">Behaviour ${Math.round(r.beh)}${r.prog ? ' · ' + esc(r.prog) : ''}${pun.length ? ' · <span class="bad">' + pun.map(x => x.s).join(', ') + '</span>' : ''}</div></div></button>`; }).join('') : '<p class="mut">No inmates yet. Call the bus when cells are ready.</p>'}</div>`);
+    <div class="roster">${shown.length ? shown.map(p => { const r = p.rec, pun = r.pun.filter(x => x.until > S.tmin); return `<button class="rrow" data-goto="${esc(r.id)}"><div>${tag(r.cls)} <b>${esc(p.name)}</b> <span class="mut small">${r.id}</span><div class="mut small">${esc(p.processed === false ? 'In intake' : p.status || '')}</div></div><div class="small right">${esc(sentenceText(r))}<div class="mut">Behaviour ${Math.round(r.beh)}${r.prog ? ' · ' + esc(r.prog) : ''}${r.job ? ' · ' + esc(r.job) : ''}${pun.length ? ' · <span class="bad">' + pun.map(x => x.s).join(', ') + '</span>' : ''}</div></div></button>`; }).join('') : '<p class="mut">No inmates yet. Call the bus when cells are ready.</p>'}</div>`);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-rf],[data-goto]'); if (!b) return;
