@@ -27,6 +27,13 @@ Keyboard: **Space** pauses/resumes, **1–5** change speed. At 1x, one real seco
 - Psychiatrists and psychiatric treatment for criminally insane and death row inmates
 - Discipline tab: set the punishment and its duration for every incident type
 
+## 2D edition (early version)
+
+A top-down building version of the game is in progress in the `2d/` folder.
+Play it at **https://annabxclu.github.io/Prison-Authority/2d/** — lay foundations, draw walls and fences, place doors and furniture, mark rooms, and watch construction workers build it piece by piece. Sign in on its title screen to save prisons to your account.
+
+This is stage 1 (building, workers, deliveries). Prison life and the management systems from the classic game are coming in later stages.
+
 ## Project layout
 
 - `index.html` — the complete, playable game (single file)

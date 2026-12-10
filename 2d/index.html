@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prison Authority 2D</title>
+<meta name="claude:search" content="Prison Authority 2D, a top-down prison construction and management game for tablets and phones. Lay foundations, draw walls, fences and floors, place doors and furniture, and mark rooms such as cells, canteens, kitchens, showers and yards. Delivery trucks drop pallets of materials and construction workers build everything piece by piece, then buses bring inmates who move into finished cells. Similar to Prison Architect, with original art.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a tablet game — the site fills the screen and the tools float on it
+   IDEA: a construction site from above: blueprints become concrete as workers carry materials in
+   PICTURE: the live canvas with characterful top-down people
+   COLOUR and TYPE: grass and concrete, blueprint blue, orange jumpsuits, hi-vis workers, amber UI accent; IBM Plex
+   LAYOUT: full-screen game, slim status pills on top, large touch toolbar at the bottom, sheets for menus */
+:root{color-scheme:dark;--acc:#f08a24}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#11161b;color:#e7edf3;font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#game{position:fixed;inset:0;display:none;touch-action:none;user-select:none;-webkit-user-select:none;background:#1c2a17}
+#game.show{display:block}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.top{position:absolute;left:calc(8px + env(safe-area-inset-left));right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.pill{pointer-events:auto;display:flex;align-items:center;gap:10px;background:rgba(14,18,22,.88);color:#e7edf3;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:5px 12px;min-height:40px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.pill.small{font-size:13px;color:#c3ccd5;gap:12px}
+.pill b{font:500 16px 'IBM Plex Mono',monospace;color:#ffb066}
+.btnp{cursor:pointer;font-size:15px;min-width:44px;justify-content:center}
+.money{font:500 16px 'IBM Plex Mono',monospace;color:#9fe3a8}.money.neg{color:#ff8a8a}
+.spd{display:flex;gap:2px}
+.spd button{min-width:40px;height:32px;border:0;border-radius:8px;background:transparent;color:#aab6c2;cursor:pointer;font-size:13px}
+.spd button.on{background:var(--acc);color:#111;font-weight:600}
+#mini{position:absolute;right:10px;top:62px;width:200px;height:140px;border-radius:10px;border:2px solid rgba(255,255,255,.15);display:none;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+#mini.show{display:block}
+.dock{position:absolute;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.bar{pointer-events:auto;display:flex;gap:6px;overflow-x:auto;background:rgba(14,18,22,.92);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.35);scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+.bar button{flex:none;min-width:66px;height:62px;border:1px solid transparent;border-radius:10px;background:#20272e;color:#dfe6ec;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;padding:0 8px;white-space:nowrap}
+.bar button img{width:30px;height:30px}
+.bar button.on{border-color:var(--acc);background:#3a2a17;color:#ffcf9e}
+.bar button:focus-visible,.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar .gap{flex:none;width:1px;background:rgba(255,255,255,.12);margin:4px 2px}
+.sub{display:none}.sub.show{display:flex}
+.hintbox{align-self:center;background:rgba(14,18,22,.88);color:#e7edf3;border-radius:10px;padding:5px 12px;font-size:13px;max-width:min(760px,100%);text-align:center}
+.info{position:absolute;left:10px;top:64px;width:min(300px,calc(100% - 20px));background:rgba(14,18,22,.94);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;font-size:14px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.info.show{display:block}.info h3{margin:0 0 2px;font-size:16px}
+.x{position:absolute;right:6px;top:4px;background:none;border:0;color:#aab6c2;font-size:22px;cursor:pointer;width:40px;height:40px}
+.mut{color:#9aa7b4}.small{font-size:13px}.ok{color:#8fe0a0}.bad{color:#ff9b9b}
+.toast{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:#2b1d10;color:#ffd7b0;border:1px solid var(--acc);border-radius:10px;padding:7px 14px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center;z-index:5}
+.toast.show{opacity:1}
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:6}
+.sheet.show{display:flex}
+.sheetIn{position:relative;background:#161c22;border:1px solid #2a343e;border-radius:14px;padding:18px;width:min(520px,100%);max-height:90%;overflow:auto}
+.sheetIn h2{margin:0 0 10px;font-size:20px}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #2a343e;flex-wrap:wrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.col{display:flex;flex-direction:column;gap:8px}
+.help li{margin:6px 0}
+.btn{min-height:44px;padding:0 14px;border:1px solid #36424e;border-radius:10px;background:#20272e;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
+.btn.danger{color:#ff9b9b;border-color:#5a2a2a}
+.btn.big{width:100%;margin-top:14px;min-height:50px;font-size:16px}
+.btn:disabled{opacity:.4}
+#title{position:fixed;inset:0;overflow:auto;display:none;background:radial-gradient(ellipse at top,#24331d 0%,#11161b 65%)}
+#title.show{display:block}
+.titleIn{max-width:640px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 16px 40px}
+.logo{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.logo h1{margin:0;font-size:clamp(28px,6vw,40px);line-height:1.05;letter-spacing:.5px}
+.logo .tag{color:#9aa7b4;font-size:14px}
+.mark{width:56px;height:56px;border-radius:12px;flex:none;background:linear-gradient(#f08a24,#c8631a);box-shadow:inset 0 0 0 4px rgba(0,0,0,.15);position:relative}
+.mark::before{content:'';position:absolute;inset:12px 10px;background:repeating-linear-gradient(90deg,#11161b 0 4px,transparent 4px 9px)}
+.card{background:rgba(22,28,34,.92);border:1px solid #2a343e;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:17px}
+.slot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #2a343e;flex-wrap:wrap}
+.slot:last-of-type{border-bottom:0}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+label.f{display:block;font-size:13px;color:#9aa7b4;margin:12px 0 5px}
+input[type=text],input[type=email],input[type=password]{width:100%;min-height:44px;background:#0d1114;border:1px solid #36424e;border-radius:10px;padding:0 12px;font-size:16px}
+.row input{flex:1 1 180px}
+.seg{display:inline-flex;border:1px solid #36424e;border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.seg button{min-height:44px;padding:0 14px;border:0;border-right:1px solid #36424e;background:#0d1114;color:#aab6c2;cursor:pointer}
+.seg button:last-child{border-right:0}.seg button.on{background:#3a2a17;color:#ffcf9e}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px;color:#c3ccd5;cursor:pointer}
+.chk input{width:20px;height:20px;margin-top:1px}
+@media (max-width:700px){.pill.small#saveText,#counts{display:none}.toast{top:auto;bottom:220px}.top .pill{min-height:36px;padding:4px 10px}#counts{font-size:12px;gap:8px}.bar button{min-width:58px;height:56px}.bar button img{width:26px;height:26px}.info{top:auto;bottom:150px}}
+
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="cv" aria-label="Top-down view of your prison site"></canvas>
+  <div class="top">
+    <button class="pill btnp" id="menuBtn" aria-label="Menu">☰</button>
+    <div class="pill"><span class="money" id="money">$0</span><span id="clock"></span><span class="spd" id="spd"><button data-s="0" aria-label="Pause">❚❚</button><button data-s="1">1x</button><button data-s="2">2x</button><button data-s="4">4x</button></span></div>
+    <button class="pill btnp" id="undoBtn">Undo</button>
+    <div class="pill small" id="counts"></div>
+    <div class="pill small" id="saveText"></div>
+  </div>
+  <canvas id="mini" width="200" height="140" aria-label="Map overview — tap to jump"></canvas>
+  <div class="info" id="info"><button class="x" id="infoClose" aria-label="Close">×</button><div id="infoBody"></div></div>
+  <div class="toast" id="toast"></div>
+  <div class="dock"><div class="hintbox" id="hint"></div><div class="bar sub" id="subbar"></div><div class="bar" id="bar"></div></div>
+  <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
+</div>
+<div id="title"><div class="titleIn">
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · early version (stage 1: building)</div></div></div>
+  <div id="titleBody"></div>
+</div></div>
+<script>
+{
+'use strict';
+/* ================= Catalogue ================= */
+const T = 32;
+const FLOORS = [null,
+  { n: 'Concrete', c: 40, col: '#b5b9bd', alt: '#adb2b7', indoor: true },
+  { n: 'Tiles', c: 60, col: '#dfe6ea', alt: '#d3dbe0', indoor: true, grid: true },
+  { n: 'Wood', c: 55, col: '#a9805a', alt: '#9f7752', indoor: true, plank: true },
+  { n: 'Carpet', c: 50, col: '#7a5f86', alt: '#735a7f', indoor: true },
+  { n: 'Paving', c: 25, col: '#948f86', alt: '#8b867d', indoor: false, grid: true },
+  { n: 'Dirt path', c: 10, col: '#8a6d4a', alt: '#83663f', indoor: false }
+];
+const WALLS = [null, { n: 'Brick wall', c: 100 }, { n: 'Fence', c: 40 }];
+const DOORS = [null,
+  { n: 'Door', c: 200, inmates: true, d: 'Anyone can use it' },
+  { n: 'Jail door', c: 350, inmates: true, d: 'Barred door for cells' },
+  { n: 'Staff door', c: 250, inmates: false, d: 'Inmates can\'t pass' },
+  { n: 'Gate', c: 150, inmates: true, d: 'For fences' }
+];
+const OBJ = [null,
+  { k: 'bed', n: 'Bed', c: 150, walk: true },
+  { k: 'toilet', n: 'Toilet', c: 120, walk: true },
+  { k: 'shower', n: 'Shower', c: 200, walk: true },
+  { k: 'table', n: 'Table', c: 180 },
+  { k: 'cooker', n: 'Cooker', c: 300 },
+  { k: 'bench', n: 'Bench', c: 90, walk: true, out: true },
+  { k: 'fridge', n: 'Fridge', c: 250 },
+  { k: 'sink', n: 'Sink', c: 120 },
+  { k: 'washer', n: 'Washing machine', c: 400 },
+  { k: 'workbench', n: 'Workbench', c: 350 },
+  { k: 'desk', n: 'Desk', c: 200 },
+  { k: 'chair', n: 'Chair', c: 60, walk: true },
+  { k: 'medbed', n: 'Medical bed', c: 500, walk: true },
+  { k: 'filing', n: 'Filing cabinet', c: 120 },
+  { k: 'tv', n: 'TV', c: 300 },
+  { k: 'weights', n: 'Weights', c: 250, out: true },
+  { k: 'phone', n: 'Phone booth', c: 200, out: true },
+  { k: 'plant', n: 'Plant', c: 40, out: true },
+  { k: 'tree', n: 'Tree', c: 80, out: true }
+];
+const OK = {}; OBJ.forEach((o, i) => { if (o) OK[o.k] = i; });
+const ROOMS = [null,
+  { n: 'Cell', col: '#f0a43a', need: [['bed', 1], ['toilet', 1]], max: 12 },
+  { n: 'Holding cell', col: '#e0784a', need: [['bench', 1]] },
+  { n: 'Canteen', col: '#5aa9e6', need: [['table', 1]] },
+  { n: 'Kitchen', col: '#e06c6c', need: [['cooker', 1], ['fridge', 1], ['sink', 1]] },
+  { n: 'Showers', col: '#45c4c4', need: [['shower', 1]] },
+  { n: 'Yard', col: '#7bd07f', outdoor: true, min: 16 },
+  { n: 'Laundry', col: '#9fb8ff', need: [['washer', 1]] },
+  { n: 'Workshop', col: '#c9a46a', need: [['workbench', 1]] },
+  { n: 'Classroom', col: '#a7d08c', need: [['desk', 1], ['chair', 2]] },
+  { n: 'Infirmary', col: '#e8f0f2', need: [['medbed', 1]] },
+  { n: 'Visitation', col: '#d08cd0', need: [['table', 1], ['chair', 2]] },
+  { n: 'Solitary', col: '#ef5b5b', need: [], max: 4 },
+  { n: 'Staff room', col: '#8fa8c0', need: [['chair', 1]] },
+  { n: 'Office', col: '#b0b8c4', need: [['desk', 1], ['filing', 1]] },
+  { n: 'Common room', col: '#f0d070', need: [['tv', 1], ['chair', 1]] },
+  { n: 'Deliveries', col: '#c8c8c8', outdoor: true, min: 4 }
+];
+const R = { CELL: 1, CANTEEN: 3, SHOWERS: 5, YARD: 6, DELIVERIES: 16 };
+const WORK_TIME = { floor: .45, wall: .8, door: 1.2, obj: .8 };
+const FUNDING = 75, WAGE = { worker: 40, guard: 60 }, HIRE = { worker: 500, guard: 800 };
+const SKIN = ['#f1c7a1', '#d9a47a', '#b97a52', '#8d5a3b', '#5e3b26'], HAIR = ['#2a1d14', '#5a3a1e', '#a46a2c', '#d8b26a', '#1a1a1a', '#7b7b7b'];
+const FN = ['Marcus', 'Tyrone', 'Luis', 'Omar', 'Derek', 'Kevin', 'Andre', 'Carlos', 'Shane', 'Victor', 'Malik', 'Travis', 'Ruben', 'Leon', 'Calvin', 'Sean', 'Rashad', 'Wesley', 'Hector', 'Jamal', 'Ivan', 'Dale', 'Frank', 'Hank', 'Pete', 'Rosa', 'Tina', 'Gwen', 'Nadia', 'Joyce'];
+const LN = ['Hayes', 'Stewart', 'Jimenez', 'Lee', 'Price', 'Ward', 'Brooks', 'Reyes', 'Foster', 'Bennett', 'Coleman', 'Ortiz', 'Palmer', 'Hunt', 'Gray', 'Mendoza', 'Russell', 'Butler', 'Webb', 'Kowalski', 'Nash', 'Dunn', 'Pike'];
+const pick = l => l[Math.floor(Math.random() * l.length)];
+const fmt = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+/* ================= World state ================= */
+let S = null;                  // the saved game
+let COLS = 0, ROWS = 0, N = 0, BUILD_ROWS = 0, WW = 0, WH = 0;
+const ARR = ['floorT', 'floorS', 'wallT', 'wallS', 'doorT', 'doorS', 'objT', 'objS', 'objR', 'zone'];
+const I = (x, y) => y * COLS + x;
+const inb = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
+const buildable = (x, y) => inb(x, y) && y < BUILD_ROWS;
+const center = i => ({ x: (i % COLS + .5) * T, y: (Math.floor(i / COLS) + .5) * T });
+let rooms = [], regionOf = null;
+
+function setDims(cols, rows) { COLS = cols; ROWS = rows; N = cols * rows; BUILD_ROWS = rows - 3; WW = cols * T; WH = rows * T; regionOf = new Int16Array(N).fill(-1); }
+function newWorld(cfg) {
+  const size = cfg.size === 'Large' ? [110, 80] : [72, 52];
+  setDims(size[0], size[1]);
+  S = { v: 1, id: uid(), name: cfg.name, cols: COLS, rows: ROWS, money: cfg.money, tmin: 7 * 60, created: Date.now(), jobs: [], seq: 1, pallets: [], stats: { built: 0, deliveries: 0, arrivals: 0 } };
+  ARR.forEach(k => S[k] = new Uint8Array(N));
+  // scatter some trees on the site
+  for (let k = 0; k < N / 60; k++) { const x = Math.floor(Math.random() * COLS), y = Math.floor(Math.random() * (BUILD_ROWS - 2)); const i = I(x, y); S.objT[i] = OK.tree; S.objS[i] = 2; S.objR[i] = Math.floor(Math.random() * 4); }
+  return S;
+}
+
+/* ---------- Walkability ---------- */
+// who: 'inmate' or 'staff'
+function blocked(i, who) {
+  if (S.doorS[i] === 2) return who === 'inmate' && !DOORS[S.doorT[i]].inmates;
+  if (S.wallS[i] === 2) return true;
+  if (S.objS[i] === 2 && !OBJ[S.objT[i]].walk) return true;
+  return false;
+}
+
+/* ---------- Planning ---------- */
+let toastFn = () => { };
+function addJob(k, i, extra) { const j = Object.assign({ id: S.seq++, k, i, prog: 0, by: null, wait: 0 }, extra || {}); S.jobs.push(j); return j; }
+function jobAt(i, k) { return S.jobs.find(j => j.i === i && (!k || j.k === k)); }
+function rectTiles(r) { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (buildable(x, y)) out.push(I(x, y)); return out; }
+function outlineTiles(r) { if (r.w === 1 || r.h === 1) return rectTiles(r); return rectTiles(r).filter(i => { const x = i % COLS, y = (i - x) / COLS; return x === r.x || y === r.y || x === r.x + r.w - 1 || y === r.y + r.h - 1; }); }
+function spend(c) { if (S.money < c) { toastFn('Not enough money'); return false; } S.money -= c; return true; }
+function clearTree(i) { if (S.objT[i] === OK.tree && S.objS[i] === 2) { S.objT[i] = S.objS[i] = 0; dirty(i); } }
+
+function planFloor(r, type) {
+  let n = 0;
+  for (const i of rectTiles(r)) {
+    if (S.floorT[i] === type && S.floorS[i]) continue;
+    if (S.objT[i] && S.objT[i] !== OK.tree && !FLOORS[type].indoor && !OBJ[S.objT[i]].out) continue;
+    if (!spend(FLOORS[type].c)) break;
+    clearTree(i);
+    const old = jobAt(i, 'floor'); if (old) S.jobs = S.jobs.filter(j => j !== old);
+    const was = S.floorS[i];
+    S.floorT[i] = type; S.floorS[i] = was >= 2 ? 3 : 1; // 3 = an existing floor being re-laid (stays usable meanwhile)
+    addJob('floor', i, { t: type });
+    dirty(i); n++;
+  }
+  return n;
+}
+function planWalls(r, type) {
+  let n = 0;
+  for (const i of outlineTiles(r)) {
+    if (S.wallT[i] || S.doorT[i] || (S.objT[i] && S.objT[i] !== OK.tree)) continue;
+    if (!spend(WALLS[type].c)) break;
+    clearTree(i); S.wallT[i] = type; S.wallS[i] = 1; addJob('wall', i); dirty(i); n++;
+  }
+  return n;
+}
+function planFoundation(r) {
+  if (r.w < 3 || r.h < 3) { toastFn('A building needs to be at least 3×3'); return 0; }
+  const tiles = rectTiles(r);
+  const cost = tiles.filter(i => !S.floorS[i]).length * FLOORS[1].c + outlineTiles(r).filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[1].c;
+  if (cost > S.money) { toastFn(`Not enough money — this needs ${fmt(cost)}`); return 0; }
+  for (const i of tiles) if (!S.floorS[i]) { clearTree(i); S.money -= FLOORS[1].c; S.floorT[i] = 1; S.floorS[i] = 1; addJob('floor', i, { t: 1 }); dirty(i); }
+  return planWalls(r, 1) + tiles.length;
+}
+function planDoor(i, type) {
+  if (S.doorT[i]) { toastFn('There is already a door here'); return; }
+  if (!S.wallT[i]) { toastFn('Doors go into a wall or fence — tap one'); return; }
+  if (!spend(DOORS[type].c)) return;
+  S.doorT[i] = type; S.doorS[i] = 1; addJob('door', i); dirty(i);
+}
+function planObj(i, o, rot) {
+  const O = OBJ[o];
+  if (S.wallT[i] || S.doorT[i] || S.objT[i]) { toastFn('That tile is taken'); return; }
+  if (!O.out && !(S.floorS[i] && FLOORS[S.floorT[i]].indoor)) { toastFn(`${O.n}s go on an indoor floor — lay a foundation first`); return; }
+  if (!spend(O.c)) return;
+  S.objT[i] = o; S.objS[i] = 1; S.objR[i] = rot; addJob('obj', i); dirty(i);
+}
+function paintZone(r, z) { for (const i of rectTiles(r)) { S.zone[i] = z; dirty(i); } recomputeRooms(); }
+function demolish(r) {
+  let refund = 0; const half = s => s >= 2 ? .5 : 1;
+  for (const i of rectTiles(r)) {
+    if (S.objT[i]) { refund += OBJ[S.objT[i]].c * (S.objT[i] === OK.tree ? 0 : half(S.objS[i])); S.objT[i] = S.objS[i] = S.objR[i] = 0; }
+    if (S.doorT[i]) { refund += DOORS[S.doorT[i]].c * half(S.doorS[i]); S.doorT[i] = S.doorS[i] = 0; }
+    if (S.wallT[i]) { refund += WALLS[S.wallT[i]].c * half(S.wallS[i]); S.wallT[i] = S.wallS[i] = 0; }
+    if (S.floorT[i]) { refund += FLOORS[S.floorT[i]].c * half(S.floorS[i]); S.floorT[i] = S.floorS[i] = 0; }
+    S.zone[i] = 0; S.jobs = S.jobs.filter(j => j.i !== i); dirty(i);
+  }
+  S.money += refund; recomputeRooms(); return refund;
+}
+const jobReady = j => j.k === 'door' ? S.wallS[j.i] === 2 : j.k === 'obj' ? (OBJ[S.objT[j.i]].out || S.floorS[j.i] >= 2) : true;
+function completeJob(j) {
+  const i = j.i;
+  if (j.k === 'floor') { S.floorS[i] = 2; S.floorT[i] = j.t || S.floorT[i]; }
+  if (j.k === 'wall') S.wallS[i] = 2;
+  if (j.k === 'door') { S.wallT[i] = 0; S.wallS[i] = 0; S.doorS[i] = 2; }
+  if (j.k === 'obj') S.objS[i] = 2;
+  S.jobs = S.jobs.filter(x => x !== j); S.stats.built++;
+  dirty(i); recomputeRooms(); onBuilt(i);
+}
+
+/* ---------- Rooms ---------- */
+function isIndoor(i) { return S.floorS[i] >= 2 && FLOORS[S.floorT[i]].indoor && S.wallS[i] !== 2 && S.doorS[i] !== 2; }
+function recomputeRooms() {
+  regionOf.fill(-1); rooms = [];
+  for (let s = 0; s < N; s++) {
+    if (!isIndoor(s) || regionOf[s] >= 0) continue;
+    const r = { id: rooms.length, tiles: [], enclosed: true, doors: new Set(), obj: {}, zc: {} };
+    const q = [s]; regionOf[s] = r.id;
+    while (q.length) {
+      const c = q.pop(); r.tiles.push(c); const cx = c % COLS, cy = (c - cx) / COLS;
+      if (S.objS[c] === 2) { const k = OBJ[S.objT[c]].k; r.obj[k] = (r.obj[k] || 0) + 1; }
+      r.zc[S.zone[c]] = (r.zc[S.zone[c]] || 0) + 1;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx, ny = cy + dy; if (!inb(nx, ny)) { r.enclosed = false; continue; }
+        const n = I(nx, ny);
+        if (isIndoor(n)) { if (regionOf[n] < 0) { regionOf[n] = r.id; q.push(n); } }
+        else if (S.doorS[n] === 2) r.doors.add(n);
+        else if (S.wallS[n] !== 2) r.enclosed = false;
+      }
+    }
+    let z = 0, best = 0; for (const k in r.zc) if (+k && r.zc[k] > best && !ROOMS[+k].outdoor) { best = r.zc[k]; z = +k; }
+    r.zone = z; finishRoom(r); rooms.push(r);
+  }
+  // outdoor zones (yard, deliveries): connected zoned tiles not blocked by walls
+  const seen = new Uint8Array(N);
+  for (let s = 0; s < N; s++) {
+    const z = S.zone[s]; if (!z || !ROOMS[z].outdoor || seen[s] || S.wallS[s] === 2) continue;
+    const r = { id: rooms.length, tiles: [], enclosed: true, doors: new Set(), obj: {}, zone: z, outdoor: true }; const q = [s]; seen[s] = 1;
+    while (q.length) { const c = q.pop(); r.tiles.push(c); if (S.objS[c] === 2) { const k = OBJ[S.objT[c]].k; r.obj[k] = (r.obj[k] || 0) + 1; } const cx = c % COLS, cy = (c - cx) / COLS; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy; if (!inb(nx, ny)) continue; const n = I(nx, ny); if (S.zone[n] === z && !seen[n] && S.wallS[n] !== 2) { seen[n] = 1; q.push(n); } } }
+    finishRoom(r); rooms.push(r);
+  }
+  roomsChanged();
+}
+function finishRoom(r) {
+  const need = [];
+  if (r.zone) {
+    const D = ROOMS[r.zone];
+    if (D.outdoor) { if (r.tiles.length < (D.min || 1)) need.push(`at least ${D.min} tiles`); }
+    else {
+      if (!r.enclosed) need.push('walls all round'); else if (!r.doors.size) need.push('a door');
+      for (const [k, n] of D.need) if ((r.obj[k] || 0) < n) need.push(n > 1 ? `${n} ${OBJ[OK[k]].n.toLowerCase()}s` : `a ${OBJ[OK[k]].n.toLowerCase()}`);
+      if (D.max && r.tiles.length > D.max) need.push(`to be smaller (max ${D.max} tiles)`);
+    }
+  }
+  r.valid = !!r.zone && !need.length; r.need = need;
+  let sx = 0, sy = 0; r.tiles.forEach(t => { sx += t % COLS; sy += Math.floor(t / COLS); });
+  r.cx = (sx / r.tiles.length + .5) * T; r.cy = (sy / r.tiles.length + .5) * T;
+  r.beds = r.tiles.filter(t => S.objT[t] === OK.bed && S.objS[t] === 2);
+}
+const roomAt = i => rooms.find(r => r.tiles.includes(i));
+const validRooms = z => rooms.filter(r => r.zone === z && r.valid);
+
+/* ---------- Undo ---------- */
+const undoStack = [];
+function snapshot() {
+  undoStack.push({ arr: ARR.map(k => S[k].slice()), money: S.money, jobs: JSON.stringify(S.jobs.map(j => Object.assign({}, j, { by: null }))) });
+  if (undoStack.length > 20) undoStack.shift();
+}
+function undo() {
+  const u = undoStack.pop(); if (!u) { toastFn('Nothing to undo'); return; }
+  ARR.forEach((k, n) => S[k] = u.arr[n]); S.money = u.money; S.jobs = JSON.parse(u.jobs);
+  releaseAllJobs(); dirtyAll(); recomputeRooms();
+}
+
+/* ---------- Saving format ---------- */
+function b64(a) { let s = ''; for (let k = 0; k < a.length; k += 8192) s += String.fromCharCode.apply(null, a.subarray(k, k + 8192)); return btoa(s); }
+function unb64(s) { const b = atob(s), a = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) a[k] = b.charCodeAt(k); return a; }
+function serialize() {
+  const o = { v: 1, id: S.id, name: S.name, cols: S.cols, rows: S.rows, money: S.money, tmin: S.tmin, seq: S.seq, created: S.created, stats: S.stats, pallets: S.pallets,
+    jobs: S.jobs.map(j => ({ id: j.id, k: j.k, i: j.i, t: j.t })), people: savePeople() };
+  ARR.forEach(k => o[k] = b64(S[k]));
+  return JSON.stringify(o);
+}
+function deserialize(json) {
+  const o = JSON.parse(json); setDims(o.cols, o.rows);
+  S = { v: 1, id: o.id, name: o.name, cols: o.cols, rows: o.rows, money: o.money, tmin: o.tmin, seq: o.seq, created: o.created, stats: o.stats || { built: 0, deliveries: 0, arrivals: 0 }, pallets: o.pallets || [],
+    jobs: (o.jobs || []).map(j => Object.assign({ prog: 0, by: null, wait: 0 }, j)) };
+  ARR.forEach(k => S[k] = unb64(o[k]));
+  loadPeople(o.people || {});
+  return S;
+}
+
+/* ================= Art (all original, drawn in code) ================= */
+function rr(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
+function makeGrass() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#4c7a37'; g.fillRect(0, 0, 128, 128);
+  for (let k = 0; k < 900; k++) { g.fillStyle = Math.random() < .5 ? 'rgba(30,60,20,.25)' : 'rgba(140,190,90,.18)'; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
+  for (let k = 0; k < 40; k++) { const x = Math.random() * 128, y = Math.random() * 128; g.strokeStyle = 'rgba(120,170,80,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2, y - 4); g.moveTo(x, y); g.lineTo(x + 2, y - 4); g.stroke(); }
+  return c;
+}
+const GRASS = makeGrass();
+
+function drawFloor(c, i, x, y) {
+  const F = FLOORS[S.floorT[i]], st = S.floorS[i];
+  if (st === 1) { c.fillStyle = 'rgba(80,160,255,.22)'; c.fillRect(x, y, T, T); c.strokeStyle = 'rgba(140,200,255,.55)'; c.lineWidth = 1; c.strokeRect(x + .5, y + .5, T - 1, T - 1); return; }
+  c.fillStyle = (i * 7 % 5) ? F.col : F.alt; c.fillRect(x, y, T, T);
+  if (F.grid) { c.strokeStyle = 'rgba(0,0,0,.10)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 16, y); c.lineTo(x + 16, y + T); c.moveTo(x, y + 16); c.lineTo(x + T, y + 16); c.stroke(); }
+  if (F.plank) { c.strokeStyle = 'rgba(0,0,0,.14)'; c.lineWidth = 1; for (let k = 8; k < T; k += 8) { c.beginPath(); c.moveTo(x, y + k); c.lineTo(x + T, y + k); c.stroke(); } }
+  c.strokeStyle = 'rgba(0,0,0,.10)'; c.lineWidth = 1; c.strokeRect(x + .5, y + .5, T - 1, T - 1);
+  if (st === 3) { c.fillStyle = 'rgba(80,160,255,.25)'; c.fillRect(x, y, T, T); }
+}
+const isWallish = (x, y) => inb(x, y) && (S.wallT[I(x, y)] || S.doorT[I(x, y)]);
+function drawWall(c, i, x, y) {
+  const t = S.wallT[i], st = S.wallS[i], cx = i % COLS, cy = (i - cx) / COLS;
+  if (st === 1) {
+    c.fillStyle = 'rgba(80,160,255,.45)'; c.fillRect(x + 3, y + 3, T - 6, T - 6); c.strokeStyle = 'rgba(210,235,255,.8)'; c.lineWidth = 1;
+    c.beginPath(); for (let k = 6; k < T * 2; k += 8) { c.moveTo(x + Math.max(3, k - T + 3), y + Math.min(T - 3, k)); c.lineTo(x + Math.min(T - 3, k), y + Math.max(3, k - T + 3)); } c.stroke(); return;
+  }
+  if (t === 1) {
+    c.fillStyle = '#3a3e43'; c.fillRect(x, y, T, T);
+    c.fillStyle = '#6c737a'; c.fillRect(x + 2, y + 2, T - 4, T - 6);
+    c.fillStyle = 'rgba(255,255,255,.14)'; if (!isWallish(cx, cy - 1)) c.fillRect(x + 2, y + 2, T - 4, 3);
+    c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 2, y + 12); c.lineTo(x + T - 2, y + 12); c.moveTo(x + 2, y + 21); c.lineTo(x + T - 2, y + 21); c.moveTo(x + 11, y + 2); c.lineTo(x + 11, y + 12); c.moveTo(x + 21, y + 12); c.lineTo(x + 21, y + 21); c.stroke();
+  } else {
+    c.strokeStyle = '#c9d0d6'; c.lineWidth = 1.2; const mx = x + 16, my = y + 16;
+    const link = (dx, dy) => { c.save(); c.setLineDash([2, 2]); c.beginPath(); c.moveTo(mx, my); c.lineTo(mx + dx * 16, my + dy * 16); c.stroke(); c.restore(); c.strokeStyle = '#8c959d'; c.lineWidth = 1; c.beginPath(); c.moveTo(mx, my - 2); c.lineTo(mx + dx * 16, my + dy * 16 - 2); c.stroke(); c.strokeStyle = '#c9d0d6'; c.lineWidth = 1.2; };
+    let any = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (isWallish(cx + dx, cy + dy)) { link(dx, dy); any = true; } if (!any) { link(1, 0); link(-1, 0); }
+    c.fillStyle = '#6b737a'; c.beginPath(); c.arc(mx, my, 3, 0, 7); c.fill();
+  }
+}
+function doorHoriz(i) { const cx = i % COLS, cy = (i - cx) / COLS; return isWallish(cx - 1, cy) || isWallish(cx + 1, cy); }
+function drawDoor(c, i, x, y, open) {
+  const t = S.doorT[i], st = S.doorS[i], h = doorHoriz(i);
+  if (st === 1) { c.fillStyle = 'rgba(80,160,255,.45)'; c.fillRect(x + 2, y + 2, T - 4, T - 4); c.strokeStyle = '#cfe6ff'; c.lineWidth = 2; c.strokeRect(x + 7, y + 7, T - 14, T - 14); return; }
+  c.save(); c.translate(x + 16, y + 16); if (!h) c.rotate(Math.PI / 2);
+  if (t === 4) { c.fillStyle = '#6b737a'; c.fillRect(-16, -3, 4, 6); c.fillRect(12, -3, 4, 6); c.strokeStyle = '#c9d0d6'; c.lineWidth = 1.2; const L = open ? 5 : 24; c.strokeRect(-12, -3, L, 6); c.beginPath(); for (let k = -12; k < -12 + L; k += 3) { c.moveTo(k, -3); c.lineTo(k + 3, 3); } c.stroke(); c.restore(); return; }
+  c.fillStyle = '#3a3e43'; c.fillRect(-16, -7, 4, 14); c.fillRect(12, -7, 4, 14);
+  const L = open ? 6 : 24, col = t === 2 ? '#8a949c' : t === 3 ? '#4f6f96' : '#9a7048';
+  c.fillStyle = col; c.fillRect(-12, -4, L, 8);
+  if (!open && t === 2) { c.fillStyle = '#5c656d'; for (let k = -9; k < 12; k += 5) c.fillRect(k, -4, 1.6, 8); }
+  if (!open && t === 3) { c.fillStyle = '#f2c230'; c.fillRect(-12, -1, 24, 2); }
+  if (!open && t === 1) { c.fillStyle = '#d9b26a'; c.beginPath(); c.arc(8, 0, 1.6, 0, 7); c.fill(); }
+  c.restore();
+}
+/* Objects: drawn in a 32×32 box, rotated in quarter turns. plan = blueprint look */
+function drawObj(c, o, x, y, rot, plan) {
+  c.save(); c.translate(x + 16, y + 16); c.rotate((rot || 0) * Math.PI / 2); c.translate(-16, -16);
+  if (plan) c.globalAlpha = .5;
+  const P = plan ? '#8cc0ff' : null, col = v => P || v;
+  switch (OBJ[o].k) {
+    case 'bed': c.fillStyle = col('#6b4f3a'); rr(c, 6, 2, 20, 28, 3); c.fill(); c.fillStyle = col('#eef2f5'); rr(c, 8, 4, 16, 24, 2); c.fill(); c.fillStyle = col('#fff'); rr(c, 9, 5, 14, 6, 3); c.fill(); c.fillStyle = col('#5b7db1'); rr(c, 8, 13, 16, 15, 2); c.fill(); break;
+    case 'toilet': c.fillStyle = col('#dfe5ea'); rr(c, 9, 4, 14, 7, 2); c.fill(); c.fillStyle = col('#fff'); c.beginPath(); c.ellipse(16, 19, 7, 9, 0, 0, 7); c.fill(); c.strokeStyle = '#9aa6b0'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = col('#bfe0ef'); c.beginPath(); c.ellipse(16, 20, 4, 5.5, 0, 0, 7); c.fill(); break;
+    case 'shower': c.fillStyle = col('#cfe8ef'); c.fillRect(3, 3, 26, 26); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1; for (let k = 3; k <= 29; k += 6.5) { c.beginPath(); c.moveTo(k, 3); c.lineTo(k, 29); c.moveTo(3, k); c.lineTo(29, k); c.stroke(); } c.fillStyle = '#7d93a0'; c.beginPath(); c.arc(16, 18, 2.5, 0, 7); c.fill(); c.fillStyle = col('#a9b4bc'); c.fillRect(13, 2, 6, 4); c.beginPath(); c.arc(16, 8, 3.5, 0, 7); c.fill(); break;
+    case 'table': c.fillStyle = col('#4b4f55'); for (const [sx, sy] of [[5, 5], [27, 5], [5, 27], [27, 27]]) { c.beginPath(); c.arc(sx, sy, 3.6, 0, 7); c.fill(); } c.fillStyle = col('#8a6a4c'); rr(c, 7, 7, 18, 18, 3); c.fill(); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(8, 8, 16, 3); break;
+    case 'cooker': c.fillStyle = col('#c8ccd0'); rr(c, 3, 4, 26, 24, 3); c.fill(); c.fillStyle = col('#2d3136'); for (const [sx, sy] of [[10, 12], [22, 12], [10, 22], [22, 22]]) { c.beginPath(); c.arc(sx, sy, 4, 0, 7); c.fill(); } c.fillStyle = col('#e5484d'); for (let k = 0; k < 4; k++) c.fillRect(7 + k * 5.5, 5, 3, 2); break;
+    case 'bench': c.fillStyle = col('#4b4f55'); c.fillRect(4, 10, 3, 12); c.fillRect(25, 10, 3, 12); c.fillStyle = col('#a07850'); for (let k = 0; k < 3; k++) c.fillRect(2, 9 + k * 5, 28, 4); break;
+    case 'fridge': c.fillStyle = col('#eef1f4'); rr(c, 5, 3, 22, 26, 3); c.fill(); c.strokeStyle = '#aeb8c0'; c.lineWidth = 1.2; c.stroke(); c.beginPath(); c.moveTo(5, 13); c.lineTo(27, 13); c.stroke(); c.fillStyle = col('#8a949c'); c.fillRect(22, 6, 2, 5); c.fillRect(22, 16, 2, 8); break;
+    case 'sink': c.fillStyle = col('#c7ced4'); rr(c, 3, 6, 26, 20, 3); c.fill(); c.fillStyle = col('#f4f7f9'); c.beginPath(); c.ellipse(16, 17, 9, 6, 0, 0, 7); c.fill(); c.fillStyle = col('#8a949c'); c.fillRect(15, 6, 2, 6); c.beginPath(); c.arc(16, 17, 1.5, 0, 7); c.fill(); break;
+    case 'washer': c.fillStyle = col('#f4f6f8'); rr(c, 4, 4, 24, 24, 3); c.fill(); c.strokeStyle = '#aeb8c0'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = col('#2f5f8f'); c.beginPath(); c.arc(16, 17, 7, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(14, 15, 2.5, 0, 7); c.fill(); c.fillStyle = col('#8a949c'); c.fillRect(7, 6, 6, 2); break;
+    case 'workbench': c.fillStyle = col('#8a6a4c'); rr(c, 2, 6, 28, 20, 2); c.fill(); c.fillStyle = col('#5c4632'); c.fillRect(2, 22, 28, 4); c.fillStyle = col('#8f9aa5'); c.fillRect(6, 10, 10, 2); c.fillRect(14, 8, 2, 6); c.fillStyle = col('#c0392b'); c.fillRect(20, 10, 6, 4); break;
+    case 'desk': c.fillStyle = col('#9a7552'); rr(c, 2, 8, 28, 18, 2); c.fill(); c.fillStyle = col('#2d3136'); c.fillRect(11, 10, 10, 6); c.fillStyle = col('#fff'); c.fillRect(5, 18, 7, 5); c.fillRect(20, 18, 6, 4); break;
+    case 'chair': c.fillStyle = col('#3f4a56'); rr(c, 9, 9, 14, 14, 3); c.fill(); c.fillStyle = col('#2c343c'); c.fillRect(9, 7, 14, 4); break;
+    case 'medbed': c.fillStyle = col('#c9d1d6'); rr(c, 5, 2, 22, 28, 3); c.fill(); c.fillStyle = col('#fff'); rr(c, 7, 4, 18, 24, 2); c.fill(); c.fillStyle = col('#7cc49a'); rr(c, 7, 13, 18, 15, 2); c.fill(); c.fillStyle = col('#e5484d'); c.fillRect(14, 6, 4, 4); break;
+    case 'filing': c.fillStyle = col('#7d8790'); rr(c, 7, 4, 18, 24, 2); c.fill(); c.fillStyle = col('#5f6870'); for (let k = 0; k < 3; k++) c.fillRect(9, 7 + k * 7, 14, 5); c.fillStyle = col('#d0d6db'); for (let k = 0; k < 3; k++) c.fillRect(14, 9 + k * 7, 4, 1.5); break;
+    case 'tv': c.fillStyle = col('#2b2f33'); c.fillRect(12, 20, 8, 6); c.fillStyle = col('#111417'); rr(c, 3, 6, 26, 15, 2); c.fill(); c.fillStyle = col('#2a5578'); c.fillRect(5, 8, 22, 11); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(6, 9, 8, 3); break;
+    case 'weights': c.fillStyle = col('#3f4a56'); rr(c, 10, 6, 12, 22, 3); c.fill(); c.fillStyle = col('#9aa3ab'); c.fillRect(2, 9, 28, 2); c.fillStyle = col('#1f2328'); c.fillRect(2, 5, 4, 10); c.fillRect(26, 5, 4, 10); break;
+    case 'phone': c.fillStyle = col('#2c4f8a'); rr(c, 6, 4, 20, 24, 3); c.fill(); c.fillStyle = col('#cfe0f0'); c.fillRect(9, 7, 14, 10); c.fillStyle = col('#1d1f22'); rr(c, 11, 19, 10, 5, 2); c.fill(); break;
+    case 'plant': c.fillStyle = col('#9a6a44'); c.beginPath(); c.arc(16, 16, 9, 0, 7); c.fill(); c.fillStyle = col('#3f8f45'); for (const [a, r] of [[0, 6], [2, 6], [4, 6], [1, 4], [3, 4], [5, 4]]) { c.beginPath(); c.arc(16 + Math.cos(a) * r, 16 + Math.sin(a) * r, 4.5, 0, 7); c.fill(); } break;
+    case 'tree': c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.arc(19, 19, 13, 0, 7); c.fill(); c.fillStyle = col('#2f6b2a'); c.beginPath(); c.arc(16, 15, 14, 0, 7); c.fill(); c.fillStyle = col('#3f8a36'); c.beginPath(); c.arc(13, 12, 9, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.08)'; c.beginPath(); c.arc(11, 10, 4, 0, 7); c.fill(); break;
+  }
+  c.restore();
+}
+/* People: top-down with head, hair, arms and feet */
+function drawPerson(c, a, now) {
+  c.save(); c.translate(a.x, a.y);
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(0, 5, 10, 6, 0, 0, 7); c.fill();
+  if (a.sleep) {
+    c.fillStyle = a.skin; c.beginPath(); c.arc(0, -8, 5, 0, 7); c.fill(); if (!a.bald) { c.fillStyle = a.hair; c.beginPath(); c.arc(0, -9.5, 5, Math.PI, 0); c.fill(); }
+    c.fillStyle = '#e87a1e'; rr(c, -7, -3, 14, 13, 3); c.fill(); c.restore();
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.font = "600 10px 'IBM Plex Sans',sans-serif"; c.fillText('z', a.x + 8, a.y - 14 - (now / 300 % 6)); return;
+  }
+  c.rotate(a.dir);
+  const s = a.moving ? Math.sin(a.phase) : 0;
+  const body = a.kind === 'inmate' ? '#e87a1e' : a.kind === 'guard' ? '#2c4f8a' : '#f2c230';
+  const dark = a.kind === 'inmate' ? '#b85a10' : a.kind === 'guard' ? '#1d3760' : '#c79a12';
+  c.fillStyle = '#2a2a2a'; c.beginPath(); c.ellipse(3 * s, -4, 3.4, 2.3, 0, 0, 7); c.ellipse(-3 * s, 4, 3.4, 2.3, 0, 0, 7); c.fill();
+  const working = a.kind === 'worker' && a.st === 'work';
+  const armF = working ? Math.sin(a.work) * 3 + 6 : -4 * s, armB = a.kind === 'worker' && (a.carry || working) ? 6 : 4 * s;
+  c.fillStyle = dark; c.beginPath(); c.ellipse(armF, -8.5, 4, 3, 0, 0, 7); c.ellipse(armB, 8.5, 4, 3, 0, 0, 7); c.fill();
+  c.fillStyle = a.skin; c.beginPath(); c.arc(armF + 3.5, -8.5, 2.2, 0, 7); c.arc(armB + 3.5, 8.5, 2.2, 0, 7); c.fill();
+  c.fillStyle = body; c.beginPath(); c.ellipse(0, 0, 6.5, 9.5, 0, 0, 7); c.fill(); c.strokeStyle = dark; c.lineWidth = 1.2; c.stroke();
+  if (a.kind === 'worker') { c.strokeStyle = '#e6e9ec'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-2, -8.5); c.lineTo(-2, 8.5); c.stroke(); }
+  if (a.kind === 'guard') { c.fillStyle = '#f2c230'; c.fillRect(1, -5, 2, 2); }
+  if (a.kind === 'worker' && a.carry && !working) { c.fillStyle = a.carryCol || '#9a7048'; c.fillRect(7, -7, 9, 14); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.strokeRect(7, -7, 9, 14); c.beginPath(); c.moveTo(7, 0); c.lineTo(16, 0); c.stroke(); }
+  if (working) { c.save(); c.translate(armF + 5, -8.5); c.rotate(Math.sin(a.work) * .9); c.fillStyle = '#7a5a3a'; c.fillRect(0, -1, 9, 2); c.fillStyle = '#8f9aa5'; c.fillRect(8, -3, 3, 6); c.restore(); }
+  c.fillStyle = a.skin; c.beginPath(); c.arc(1, 0, 5.2, 0, 7); c.fill();
+  if (a.kind === 'worker') { c.fillStyle = '#f5c518'; c.beginPath(); c.arc(1, 0, 5.8, 0, 7); c.fill(); c.strokeStyle = '#c99a07'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-4, 0); c.lineTo(6, 0); c.stroke(); c.fillStyle = '#e0b20f'; c.fillRect(5, -4, 2.5, 8); }
+  else if (a.kind === 'guard') { c.fillStyle = '#1d3760'; c.beginPath(); c.arc(1, 0, 5.6, 0, 7); c.fill(); c.fillStyle = '#14294a'; rr(c, 4.5, -4.5, 4.5, 9, 2); c.fill(); c.fillStyle = '#f2c230'; c.fillRect(0, -1, 2, 2); }
+  else if (!a.bald) { c.fillStyle = a.hair; c.beginPath(); c.arc(1, 0, 5.3, Math.PI * .55, Math.PI * 1.45); c.fill(); }
+  c.restore();
+}
+function drawBubble(c, a) {
+  if (!a.bubble) return; const x = a.x + 10, y = a.y - 22;
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); c.beginPath(); c.moveTo(x - 6, y + 5); c.lineTo(x - 10, y + 12); c.lineTo(x - 1, y + 8); c.fill();
+  c.strokeStyle = '#333'; c.fillStyle = '#333'; c.lineWidth = 1.6;
+  if (a.bubble === 'food') { c.beginPath(); c.moveTo(x - 3, y - 5); c.lineTo(x - 3, y + 5); c.moveTo(x - 5, y - 5); c.lineTo(x - 5, y - 1); c.moveTo(x - 1, y - 5); c.lineTo(x - 1, y - 1); c.moveTo(x + 3, y - 5); c.lineTo(x + 3, y + 5); c.stroke(); }
+  else if (a.bubble === 'yard') { c.fillStyle = '#4cae4c'; c.beginPath(); c.arc(x, y - 2, 4.5, 0, 7); c.fill(); c.fillStyle = '#7a5a3a'; c.fillRect(x - 1, y + 1, 2, 5); }
+  else if (a.bubble === 'shower') { c.fillStyle = '#3d8fd6'; c.beginPath(); c.moveTo(x, y - 6); c.quadraticCurveTo(x + 5, y + 1, x, y + 5); c.quadraticCurveTo(x - 5, y + 1, x, y - 6); c.fill(); }
+  else if (a.bubble === 'box') { c.fillStyle = '#9a7048'; c.fillRect(x - 5, y - 5, 10, 9); c.strokeStyle = '#6d4c2c'; c.strokeRect(x - 5, y - 5, 10, 9); }
+  else { c.font = "700 13px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', x, y + 1); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
+}
+function drawBusAt(c, x, y) {
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x + 4, y + 6, 170, 44);
+  c.fillStyle = '#e9edf1'; rr(c, x, y, 170, 44, 8); c.fill(); c.fillStyle = '#2c4f8a'; c.fillRect(x, y + 30, 170, 6);
+  c.fillStyle = '#5b7187'; for (let k = 0; k < 6; k++) { rr(c, x + 14 + k * 24, y + 6, 18, 12, 2); c.fill(); }
+  c.fillStyle = '#3c4a57'; rr(c, x + 150, y + 4, 16, 36, 4); c.fill();
+  c.fillStyle = '#1b1f23'; for (const wx of [x + 30, x + 130]) { c.fillRect(wx - 8, y - 3, 16, 5); c.fillRect(wx - 8, y + 42, 16, 5); }
+}
+function drawTruckAt(c, x, y, load) {
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x + 4, y + 6, 124, 40);
+  c.fillStyle = '#c0392b'; rr(c, x + 90, y, 32, 40, 6); c.fill(); c.fillStyle = '#7fb3d5'; c.fillRect(x + 110, y + 6, 8, 28);
+  c.fillStyle = '#5b636b'; c.fillRect(x, y, 88, 40);
+  c.fillStyle = '#a8835b'; for (let k = 0; k < Math.min(8, load); k++) { const cx = x + 6 + (k % 4) * 20, cy = y + 6 + Math.floor(k / 4) * 16; c.fillRect(cx, cy, 16, 12); }
+  c.strokeStyle = '#3a4046'; c.lineWidth = 1.5; c.strokeRect(x, y, 88, 40);
+  c.fillStyle = '#1b1f23'; for (const wx of [x + 20, x + 104]) { c.fillRect(wx - 8, y - 3, 16, 5); c.fillRect(wx - 8, y + 38, 16, 5); }
+}
+function drawPallet(c, p) {
+  const { x, y } = center(p.i);
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x - 13, y - 9, 28, 22);
+  c.fillStyle = '#b08a5a'; c.fillRect(x - 14, y - 11, 28, 22); c.fillStyle = '#8a6a44'; for (let k = 0; k < 4; k++) c.fillRect(x - 14, y - 11 + k * 7, 28, 2);
+  const n = Math.ceil(p.u / 2.5);
+  for (let k = 0; k < n; k++) { c.fillStyle = k % 2 ? '#a64b3a' : '#b85a44'; c.fillRect(x - 11 + (k % 2) * 11, y - 8 + Math.floor(k / 2) * 8, 10, 7); }
+}
+/* Toolbar thumbnails */
+function thumb(fn) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.scale(2, 2); fn(g); return c.toDataURL(); }
+
+/* ================= Rendering ================= */
+const CH = 16; // chunk size in tiles
+let chunks = new Map(), doorTiles = new Set();
+let cv, ctx, cam = { s: 1, x: 0, y: 0 }, fitS = .5, dpr = 1, ghost = null, selected = null;
+const dust = [];
+function dirty(i) {
+  const x = i % COLS, y = (i - x) / COLS;
+  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (!inb(nx, ny)) continue; const k = Math.floor(nx / CH) + ',' + Math.floor(ny / CH); const c = chunks.get(k); if (c) c.dirty = true; }
+  if (S.doorT[i]) doorTiles.add(i); else doorTiles.delete(i);
+  miniDirty = true;
+}
+function dirtyAll() { chunks.forEach(c => c.dirty = true); doorTiles = new Set(); for (let i = 0; i < N; i++) if (S.doorT[i]) doorTiles.add(i); miniDirty = true; }
+function resetChunks() { chunks = new Map(); dirtyAll(); }
+function chunk(cx, cy) {
+  const k = cx + ',' + cy; let c = chunks.get(k);
+  if (!c) { const cvs = document.createElement('canvas'); cvs.width = cvs.height = CH * T; c = { cv: cvs, g: cvs.getContext('2d'), dirty: true }; chunks.set(k, c); }
+  if (c.dirty) { drawChunk(c, cx, cy); c.dirty = false; }
+  return c;
+}
+function drawChunk(c, cx, cy) {
+  const g = c.g, x0 = cx * CH, y0 = cy * CH;
+  g.setTransform(1, 0, 0, 1, -x0 * T, -y0 * T);
+  g.fillStyle = g.createPattern(GRASS, 'repeat'); g.fillRect(x0 * T, y0 * T, CH * T, CH * T);
+  for (let y = y0; y < y0 + CH && y < ROWS; y++) for (let x = x0; x < x0 + CH && x < COLS; x++) {
+    const i = I(x, y), px = x * T, py = y * T;
+    if (y === BUILD_ROWS) { g.fillStyle = '#9aa1a8'; g.fillRect(px, py, T, T); g.strokeStyle = 'rgba(0,0,0,.15)'; g.lineWidth = 1; g.strokeRect(px + .5, py + .5, T - 1, T - 1); continue; }
+    if (y > BUILD_ROWS) { g.fillStyle = '#3a3d42'; g.fillRect(px, py, T, T); if (y === BUILD_ROWS + 2 && x % 2 === 0) { g.fillStyle = '#e8c547'; g.fillRect(px + 4, py - 2, 22, 3); } continue; }
+    if (S.floorT[i]) drawFloor(g, i, px, py);
+    if (S.zone[i]) { const Z = ROOMS[S.zone[i]]; g.fillStyle = Z.col + '30'; g.fillRect(px, py, T, T); g.strokeStyle = Z.col; g.lineWidth = 2; const e = (dx, dy) => !inb(x + dx, y + dy) || S.zone[I(x + dx, y + dy)] !== S.zone[i]; g.beginPath(); if (e(0, -1)) { g.moveTo(px, py + 1); g.lineTo(px + T, py + 1); } if (e(0, 1)) { g.moveTo(px, py + T - 1); g.lineTo(px + T, py + T - 1); } if (e(-1, 0)) { g.moveTo(px + 1, py); g.lineTo(px + 1, py + T); } if (e(1, 0)) { g.moveTo(px + T - 1, py); g.lineTo(px + T - 1, py + T); } g.stroke(); }
+  }
+  for (let y = y0; y < y0 + CH && y < BUILD_ROWS; y++) for (let x = x0; x < x0 + CH && x < COLS; x++) { const i = I(x, y); if (S.objT[i]) drawObj(g, S.objT[i], x * T, y * T, S.objR[i], S.objS[i] !== 2); }
+  for (let y = y0; y < y0 + CH && y < BUILD_ROWS; y++) for (let x = x0; x < x0 + CH && x < COLS; x++) { const i = I(x, y); if (S.wallT[i] && !S.doorT[i]) drawWall(g, i, x * T, y * T); }
+  if (y0 === 0) { g.strokeStyle = 'rgba(220,226,232,.7)'; g.lineWidth = 3; g.setLineDash([3, 5]); g.strokeRect(3, 3, WW - 6, BUILD_ROWS * T - 6); g.setLineDash([]); }
+}
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1); const r = cv.getBoundingClientRect();
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  fitS = Math.max(.25, Math.min(r.width / WW, r.height / WH));
+  clampCam();
+}
+function view() { const r = cv.getBoundingClientRect(); return { w: r.width, h: r.height }; }
+function clampCam() { if (!S) return; const v = view(); cam.s = Math.max(fitS * .9, Math.min(2.4, cam.s)); const mx = v.w * .45, my = v.h * .45; cam.x = Math.min(mx, Math.max(v.w - WW * cam.s - mx, cam.x)); cam.y = Math.min(my, Math.max(v.h - WH * cam.s - my, cam.y)); }
+function lookAt(wx, wy, s) { const v = view(); if (s) cam.s = s; cam.x = v.w / 2 - wx * cam.s; cam.y = v.h / 2 - wy * cam.s; clampCam(); }
+function zoomAt(f, sx, sy) { const ns = Math.max(fitS * .9, Math.min(2.4, cam.s * f)); const wx = (sx - cam.x) / cam.s, wy = (sy - cam.y) / cam.s; cam.s = ns; cam.x = sx - wx * ns; cam.y = sy - wy * ns; clampCam(); }
+
+function render(now) {
+  const v = view();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#1c2a17'; ctx.fillRect(0, 0, v.w, v.h);
+  ctx.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, dpr * cam.x, dpr * cam.y);
+  const wx0 = -cam.x / cam.s, wy0 = -cam.y / cam.s, wx1 = wx0 + v.w / cam.s, wy1 = wy0 + v.h / cam.s;
+  const cx0 = Math.max(0, Math.floor(wx0 / (CH * T))), cy0 = Math.max(0, Math.floor(wy0 / (CH * T))), cx1 = Math.min(Math.ceil(COLS / CH) - 1, Math.floor(wx1 / (CH * T))), cy1 = Math.min(Math.ceil(ROWS / CH) - 1, Math.floor(wy1 / (CH * T)));
+  ctx.imageSmoothingEnabled = cam.s < 1;
+  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) ctx.drawImage(chunk(cx, cy).cv, cx * CH * T, cy * CH * T);
+  const c = ctx, people = agents();
+  const tx0 = Math.floor(wx0 / T) - 1, ty0 = Math.floor(wy0 / T) - 1, tx1 = Math.ceil(wx1 / T) + 1, ty1 = Math.ceil(wy1 / T) + 1;
+  for (const i of doorTiles) { const x = i % COLS, y = (i - x) / COLS; if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue; const p = center(i); const open = S.doorS[i] === 2 && people.some(a => Math.abs(a.x - p.x) < T * 1.05 && Math.abs(a.y - p.y) < T * 1.05); drawDoor(c, i, x * T, y * T, open); }
+  for (const j of S.jobs) if (j.prog > 0) { const x = (j.i % COLS) * T, y = Math.floor(j.i / COLS) * T; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x + 3, y - 6, T - 6, 5); c.fillStyle = '#f5c518'; c.fillRect(x + 3, y - 6, (T - 6) * j.prog, 5); }
+  for (const p of S.pallets) drawPallet(c, p);
+  drawVehicles(c);
+  for (const d of dust) { c.fillStyle = `rgba(210,200,180,${d.life})`; c.beginPath(); c.arc(d.x, d.y, d.r * (1.6 - d.life), 0, 7); c.fill(); }
+  const vis = people.filter(a => a.x > wx0 - 40 && a.x < wx1 + 40 && a.y > wy0 - 40 && a.y < wy1 + 40).sort((a, b) => a.y - b.y);
+  vis.forEach(a => drawPerson(c, a, now));
+  if (selected && selected.x != null) { c.strokeStyle = '#ffb066'; c.lineWidth = 2.5; c.beginPath(); c.arc(selected.x, selected.y, 15, 0, 7); c.stroke(); }
+  if (selected && selected.tiles) { c.strokeStyle = '#ffb066'; c.lineWidth = 3; c.setLineDash([6, 4]); for (const t of selected.tiles) { const x = t % COLS, y = (t - x) / COLS; const e = (dx, dy) => !selected.tiles.includes(I(x + dx, y + dy)); c.beginPath(); if (e(0, -1)) { c.moveTo(x * T, y * T); c.lineTo(x * T + T, y * T); } if (e(0, 1)) { c.moveTo(x * T, y * T + T); c.lineTo(x * T + T, y * T + T); } if (e(-1, 0)) { c.moveTo(x * T, y * T); c.lineTo(x * T, y * T + T); } if (e(1, 0)) { c.moveTo(x * T + T, y * T); c.lineTo(x * T + T, y * T + T); } c.stroke(); } c.setLineDash([]); }
+  vis.forEach(a => drawBubble(c, a));
+  if (ghost) {
+    c.fillStyle = ghost.bad ? 'rgba(239,91,91,.35)' : 'rgba(120,200,255,.35)'; for (const t of ghost.tiles) c.fillRect((t % COLS) * T + 1, Math.floor(t / COLS) * T + 1, T - 2, T - 2);
+    if (ghost.obj && !ghost.bad) { const t = ghost.tiles[0]; drawObj(c, ghost.obj, (t % COLS) * T, Math.floor(t / COLS) * T, ghost.rot, false); }
+  }
+  // night
+  const h = (S.tmin / 60) % 24, na = h >= 7 && h <= 19 ? 0 : h > 19 && h < 21.5 ? (h - 19) / 2.5 * .5 : h > 5 && h < 7 ? (7 - h) / 2 * .5 : .5;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (na) { ctx.fillStyle = `rgba(10,16,48,${na})`; ctx.fillRect(0, 0, v.w, v.h); }
+  // room labels at screen size
+  ctx.font = "600 12px 'IBM Plex Sans',sans-serif"; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  if (cam.s > .45) for (const r of rooms) {
+    if (!r.zone) continue; const sx = cam.x + r.cx * cam.s, sy = cam.y + r.cy * cam.s; if (sx < -120 || sy < -30 || sx > v.w + 120 || sy > v.h + 30) continue;
+    const Z = ROOMS[r.zone]; let t = Z.n + (r.valid ? ' ✓' : ' · needs ' + r.need[0]);
+    if (r.valid && r.zone === R.CANTEEN) t += ` ${(r.obj.table || 0) * 4} seats`;
+    const tw = ctx.measureText(t).width; ctx.fillStyle = r.valid ? 'rgba(18,60,30,.88)' : 'rgba(90,24,24,.88)'; rr(ctx, sx - tw / 2 - 7, sy - 10, tw + 14, 20, 6); ctx.fill();
+    ctx.fillStyle = r.valid ? '#bff3c7' : '#ffc2c2'; ctx.fillText(t, sx, sy);
+  }
+  if (ghost && ghost.text) { const t = ghost.tiles[0] ?? 0, gx = ghost.cx ?? ((t % COLS) + .5) * T, gy = ghost.cy ?? Math.floor(t / COLS) * T; const sx = cam.x + gx * cam.s, sy = cam.y + gy * cam.s - 16; const tw = ctx.measureText(ghost.text).width; ctx.fillStyle = ghost.bad ? '#b8322f' : '#1f5f8f'; rr(ctx, sx - tw / 2 - 7, sy - 10, tw + 14, 20, 6); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(ghost.text, sx, sy); }
+  ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+}
+
+/* ---------- Minimap ---------- */
+let mini, mctx, miniDirty = true, miniOn = false;
+function drawMini() {
+  if (!miniOn || !mini) return;
+  const w = mini.width, h = mini.height, sx = w / COLS, sy = h / ROWS;
+  if (miniDirty) {
+    miniDirty = false; mctx.fillStyle = '#4c7a37'; mctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < N; i++) { const x = i % COLS, y = (i - x) / COLS; let col = null;
+      if (y >= BUILD_ROWS) col = y === BUILD_ROWS ? '#9aa1a8' : '#3a3d42';
+      else if (S.wallS[i] === 2 || S.doorS[i] === 2) col = S.wallT[i] === 2 ? '#c9d0d6' : '#2f3337';
+      else if (S.zone[i]) col = ROOMS[S.zone[i]].col;
+      else if (S.floorS[i] >= 2) col = FLOORS[S.floorT[i]].col;
+      else if (S.floorS[i] === 1 || S.wallS[i] === 1) col = '#6aa8f0';
+      else if (S.objT[i] === OK.tree) col = '#2f6b2a';
+      if (col) { mctx.fillStyle = col; mctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy)); } }
+    mini._base = mctx.getImageData(0, 0, w, h);
+  } else mctx.putImageData(mini._base, 0, 0);
+  for (const a of agents()) { mctx.fillStyle = a.kind === 'inmate' ? '#ff9b3d' : a.kind === 'guard' ? '#7fb3ff' : '#ffe066'; mctx.fillRect(a.x / T * sx - 1, a.y / T * sy - 1, 2.5, 2.5); }
+  const v = view(); mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5; mctx.strokeRect(-cam.x / cam.s / T * sx, -cam.y / cam.s / T * sy, v.w / cam.s / T * sx, v.h / cam.s / T * sy);
+}
+
+/* ================= People, vehicles and their behaviour ================= */
+let workers = [], guards = [], inmates = [], truck = null, bus = null, now = 0;
+const agents = () => workers.concat(guards, inmates);
+function person(kind, x, y) { return { kind, name: pick(FN) + ' ' + pick(LN), x, y, dir: -Math.PI / 2, phase: 0, path: [], skin: pick(SKIN), hair: pick(HAIR), bald: Math.random() < .2, status: '', bubble: null, sleep: false, carry: false, work: 0, st: 'idle', jobs: [] }; }
+const sidewalk = x => I(Math.max(0, Math.min(COLS - 1, x)), BUILD_ROWS);
+const tileOf = a => I(Math.max(0, Math.min(COLS - 1, Math.floor(a.x / T))), Math.max(0, Math.min(ROWS - 1, Math.floor(a.y / T))));
+
+/* ---------- A* path finding ---------- */
+const DIRS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+let G = null, CAME = null, CLOSED = null, STAMP = null, stampN = 0;
+function astar(start, goal, who) {
+  if (start === goal) return [];
+  if (!G || G.length !== N) { G = new Float32Array(N); CAME = new Int32Array(N); CLOSED = new Uint32Array(N); STAMP = new Uint32Array(N); }
+  stampN++; const hp = []; const gx = goal % COLS, gy = (goal - gx) / COLS;
+  const h = i => { const x = i % COLS, y = (i - x) / COLS, dx = Math.abs(x - gx), dy = Math.abs(y - gy); return Math.max(dx, dy) + .414 * Math.min(dx, dy); };
+  const push = (f, i) => { hp.push([f, i]); let k = hp.length - 1; while (k) { const p = (k - 1) >> 1; if (hp[p][0] <= hp[k][0]) break; [hp[p], hp[k]] = [hp[k], hp[p]]; k = p; } };
+  const pop = () => { const top = hp[0], last = hp.pop(); if (hp.length) { hp[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < hp.length && hp[l][0] < hp[m][0]) m = l; if (r < hp.length && hp[r][0] < hp[m][0]) m = r; if (m === k) break; [hp[m], hp[k]] = [hp[k], hp[m]]; k = m; } } return top[1]; };
+  const g = i => STAMP[i] === stampN ? G[i] : 1e9;
+  STAMP[start] = stampN; G[start] = 0; CAME[start] = -1; push(h(start), start); let found = false, it = 0;
+  while (hp.length && it++ < 40000) {
+    const cur = pop(); if (cur === goal) { found = true; break; } if (CLOSED[cur] === stampN) continue; CLOSED[cur] = stampN;
+    const cx = cur % COLS, cy = (cur - cx) / COLS;
+    for (const [dx, dy, cost] of DIRS) {
+      const nx = cx + dx, ny = cy + dy; if (!inb(nx, ny)) continue; const ni = I(nx, ny);
+      if (blocked(ni, who)) continue;
+      if (dx && dy && (blocked(I(cx + dx, cy), who) || blocked(I(cx, cy + dy), who) || S.doorS[ni] === 2 || S.doorS[cur] === 2)) continue; // no diagonal through doors or corners
+      const ng = g(cur) + cost; if (ng < g(ni)) { STAMP[ni] = stampN; G[ni] = ng; CAME[ni] = cur; push(ng + h(ni), ni); }
+    }
+  }
+  if (!found) return null;
+  const path = []; for (let c = goal; c !== start && c >= 0; c = CAME[c]) path.push(c); return path.reverse();
+}
+function goTo(a, goal, jitter) {
+  const p = astar(tileOf(a), goal, a.kind === 'inmate' ? 'inmate' : 'staff'); if (!p) return false;
+  a.path = p.map(center); if (jitter && a.path.length) { const l = a.path[a.path.length - 1]; l.x += (Math.random() - .5) * 12; l.y += (Math.random() - .5) * 12; }
+  return true;
+}
+function nudge(a) { const t = tileOf(a), x = t % COLS, y = (t - x) / COLS; for (const [dx, dy] of DIRS) if (inb(x + dx, y + dy) && !blocked(I(x + dx, y + dy), 'staff')) { const c = center(I(x + dx, y + dy)); a.x = c.x; a.y = c.y; a.path = []; return; } }
+function onBuilt(i) { if (blocked(i, 'staff')) for (const a of agents()) if (tileOf(a) === i) nudge(a); }
+function move(a, dt, sp) {
+  let left = sp * T * dt; const moving = a.path.length > 0;
+  while (left > 0 && a.path.length) { const t = a.path[0], dx = t.x - a.x, dy = t.y - a.y, d = Math.hypot(dx, dy); if (d > .01) a.dir = Math.atan2(dy, dx); if (d <= left) { a.x = t.x; a.y = t.y; a.path.shift(); left -= d; } else { a.x += dx / d * left; a.y += dy / d * left; left = 0; } }
+  a.moving = moving; if (moving) a.phase += dt * sp * 4.2;
+}
+
+/* ---------- Construction workers ---------- */
+const CARRY = { floor: '#9aa1a8', wall: '#a64b3a', door: '#6d4c2c', obj: '#9a7048' };
+function jobLabel(j) { return j.k === 'obj' ? 'a ' + OBJ[S.objT[j.i]].n.toLowerCase() : j.k === 'floor' ? 'the floor' : j.k === 'wall' ? (S.wallT[j.i] === 2 ? 'a fence' : 'a wall') : 'a ' + DOORS[S.doorT[j.i]].n.toLowerCase(); }
+function standTiles(j) {
+  const x = j.i % COLS, y = (j.i - x) / COLS, out = [];
+  const near = j.k === 'wall' || j.k === 'door' ? [[0, 1], [0, -1], [1, 0], [-1, 0]] : [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+  if (j.k === 'floor' && !blocked(j.i, 'staff')) out.push(j.i);
+  for (const [dx, dy] of near) if (inb(x + dx, y + dy) && !blocked(I(x + dx, y + dy), 'staff')) out.push(I(x + dx, y + dy));
+  if (j.k === 'obj' && !blocked(j.i, 'staff')) out.push(j.i);
+  return out;
+}
+function releaseJobs(w) { for (const j of w.jobs) if (j.by === w) { j.by = null; j.sup = false; } w.jobs = []; w.st = 'idle'; w.carry = false; }
+function releaseAllJobs() { workers.forEach(releaseJobs); S.jobs.forEach(j => { j.by = null; j.sup = false; }); }
+function startJob(w) {
+  while (w.jobs.length) {
+    const j = w.jobs[0]; if (!S.jobs.includes(j)) { w.jobs.shift(); continue; }
+    const st = standTiles(j).sort((a, b) => Math.hypot(center(a).x - w.x, center(a).y - w.y) - Math.hypot(center(b).x - w.x, center(b).y - w.y));
+    let ok = false; for (const s of st.slice(0, 4)) if (goTo(w, s)) { ok = true; break; }
+    if (ok) { w.target = j; w.st = 'go'; w.status = `Carrying materials for ${jobLabel(j)}`; return; }
+    j.by = null; j.wait = now + 2500; w.jobs.shift();
+  }
+  w.st = 'idle'; w.carry = false;
+}
+function nearestPallet(w) { let best = null, bd = 1e9; for (const p of S.pallets) if (p.u > 0) { const c = center(p.i), d = Math.hypot(c.x - w.x, c.y - w.y); if (d < bd) { bd = d; best = p; } } return best; }
+function updateWorker(w, dt) {
+  w.bubble = null;
+  if (w.st === 'idle') {
+    w.status = 'Waiting for work';
+    const open = S.jobs.filter(j => !j.by && j.wait < now && jobReady(j));
+    if (!open.length) { if (!w.path.length && Math.random() < .004) goTo(w, sidewalk(2 + Math.floor(Math.random() * 8)), true); return; }
+    open.sort((a, b) => Math.hypot(center(a.i).x - w.x, center(a.i).y - w.y) - Math.hypot(center(b.i).x - w.x, center(b.i).y - w.y));
+    const f = open[0], fx = f.i % COLS, fy = (f.i - fx) / COLS;
+    const batch = [f].concat(open.filter(j => j !== f && j.k === f.k && Math.abs(j.i % COLS - fx) + Math.abs(Math.floor(j.i / COLS) - fy) <= 4).slice(0, f.k === 'floor' ? 7 : 4));
+    if (w.carry) { batch.forEach(j => j.by = w); w.jobs = batch; return startJob(w); }
+    const p = nearestPallet(w);
+    if (!p) { w.status = 'Waiting for a delivery of materials'; w.bubble = 'box'; return; }
+    batch.forEach(j => j.by = w); w.jobs = batch; w.pallet = p;
+    if (goTo(w, p.i)) { w.st = 'fetch'; w.status = 'Fetching materials from the pallets'; } else { releaseJobs(w); f.wait = now + 3000; }
+  } else if (w.st === 'fetch' && !w.path.length) {
+    const p = w.pallet; if (!S.pallets.includes(p) || p.u <= 0) { releaseJobs(w); return; }
+    const take = Math.min(w.jobs.length, p.u); p.u -= take; if (p.u <= 0) S.pallets = S.pallets.filter(x => x !== p);
+    w.jobs.slice(take).forEach(j => { j.by = null; }); w.jobs = w.jobs.slice(0, take); w.jobs.forEach(j => j.sup = true);
+    w.st = 'load'; w.t = .45; w.status = 'Loading materials'; w.carryCol = CARRY[w.jobs[0].k];
+  } else if (w.st === 'load') { w.t -= dt; if (w.t <= 0) { w.carry = true; startJob(w); } }
+  else if (w.st === 'go' && !w.path.length) { const j = w.target; if (!S.jobs.includes(j)) return startJob(w); if (!jobReady(j)) { j.by = null; j.wait = now + 1500; w.jobs.shift(); return startJob(w); } w.st = 'work'; w.t = WORK_TIME[j.k]; const c = center(j.i); w.dir = Math.atan2(c.y - w.y, c.x - w.x); w.status = `Building ${jobLabel(j)}`; }
+  else if (w.st === 'work') {
+    const j = w.target; if (!S.jobs.includes(j)) { w.jobs.shift(); return startJob(w); }
+    w.t -= dt; j.prog = 1 - w.t / WORK_TIME[j.k]; w.work += dt * 14;
+    if (Math.random() < dt * 8) { const c = center(j.i); dust.push({ x: c.x + (Math.random() - .5) * 18, y: c.y + (Math.random() - .5) * 18, r: 3 + Math.random() * 4, life: .6 }); }
+    if (w.t <= 0) { completeJob(j); w.jobs.shift(); if (w.jobs.length) startJob(w); else { w.st = 'idle'; w.carry = false; } }
+  }
+}
+
+/* ---------- Deliveries ---------- */
+function deliveryTiles() {
+  const d = validRooms(R.DELIVERIES).flatMap(r => r.tiles).filter(t => !blocked(t, 'staff') && !S.objT[t]);
+  const base = d.length ? d : Array.from({ length: 14 }, (_, k) => sidewalk(2 + k));
+  return base.filter(t => !S.pallets.some(p => p.i === t));
+}
+function updateDeliveries(dt) {
+  if (!truck) {
+    const need = S.jobs.filter(j => !j.sup).length, have = S.pallets.reduce((s, p) => s + p.u, 0);
+    if (need > have && S.pallets.length < 14) { const load = Math.min(8, Math.ceil((need - have) / 10)); truck = { x: -150, st: 'in', load, t: 0 }; }
+    return;
+  }
+  const stopX = 3 * T, y = (BUILD_ROWS + 1) * T + 2;
+  truck.y = y;
+  if (truck.st === 'in') { truck.x = Math.min(stopX, truck.x + 240 * dt); if (truck.x >= stopX) { truck.st = 'unload'; truck.t = 0; } }
+  else if (truck.st === 'unload') { truck.t += dt; if (truck.load > 0 && truck.t > .35) { truck.t = 0; const free = deliveryTiles(); if (!free.length || S.pallets.length >= 14) truck.load = 0; else { S.pallets.push({ i: free[0], u: 10 }); truck.load--; } } if (truck.load <= 0 && truck.t > .6) { truck.st = 'out'; S.stats.deliveries++; } }
+  else { truck.x += 280 * dt; if (truck.x > WW + 200) truck = null; }
+}
+function drawVehicles(c) { if (truck) drawTruckAt(c, truck.x, truck.y, truck.load); if (bus) drawBusAt(c, bus.x, (BUILD_ROWS + 1) * T + 2); }
+
+/* ---------- Guards ---------- */
+function updateGuard(g) {
+  if (g.path.length || now < (g.next || 0)) return;
+  const pool = []; for (let k = 0; k < 40; k++) { const i = Math.floor(Math.random() * N); if (S.floorS[i] >= 2 && !blocked(i, 'staff')) pool.push(i); }
+  goTo(g, pool.length ? pick(pool) : sidewalk(20 + Math.floor(Math.random() * 20)), true); g.next = now + 3000 + Math.random() * 6000; g.status = 'On patrol';
+}
+
+/* ---------- Inmates ---------- */
+function cellSlots() { return validRooms(R.CELL).flatMap(r => r.beds); }
+function assignCells() {
+  const slots = new Set(cellSlots()), taken = new Set();
+  for (const p of inmates) { if (p.home != null && slots.has(p.home) && !taken.has(p.home)) taken.add(p.home); else if (p.home != null) { p.home = null; p.retarget = true; } }
+  for (const p of inmates) if (p.home == null) { const free = [...slots].find(s => !taken.has(s)); if (free != null) { p.home = free; taken.add(free); p.retarget = true; } }
+}
+const freeCells = () => { const used = new Set(inmates.map(p => p.home)); return cellSlots().filter(s => !used.has(s)).length; };
+function roomsChanged() { if (inmates) assignCells(); }
+function activity(h) { if (h < 7 || h >= 22) return 'sleep'; if (h === 7 || h === 12 || h === 17) return 'eat'; if ((h >= 8 && h <= 11) || (h >= 13 && h <= 15)) return 'yard'; if (h === 16 || h === 18) return 'shower'; return 'cell'; }
+const randFree = tiles => { const w = tiles.filter(t => !blocked(t, 'inmate')); return w.length ? pick(w) : null; };
+function targetFor(p, h) {
+  p.sleep = false; p.bubble = null; p.wantSleep = false;
+  if (p.home == null) { p.status = 'Waiting — no finished cell for them'; p.bubble = '?'; return sidewalk(Math.floor(COLS / 2) - 4 + Math.floor(Math.random() * 8)); }
+  const cell = rooms.find(r => r.beds.includes(p.home)); const inCell = () => randFree(cell ? cell.tiles : [p.home]) ?? p.home;
+  const a = activity(h);
+  if (a === 'sleep') { p.status = 'Sleeping'; p.wantSleep = true; return p.home; }
+  if (a === 'eat') { const c = validRooms(R.CANTEEN); if (c.length) { const r = pick(c); const seats = r.tiles.filter(t => !blocked(t, 'inmate') && [1, -1, COLS, -COLS].some(d => S.objT[t + d] === OK.table && S.objS[t + d] === 2)); p.status = 'Eating in the canteen'; return pick(seats.length ? seats : r.tiles.filter(t => !blocked(t, 'inmate'))); } p.status = 'Eating in their cell — no canteen'; p.bubble = 'food'; return inCell(); }
+  if (a === 'yard') { const y = validRooms(R.YARD); if (y.length) { p.status = 'In the yard'; return randFree(pick(y).tiles) ?? inCell(); } p.status = 'Stuck in their cell — no yard'; p.bubble = 'yard'; return inCell(); }
+  if (a === 'shower') { const s = validRooms(R.SHOWERS); if (s.length) { const r = pick(s); const sh = r.tiles.filter(t => S.objT[t] === OK.shower && S.objS[t] === 2); p.status = 'Taking a shower'; return pick(sh.length ? sh : r.tiles); } p.status = 'Can\'t shower — no shower room'; p.bubble = 'shower'; return inCell(); }
+  p.status = 'Free time in their cell'; return inCell();
+}
+let retargetBudget = 0;
+function updateInmate(p, h, dt) {
+  if ((p.retarget || p.hour !== h) && retargetBudget > 0) { retargetBudget--; p.retarget = false; p.hour = h; const t = targetFor(p, h); if (t != null && !goTo(p, t, !p.wantSleep)) p.bubble = p.bubble || '?'; }
+  if (!p.path.length && p.wantSleep && tileOf(p) === p.home) { p.sleep = true; const c = center(p.home); p.x = c.x; p.y = c.y + 2; }
+  if (!p.path.length && !p.sleep && p.status === 'In the yard' && Math.random() < dt * .25) { const r = roomAt(tileOf(p)); if (r && r.zone === R.YARD) goTo(p, randFree(r.tiles) ?? tileOf(p), true); }
+}
+
+/* ---------- Bus ---------- */
+function callBus(auto) {
+  if (bus) { if (!auto) toastFn('The bus is already on its way'); return; }
+  const n = Math.min(6, freeCells());
+  if (!n) { if (!auto) toastFn('Finish a cell first: walls, a door, a bed and a toilet, marked as a Cell'); return; }
+  bus = { x: -200, st: 'in', n, t: 0 }; if (!auto) toastFn(`A bus with ${n} inmate${n > 1 ? 's' : ''} is on its way`);
+}
+function updateBus(dt) {
+  if (!bus) return; const stopX = Math.floor(COLS / 2) * T - 80;
+  if (bus.st === 'in') { bus.x = Math.min(stopX, bus.x + 260 * dt); if (bus.x >= stopX) { bus.st = 'stop'; bus.t = 0; } }
+  else if (bus.st === 'stop') { bus.t += dt; if (bus.n > 0 && bus.t > .5) { bus.t = 0; bus.n--; const p = person('inmate', (Math.floor(COLS / 2) + .5) * T, (BUILD_ROWS + .5) * T); p.home = null; p.retarget = true; inmates.push(p); S.stats.arrivals++; assignCells(); } if (bus.n <= 0 && bus.t > 1) bus.st = 'out'; }
+  else { bus.x += 300 * dt; if (bus.x > WW + 120) bus = null; }
+}
+
+/* ---------- Staff ---------- */
+function hire(kind) {
+  if (!spend(HIRE[kind])) return;
+  const p = person(kind, .5 * T, (BUILD_ROWS + .5) * T); (kind === 'worker' ? workers : guards).push(p);
+  goTo(p, sidewalk(4 + Math.floor(Math.random() * 6)), true); toastFn(`Hired ${kind === 'worker' ? 'a construction worker' : 'a guard'}: ${p.name}`);
+}
+function dismiss(kind) { const list = kind === 'worker' ? workers : guards; if (!list.length) return; const p = list.pop(); if (kind === 'worker') releaseJobs(p); toastFn(`${p.name} has left`); }
+
+/* ---------- Save / load people ---------- */
+function savePeople() { return { workers: workers.length, guards: guards.length, inmates: inmates.map(p => ({ n: p.name, s: p.skin, h: p.hair, b: p.bald, home: p.home, x: Math.round(p.x), y: Math.round(p.y) })) }; }
+function loadPeople(o) {
+  workers = []; guards = []; inmates = []; truck = null; bus = null;
+  for (let k = 0; k < (o.workers ?? 6); k++) workers.push(person('worker', (2 + k * 1.3) * T, (BUILD_ROWS + .5) * T));
+  for (let k = 0; k < (o.guards ?? 2); k++) guards.push(person('guard', (COLS - 6 + k * 2) * T, (BUILD_ROWS + .5) * T));
+  for (const q of (o.inmates || [])) { const p = person('inmate', q.x, q.y); Object.assign(p, { name: q.n, skin: q.s, hair: q.h, bald: q.b, home: q.home, retarget: true }); inmates.push(p); }
+}
+
+/* ---------- Day cycle & economy ---------- */
+function newDay(day) {
+  const inc = inmates.length * FUNDING, wages = workers.length * WAGE.worker + guards.length * WAGE.guard;
+  S.money += inc - wages;
+  toastFn(`Day ${day}: ${fmt(inc)} funding for ${inmates.length} inmate${inmates.length === 1 ? '' : 's'}, ${fmt(wages)} wages`);
+}
+
+/* ================= Tools, toolbar and input ================= */
+const $ = s => document.querySelector(s);
+let tool = 'look', sub = { wall: 1, floor: 1, door: 1, obj: OK.bed, zone: 1 }, rot = 0;
+const TOOLS = [
+  ['look', 'Look'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['bulldoze', 'Demolish'], ['|'], ['staff', 'Staff'], ['bus', 'Bus']
+];
+let ICONS = null;
+function makeIcons() {
+  const fakeS = () => { }; // icons draw standalone shapes
+  const P = (kind, dir) => thumb(g => drawPerson(g, Object.assign(person(kind, 16, 17), { dir: dir || Math.PI / 2, skin: '#d9a47a', hair: '#2a1d14', bald: false }), 0));
+  ICONS = {
+    look: thumb(g => { g.strokeStyle = '#dfe6ec'; g.lineWidth = 3; g.beginPath(); g.arc(13, 13, 8, 0, 7); g.stroke(); g.beginPath(); g.moveTo(19, 19); g.lineTo(27, 27); g.stroke(); }),
+    found: thumb(g => { g.fillStyle = '#b5b9bd'; g.fillRect(4, 4, 24, 24); g.strokeStyle = '#3a3e43'; g.lineWidth = 4; g.strokeRect(4, 4, 24, 24); }),
+    wall: thumb(g => { g.fillStyle = '#3a3e43'; g.fillRect(2, 9, 28, 14); g.fillStyle = '#6c737a'; g.fillRect(3, 10, 26, 10); g.strokeStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.moveTo(3, 15); g.lineTo(29, 15); g.moveTo(12, 10); g.lineTo(12, 15); g.moveTo(21, 15); g.lineTo(21, 20); g.stroke(); }),
+    fence: thumb(g => { g.strokeStyle = '#c9d0d6'; g.setLineDash([2, 2]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(2, 16); g.lineTo(30, 16); g.stroke(); g.setLineDash([]); g.fillStyle = '#6b737a'; [6, 16, 26].forEach(x => { g.beginPath(); g.arc(x, 16, 3, 0, 7); g.fill(); }); }),
+    bulldoze: thumb(g => { g.fillStyle = '#f2c230'; g.fillRect(6, 12, 16, 10); g.fillStyle = '#3a3e43'; g.fillRect(4, 22, 20, 5); g.fillStyle = '#8f9aa5'; g.fillRect(22, 10, 6, 14); }),
+    staff: P('worker'), bus: thumb(g => drawBusAt(g, -40, 6)), rotate: thumb(g => { g.strokeStyle = '#dfe6ec'; g.lineWidth = 3; g.beginPath(); g.arc(16, 16, 9, -1.2, 4); g.stroke(); g.fillStyle = '#dfe6ec'; g.beginPath(); g.moveTo(20, 2); g.lineTo(26, 8); g.lineTo(18, 10); g.fill(); })
+  };
+  ICONS.floor = FLOORS.map((F, k) => F && thumb(g => { g.fillStyle = F.col; g.fillRect(3, 3, 26, 26); g.strokeStyle = 'rgba(0,0,0,.2)'; g.strokeRect(3.5, 3.5, 25, 25); if (F.grid) { g.beginPath(); g.moveTo(16, 3); g.lineTo(16, 29); g.moveTo(3, 16); g.lineTo(29, 16); g.stroke(); } if (F.plank) { g.beginPath(); for (let y = 9; y < 29; y += 6) { g.moveTo(3, y); g.lineTo(29, y); } g.stroke(); } }));
+  ICONS.door = DOORS.map((D, k) => D && thumb(g => { g.save(); g.translate(16, 16); if (k === 4) { g.fillStyle = '#6b737a'; g.fillRect(-16, -3, 4, 6); g.fillRect(12, -3, 4, 6); g.strokeStyle = '#c9d0d6'; g.strokeRect(-12, -3, 24, 6); } else { g.fillStyle = '#3a3e43'; g.fillRect(-16, -7, 4, 14); g.fillRect(12, -7, 4, 14); g.fillStyle = k === 2 ? '#8a949c' : k === 3 ? '#4f6f96' : '#9a7048'; g.fillRect(-12, -4, 24, 8); if (k === 2) { g.fillStyle = '#5c656d'; for (let x = -9; x < 12; x += 5) g.fillRect(x, -4, 1.6, 8); } if (k === 3) { g.fillStyle = '#f2c230'; g.fillRect(-12, -1, 24, 2); } } g.restore(); }));
+  ICONS.obj = OBJ.map((O, k) => O && thumb(g => drawObj(g, k, 0, 0, 0, false)));
+  ICONS.zone = ROOMS.map(Z => Z && thumb(g => { g.fillStyle = Z.col + '66'; g.fillRect(3, 3, 26, 26); g.strokeStyle = Z.col; g.lineWidth = 2.5; g.strokeRect(3, 3, 26, 26); }));
+  ICONS.erase = thumb(g => { g.strokeStyle = '#e5484d'; g.lineWidth = 4; g.beginPath(); g.moveTo(8, 8); g.lineTo(24, 24); g.moveTo(24, 8); g.lineTo(8, 24); g.stroke(); });
+}
+function toolIcon(t) { if (t === 'wall') return sub.wall === 2 ? ICONS.fence : ICONS.wall; if (t === 'floor') return ICONS.floor[sub.floor]; if (t === 'door') return ICONS.door[sub.door]; if (t === 'obj') return ICONS.obj[sub.obj]; if (t === 'zone') return sub.zone ? ICONS.zone[sub.zone] : ICONS.erase; return ICONS[t]; }
+function hintText() {
+  const two = ' Two fingers (or right-drag) move the map.';
+  switch (tool) {
+    case 'look': return 'Look: tap a person or a room for details. Drag to move around, pinch or scroll to zoom.';
+    case 'found': return `Building: drag a rectangle to lay a concrete floor with brick walls around it (${fmt(FLOORS[1].c)}/tile + ${fmt(WALLS[1].c)}/wall).` + two;
+    case 'wall': return `${WALLS[sub.wall].n}: drag a rectangle for its outline, or a straight line. ${fmt(WALLS[sub.wall].c)} per tile.` + two;
+    case 'floor': return `${FLOORS[sub.floor].n}: drag to lay or replace floor. ${fmt(FLOORS[sub.floor].c)} per tile.` + two;
+    case 'door': return `${DOORS[sub.door].n} (${DOORS[sub.door].d}): tap a wall or fence. ${fmt(DOORS[sub.door].c)}.` + two;
+    case 'obj': return `${OBJ[sub.obj].n}: tap to place, ${fmt(OBJ[sub.obj].c)}. ${OBJ[sub.obj].out ? 'Can go indoors or out.' : 'Needs an indoor floor.'} Use ↻ to turn it.` + two;
+    case 'zone': return sub.zone ? `${ROOMS[sub.zone].n}: drag over an area to mark it. ${roomNeedText(sub.zone)}` : 'Erase: drag to unmark rooms.';
+    case 'bulldoze': return 'Demolish: drag over anything to remove it. Finished work gives half the money back; blueprints give it all back.' + two;
+  }
+  return '';
+}
+function roomNeedText(z) { const D = ROOMS[z]; if (D.outdoor) return `Needs at least ${D.min} tiles.`; const n = D.need.map(([k, c]) => (c > 1 ? c + ' ' : '') + OBJ[OK[k]].n.toLowerCase() + (c > 1 ? 's' : '')); return 'Needs walls, a door' + (n.length ? ', ' + n.join(', ') : '') + (D.max ? ` (max ${D.max} tiles)` : '') + '.'; }
+function renderBar() {
+  $('#bar').innerHTML = TOOLS.map(([t, l]) => t === '|' ? '<span class="gap"></span>' : `<button data-tool="${t}" class="${tool === t ? 'on' : ''}"><img src="${toolIcon(t)}" alt="">${l}</button>`).join('');
+  const items = {
+    wall: [1, 2].map(k => [k, WALLS[k].n, k === 2 ? ICONS.fence : ICONS.wall]),
+    floor: FLOORS.map((F, k) => F && [k, F.n, ICONS.floor[k]]).filter(Boolean),
+    door: DOORS.map((D, k) => D && [k, D.n, ICONS.door[k]]).filter(Boolean),
+    obj: OBJ.map((O, k) => O && [k, O.n, ICONS.obj[k]]).filter(Boolean),
+    zone: ROOMS.map((Z, k) => Z && [k, Z.n, ICONS.zone[k]]).filter(Boolean).concat([[0, 'Erase', ICONS.erase]])
+  }[tool];
+  const sb = $('#subbar');
+  if (items) { sb.innerHTML = (tool === 'obj' ? `<button data-rot="1"><img src="${ICONS.rotate}" alt="">Turn</button><span class="gap"></span>` : '') + items.map(([k, l, ic]) => `<button data-sub="${k}" class="${sub[tool] === k ? 'on' : ''}"><img src="${ic}" alt="">${esc(l)}</button>`).join(''); sb.classList.add('show'); }
+  else sb.classList.remove('show');
+  $('#hint').textContent = hintText();
+}
+function bindDock() {
+  $('.dock').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tool) { const t = b.dataset.tool; if (t === 'staff') return openStaff(); if (t === 'bus') return callBus(false); tool = t; ghost = null; }
+    if (b.dataset.sub != null) sub[tool] = +b.dataset.sub;
+    if (b.dataset.rot) rot = (rot + 1) % 4;
+    renderBar();
+  });
+}
+
+/* ---------- Pointer input: one finger builds/pans, two fingers pan and zoom ---------- */
+const pointers = new Map(); let drag = null, pinch = null;
+const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+const toWorld = p => ({ x: (p.x - cam.x) / cam.s, y: (p.y - cam.y) / cam.s });
+const tileAt = p => { const w = toWorld(p); return { x: Math.floor(w.x / T), y: Math.floor(w.y / T) }; };
+const rectOf = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x) + 1, h: Math.abs(a.y - b.y) + 1 });
+function bindInput() {
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId); const p = local(e); pointers.set(e.pointerId, p);
+    if (pointers.size === 2) { drag = null; ghost = null; const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: cam.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, cx: cam.x, cy: cam.y }; return; }
+    drag = { p0: p, t0: tileAt(p), cx: cam.x, cy: cam.y, moved: false, pan: tool === 'look' || e.button === 1 || e.button === 2 };
+    if (!drag.pan) updateGhost(drag.t0, drag.t0);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) { if (e.pointerType === 'mouse' && tool !== 'look' && !drag) hover(local(e)); return; }
+    const p = local(e); pointers.set(e.pointerId, p);
+    if (pinch && pointers.size === 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; const ns = Math.max(fitS * .9, Math.min(2.4, pinch.s * d / pinch.d)); const wx = (pinch.mx - pinch.cx) / pinch.s, wy = (pinch.my - pinch.cy) / pinch.s; cam.s = ns; cam.x = mx - wx * ns; cam.y = my - wy * ns; clampCam(); return; }
+    if (!drag) return; if (Math.hypot(p.x - drag.p0.x, p.y - drag.p0.y) > 8) drag.moved = true;
+    if (drag.pan) { if (drag.moved) { cam.x = drag.cx + p.x - drag.p0.x; cam.y = drag.cy + p.y - drag.p0.y; clampCam(); } return; }
+    updateGhost(drag.t0, tileAt(p));
+  });
+  const end = e => {
+    pointers.delete(e.pointerId); if (pinch) { if (pointers.size < 2) pinch = null; drag = null; ghost = null; return; }
+    const d = drag; drag = null; if (!d) return; const p = local(e);
+    if (d.pan) { if (!d.moved) selectAt(p); return; }
+    ghost = null; act(d.t0, tileAt(p));
+  };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('wheel', e => { e.preventDefault(); const p = local(e); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, p.x, p.y); }, { passive: false });
+  window.addEventListener('keydown', e => {
+    if (!S || $('#title').classList.contains('show') || e.target.closest('input,select,textarea')) return;
+    const k = e.key.toLowerCase(), step = 60;
+    if (k === 'arrowleft' || k === 'a') cam.x += step; else if (k === 'arrowright' || k === 'd') cam.x -= step; else if (k === 'arrowup' || k === 'w') cam.y += step; else if (k === 'arrowdown' || k === 's') cam.y -= step;
+    else if (k === 'r') { rot = (rot + 1) % 4; renderBar(); } else if (k === ' ') { setSpeed(speed ? 0 : 1); e.preventDefault(); } else if ((e.ctrlKey || e.metaKey) && k === 'z') { undo(); } else if (k === 'escape') { tool = 'look'; renderBar(); } else return;
+    clampCam();
+  });
+}
+function hover(p) { const t = tileAt(p); if (tool === 'door' || tool === 'obj') updateGhost(t, t); else ghost = null; }
+function updateGhost(a, b) {
+  if (tool === 'door' || tool === 'obj') {
+    const ok = buildable(b.x, b.y); const i = ok ? I(b.x, b.y) : 0;
+    const price = tool === 'door' ? DOORS[sub.door].c : OBJ[sub.obj].c;
+    ghost = { tiles: ok ? [i] : [], bad: !ok || price > S.money, text: `${tool === 'door' ? DOORS[sub.door].n : OBJ[sub.obj].n} ${fmt(price)}`, obj: tool === 'obj' ? sub.obj : 0, rot };
+    return;
+  }
+  const r = rectOf(a, b); let tiles = tool === 'wall' || (tool === 'found' && false) ? outlineTiles(r) : rectTiles(r);
+  let cost = 0, label = `${r.w}×${r.h}`;
+  if (tool === 'found') cost = rectTiles(r).filter(i => !S.floorS[i]).length * FLOORS[1].c + outlineTiles(r).filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[1].c;
+  if (tool === 'wall') cost = tiles.filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[sub.wall].c;
+  if (tool === 'floor') cost = tiles.filter(i => S.floorT[i] !== sub.floor || !S.floorS[i]).length * FLOORS[sub.floor].c;
+  if (tool === 'zone') label = `${sub.zone ? ROOMS[sub.zone].n : 'Erase'} · ${label}`; else if (tool === 'bulldoze') label = `Demolish ${label}`; else label += ` · ${fmt(cost)}`;
+  const bad = cost > S.money || (tool === 'found' && (r.w < 3 || r.h < 3));
+  ghost = { tiles, bad, text: cost > S.money ? label + ' — not enough money' : tool === 'found' && (r.w < 3 || r.h < 3) ? 'At least 3×3' : label, cx: (r.x + r.w / 2) * T, cy: r.y * T };
+}
+function act(a, b) {
+  const r = rectOf(a, b);
+  if (tool === 'door' || tool === 'obj') { if (!buildable(b.x, b.y)) return; snapshot(); if (tool === 'door') planDoor(I(b.x, b.y), sub.door); else planObj(I(b.x, b.y), sub.obj, rot); }
+  else if (tool === 'found') { snapshot(); planFoundation(r); }
+  else if (tool === 'wall') { snapshot(); planWalls(r, sub.wall); }
+  else if (tool === 'floor') { snapshot(); planFloor(r, sub.floor); }
+  else if (tool === 'zone') { snapshot(); paintZone(r, sub.zone); }
+  else if (tool === 'bulldoze') { snapshot(); const back = demolish(r); if (back) toastFn(`Demolished · ${fmt(back)} back`); }
+  markDirty();
+}
+
+/* ---------- Selection info ---------- */
+function selectAt(p) {
+  const w = toWorld(p); let best = null, bd = 18;
+  for (const a of agents()) { const d = Math.hypot(a.x - w.x, a.y - w.y); if (d < bd) { bd = d; best = a; } }
+  if (!best) { const t = tileAt(p); if (inb(t.x, t.y)) best = roomAt(I(t.x, t.y)) || null; }
+  selected = best; showInfo();
+}
+function showInfo() {
+  const el = $('#info'); if (!selected) { el.classList.remove('show'); return; }
+  const a = selected; let h;
+  if (a.tiles) {
+    const Z = a.zone ? ROOMS[a.zone] : null;
+    h = `<h3>${Z ? esc(Z.n) : 'Unmarked area'}</h3><div class="mut">${a.tiles.length} tiles${a.outdoor ? ' · outdoors' : a.enclosed ? ' · enclosed' : ' · not enclosed'}${a.doors.size ? ` · ${a.doors.size} door${a.doors.size > 1 ? 's' : ''}` : ''}</div>`;
+    if (Z) h += `<div style="margin-top:6px">${a.valid ? '<span class="ok">✓ Working room</span>' : `<span class="bad">Needs ${esc(a.need.join(', '))}</span>`}</div>`;
+    else h += `<div style="margin-top:6px" class="mut">Use Rooms to mark what this space is for.</div>`;
+    const objs = Object.entries(a.obj); if (objs.length) h += `<div class="mut" style="margin-top:4px">${objs.map(([k, n]) => `${n} ${esc(OBJ[OK[k]].n.toLowerCase())}${n > 1 ? 's' : ''}`).join(' · ')}</div>`;
+    if (a.zone === R.CELL && a.valid) { const who = inmates.filter(p => a.beds.includes(p.home)); h += `<div style="margin-top:4px">${who.length ? 'Occupied by ' + who.map(p => esc(p.name)).join(', ') : 'Empty'}</div>`; }
+  } else {
+    const role = a.kind === 'inmate' ? 'Inmate' : a.kind === 'guard' ? 'Guard' : 'Construction worker';
+    h = `<h3>${esc(a.name)}</h3><div class="mut">${role}</div><div style="margin-top:4px">${esc(a.status)}</div>${a.kind === 'inmate' ? `<div class="mut" style="margin-top:4px">${a.home != null ? 'Has a cell' : 'No cell yet'}</div>` : ''}`;
+  }
+  $('#infoBody').innerHTML = h; el.classList.add('show');
+}
+
+/* ---------- Sheets: staff and menu ---------- */
+function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').classList.add('show'); }
+function closeSheet() { $('#sheet').classList.remove('show'); }
+function openStaff() {
+  const row = (kind, label, list, desc) => `<div class="srow"><div><b>${label}</b> <span class="mut">× ${list.length}</span><div class="mut small">${desc}</div></div><div class="row"><button class="btn" data-dismiss="${kind}" ${list.length ? '' : 'disabled'}>Dismiss</button><button class="btn pri" data-hire="${kind}">Hire ${fmt(HIRE[kind])}</button></div></div>`;
+  openSheet(`<h2>Staff</h2>${row('worker', 'Construction workers', workers, `Fetch materials and build everything you plan. ${fmt(WAGE.worker)}/day each.`)}${row('guard', 'Guards', guards, `Patrol the prison. ${fmt(WAGE.guard)}/day each.`)}
+    <p class="mut small">Each inmate brings ${fmt(FUNDING)} a day in government funding, paid at midnight along with wages. More staff roles (cooks, doctors, teachers…) come in the next stage.</p>`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-hire],[data-dismiss],[data-menu],#sheetClose,#infoClose'); if (!b) return;
+  if (b.id === 'sheetClose') return closeSheet(); if (b.id === 'infoClose') { selected = null; return showInfo(); }
+  if (b.dataset.hire) { hire(b.dataset.hire); openStaff(); markDirty(); }
+  if (b.dataset.dismiss) { dismiss(b.dataset.dismiss); openStaff(); markDirty(); }
+  if (b.dataset.menu) menuAction(b.dataset.menu);
+});
+let toastT = 0;
+toastFn = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
+
+/* ================= Saving: Claude account, Firebase account, or this browser ================= */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const timeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+const FIREBASE_CONFIG = { apiKey: 'AIzaSyBfmX12kMUs0B4_DVfFRx-H6IzXF1ps964', authDomain: 'prison-authority.firebaseapp.com', projectId: 'prison-authority', storageBucket: 'prison-authority.firebasestorage.app', messagingSenderId: '720214245770', appId: '1:720214245770:web:8bccb648283cf592124873' };
+const FB_VER = '12.17.1';
+const FB = { ok: false, failed: false, user: null, F: null, auth: null, db: null };
+async function fbLoad() {
+  const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
+  const [appM, authM, fsM] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+  const app = appM.initializeApp(FIREBASE_CONFIG);
+  FB.F = Object.assign({}, authM, fsM); FB.auth = authM.getAuth(app); FB.db = fsM.getFirestore(app); FB.ok = true;
+  await new Promise(res => { let first = true; authM.onAuthStateChanged(FB.auth, u => { FB.user = u; if (first) { first = false; res(); } else { Store.useAuth(); if (!S || $('#title').classList.contains('show')) showTitle(); } }); });
+}
+function fbCol(path) {
+  const F = FB.F, db = FB.db;
+  return {
+    doc(id) { const r = F.doc(db, path + '/' + id); return { get: async () => { const s = await F.getDoc(r); return { exists: s.exists(), data: () => s.data() }; }, set: d => F.setDoc(r, d), delete: () => F.deleteDoc(r) }; },
+    where(f, op, v) { return { get: async () => { const s = await F.getDocs(F.query(F.collection(db, path), F.where(f, op, v))); return { docs: s.docs.map(d => ({ data: () => d.data() })) }; } }; }
+  };
+}
+function fbErr(e) {
+  const c = (e && e.code) || '';
+  const m = { 'auth/invalid-credential': 'Wrong email or password.', 'auth/wrong-password': 'Wrong email or password.', 'auth/user-not-found': 'No account with that email.', 'auth/email-already-in-use': 'An account with that email already exists — try signing in.', 'auth/weak-password': 'Password must be at least 6 characters.', 'auth/invalid-email': 'That email address is not valid.', 'auth/missing-password': 'Enter a password.', 'auth/too-many-requests': 'Too many attempts. Wait a minute and try again.', 'auth/popup-closed-by-user': 'Google sign-in was closed before finishing.', 'auth/popup-blocked': 'Your browser blocked the Google sign-in window.', 'auth/unauthorized-domain': 'This website is not authorized in Firebase (Authentication → Settings → Authorized domains).', 'auth/operation-not-allowed': 'This sign-in method is turned off in Firebase.', 'permission-denied': 'Firebase refused access to your saves. Check the Firestore rules.', 'auth/network-request-failed': 'Network error — check your connection.' };
+  return m[c] || (e && e.message) || String(e);
+}
+const Store = {
+  mode: 'none', db: null, uid: null, localOK: false, saving: false, pending: false, lastSaved: 0,
+  remote() { return this.mode === 'cloud' || this.mode === 'firebase'; },
+  useAuth() { if (this.mode === 'cloud') return; if (FB.user) { this.mode = 'firebase'; this.uid = FB.user.uid; } else { this.mode = this.localOK ? 'local' : 'none'; this.uid = null; } },
+  describe() { return this.mode === 'cloud' ? 'Saved to your Claude account' : this.mode === 'firebase' ? `Saved to your account (${FB.user.email || 'Google'})` : this.mode === 'local' ? 'Saved in this browser' : 'Saving unavailable here'; },
+  async init() {
+    try {
+      for (let k = 0; k < 15 && !(window.claude && window.claude.use); k++) await sleep(100);
+      if (window.claude && window.claude.use) {
+        const [db, user] = await Promise.all([timeout(window.claude.use('db'), 10000), timeout(window.claude.use('user'), 10000)]);
+        if (db && user) { const id = await timeout(user.id(), 10000); if (id) { this.db = db; this.uid = id; this.mode = 'cloud'; return; } }
+      }
+    } catch (e) { console.warn('Claude storage unavailable', e); }
+    try { localStorage.setItem('__pa2', '1'); localStorage.removeItem('__pa2'); this.localOK = true; } catch (e) { }
+    try { await Promise.race([fbLoad(), sleep(9000).then(() => { throw new Error('timeout'); })]); } catch (e) { FB.failed = true; FB.ok = false; }
+    this.useAuth();
+  },
+  col() { return this.mode === 'firebase' ? fbCol('users/' + this.uid + '/prisons2d') : this.db.collection('data/users/' + this.uid); },
+  async list() {
+    if (this.remote()) { const q = await this.col().where('kind', '==', 'pa2meta').get(); return q.docs.map(d => d.data()).sort((a, b) => b.updated - a.updated); }
+    if (this.mode === 'local') { const out = []; for (let k = 0; k < localStorage.length; k++) { const key = localStorage.key(k); if (key.startsWith('pa2_meta_')) try { out.push(JSON.parse(localStorage.getItem(key))); } catch (e) { } } return out.sort((a, b) => b.updated - a.updated); }
+    return [];
+  },
+  async save() {
+    if (!S || this.mode === 'none') return;
+    if (this.saving) { this.pending = true; return; }
+    this.saving = true; setSaveText('Saving…');
+    try {
+      const json = serialize(); const slot = S.id;
+      const meta = { kind: 'pa2meta', slot, name: S.name, day: Math.floor(S.tmin / 1440) + 1, inmates: inmates.length, money: Math.round(S.money), size: S.cols + '×' + S.rows, updated: Date.now() };
+      if (this.remote()) {
+        const col = this.col(); const m0 = await col.doc('pa2m-' + slot).get(); const prev = m0.exists ? m0.data() : { gen: 1, n0: 0, n1: 0 };
+        const gen = (prev.gen + 1) % 2, CHK = this.mode === 'firebase' ? 400000 : 90000, n = Math.ceil(json.length / CHK);
+        for (let k = 0; k < n; k++) await col.doc(`pa2c-${slot}-g${gen}-${k}`).set({ kind: 'pa2chunk', d: json.slice(k * CHK, (k + 1) * CHK) });
+        Object.assign(meta, { gen, chunks: n, n0: gen === 0 ? n : prev.n0 || 0, n1: gen === 1 ? n : prev.n1 || 0 });
+        await col.doc('pa2m-' + slot).set(meta);
+        const old = gen === 0 ? prev.n0 || 0 : prev.n1 || 0; for (let k = n; k < old; k++) await col.doc(`pa2c-${slot}-g${gen}-${k}`).delete();
+      } else { localStorage.setItem('pa2_save_' + slot, json); localStorage.setItem('pa2_meta_' + slot, JSON.stringify(meta)); }
+      this.lastSaved = Date.now(); setSaveText('Saved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    } catch (e) { console.error(e); setSaveText('Save failed'); toastFn('Save failed: ' + fbErr(e)); }
+    finally { this.saving = false; if (this.pending) { this.pending = false; setTimeout(() => this.save(), 400); } }
+  },
+  async load(slot) {
+    if (this.remote()) {
+      const col = this.col(), m = await col.doc('pa2m-' + slot).get(); if (!m.exists) throw new Error('Save not found');
+      const meta = m.data(), parts = [];
+      for (let k = 0; k < meta.chunks; k++) { const c = await col.doc(`pa2c-${slot}-g${meta.gen}-${k}`).get(); if (!c.exists) throw new Error('Save data incomplete'); parts.push(c.data().d); }
+      return deserialize(parts.join(''));
+    }
+    const j = localStorage.getItem('pa2_save_' + slot); if (!j) throw new Error('Save not found'); return deserialize(j);
+  },
+  async del(slot) {
+    if (this.remote()) { const col = this.col(), m = await col.doc('pa2m-' + slot).get(); const meta = m.exists ? m.data() : {}; await col.doc('pa2m-' + slot).delete(); for (const g of [0, 1]) for (let k = 0; k < (meta['n' + g] || 0); k++) await col.doc(`pa2c-${slot}-g${g}-${k}`).delete(); }
+    else if (this.mode === 'local') { localStorage.removeItem('pa2_save_' + slot); localStorage.removeItem('pa2_meta_' + slot); }
+  }
+};
+function setSaveText(t) { const el = document.getElementById('saveText'); if (el) el.textContent = t; }
+
+/* ================= Game loop, title screen and menu ================= */
+let speed = 1, lastT = performance.now(), frameN = 0, needSave = false, lastDay = 0, lastAutoSave = 0;
+function markDirty() { needSave = true; }
+function setSpeed(v) { speed = v; document.querySelectorAll('#spd button').forEach(b => b.classList.toggle('on', +b.dataset.s === v)); }
+function frame(t) {
+  requestAnimationFrame(frame);
+  const dt0 = Math.min(.05, (t - lastT) / 1000); lastT = t;
+  if (!S || !$('#game').classList.contains('show')) return;
+  const dt = document.hidden ? 0 : dt0 * speed; now += dt * 1000;
+  if (dt > 0) {
+    S.tmin += dt * 6; const day = Math.floor(S.tmin / 1440) + 1, h = Math.floor((S.tmin % 1440) / 60);
+    if (day !== lastDay) { if (lastDay) newDay(day); lastDay = day; S.busDay = S.busDay || 0; }
+    if (h >= 8 && S.busDay !== day) { S.busDay = day; callBus(true); }
+    retargetBudget = 8;
+    for (const w of workers) { updateWorker(w, dt); move(w, dt, 3.4); }
+    for (const g of guards) { updateGuard(g); move(g, dt, 2.1); }
+    for (const p of inmates) { updateInmate(p, h, dt); move(p, dt, p.sleep ? 0 : 2.3); }
+    updateDeliveries(dt); updateBus(dt); needSave = true;
+  }
+  for (let k = dust.length - 1; k >= 0; k--) { dust[k].life -= dt0 * 1.2; if (dust[k].life <= 0) dust.splice(k, 1); }
+  render(now);
+  if (frameN % 15 === 0) drawMini();
+  if (frameN++ % 10 === 0) hud();
+  if (needSave && t - lastAutoSave > 60000) { lastAutoSave = t; needSave = false; Store.save(); }
+}
+function hud() {
+  const day = Math.floor(S.tmin / 1440) + 1, m = S.tmin % 1440;
+  $('#money').textContent = fmt(S.money); $('#money').classList.toggle('neg', S.money < 0);
+  $('#clock').innerHTML = `Day ${day} <b>${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}</b>`;
+  const busy = workers.filter(w => w.st !== 'idle').length, pal = S.pallets.reduce((s, p) => s + p.u, 0);
+  $('#counts').innerHTML = `<span>${S.jobs.length} jobs</span><span>${busy}/${workers.length} workers busy</span><span>${pal} materials</span><span>${inmates.length} inmates</span><span>${freeCells()} empty beds</span>`;
+  if (selected) showInfo();
+}
+
+/* ---------- Starter building ---------- */
+function starterBuilding() {
+  const ox = Math.max(2, Math.floor(COLS / 2) - 16), oy = Math.max(2, BUILD_ROWS - 20);
+  planFoundation({ x: ox, y: oy, w: 16, h: 12 });
+  planWalls({ x: ox, y: oy + 5, w: 16, h: 1 }, 1);
+  for (const x of [ox + 4, ox + 8, ox + 12]) planWalls({ x, y: oy, w: 1, h: 6 }, 1);
+  for (const x of [ox + 2, ox + 6, ox + 10, ox + 14]) planDoor(I(x, oy + 5), 2);
+  planDoor(I(ox + 7, oy + 11), 1);
+  for (const [b, t] of [[ox + 1, ox + 3], [ox + 5, ox + 7], [ox + 9, ox + 11], [ox + 13, ox + 14]]) { planObj(I(b, oy + 1), OK.bed, 0); planObj(I(t, oy + 1), OK.toilet, 0); }
+  for (const [x, y] of [[3, 7], [6, 7], [9, 7], [3, 9], [6, 9], [9, 9]]) planObj(I(ox + x, oy + y), OK.table, 0);
+  for (const [a, b] of [[1, 3], [5, 7], [9, 11], [13, 14]]) paintZone({ x: ox + a, y: oy + 1, w: b - a + 1, h: 4 }, R.CELL);
+  paintZone({ x: ox + 1, y: oy + 6, w: 14, h: 5 }, R.CANTEEN);
+  planWalls({ x: ox + 19, y: oy, w: 12, h: 12 }, 2); planDoor(I(ox + 19, oy + 6), 4);
+  paintZone({ x: ox + 20, y: oy + 1, w: 10, h: 10 }, R.YARD);
+  for (let k = 0; k < 6; k++) { planObj(I(ox + 21 + k % 3 * 3, oy + 2 + Math.floor(k / 3) * 6), k < 3 ? OK.weights : OK.bench, 0); }
+  paintZone({ x: 2, y: BUILD_ROWS - 3, w: 7, h: 3 }, R.DELIVERIES);
+  return { x: (ox + 15) * T, y: (oy + 6) * T };
+}
+
+/* ---------- Title screen ---------- */
+let SLOTS = null;
+let UI_NG = { name: 'Stonegate Prison', size: 'Small', money: 150000, starter: true };
+async function showTitle() {
+  $('#game').classList.remove('show'); $('#title').classList.add('show'); renderTitle();
+  try { SLOTS = await Store.list(); } catch (e) { SLOTS = []; toastFn('Could not load saves: ' + fbErr(e)); }
+  renderTitle();
+}
+function renderTitle() {
+  const g = UI_NG; const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-ng="${k}" data-v="${v}" class="${String(g[k]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  let acct = '';
+  if (Store.mode !== 'cloud' && FB.ok) acct = FB.user ? `<div class="card"><div class="spread"><div><b>Signed in</b> <span class="mut">${esc(FB.user.email || 'Google user')}</span></div><button class="btn" data-acct="out">Sign out</button></div></div>`
+    : `<div class="card"><h3>Account</h3><p class="mut small">Sign in to keep your prisons online and play on any device.</p><div class="row"><input id="fbEmail" type="email" placeholder="Email" autocomplete="email" value="${esc(UI_NG.email || '')}"><input id="fbPass" type="password" placeholder="Password" autocomplete="current-password"></div><div class="row" style="margin-top:8px"><button class="btn pri" data-acct="in">Sign in</button><button class="btn" data-acct="up">Create account</button><button class="btn" data-acct="google">Google</button></div>${UI_NG.msg ? `<p class="small ${UI_NG.msg[0]}">${esc(UI_NG.msg[1])}</p>` : ''}</div>`;
+  $('#titleBody').innerHTML = `${acct}
+    <div class="card"><h3>Your prisons</h3>${SLOTS == null ? '<p class="mut">Loading…</p>' : SLOTS.length ? SLOTS.map(s => `<div class="slot"><div><b>${esc(s.name)}</b><div class="mut small">Day ${s.day} · ${s.inmates} inmates · ${fmt(s.money)} · ${esc(s.size)} · ${new Date(s.updated).toLocaleString()}</div></div><div class="row"><button class="btn pri" data-load="${esc(s.slot)}">Continue</button><button class="btn danger" data-del="${esc(s.slot)}">Delete</button></div></div>`).join('') : '<p class="mut">No prisons yet.</p>'}<p class="mut small">${Store.describe()}.</p></div>
+    <div class="card"><h3>New prison</h3>
+      <label class="f">Name</label><input id="ngName" type="text" maxlength="40" value="${esc(g.name)}">
+      <label class="f">Site size</label>${seg('size', [['Small', 'Small 72×49'], ['Large', 'Large 110×77']])}
+      <label class="f">Starting money</label>${seg('money', [[80000, '$80k'], [150000, '$150k'], [500000, '$500k']])}
+      <label class="chk"><input type="checkbox" id="ngStarter" ${g.starter ? 'checked' : ''}> Start with a planned building (4 cells, canteen, yard) so workers begin straight away</label>
+      <button class="btn pri big" data-ng-go="1">Create prison</button></div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-ng],[data-ng-go],[data-load],[data-del],[data-acct]'); if (!b) return;
+  if (b.dataset.ng) { UI_NG[b.dataset.ng] = b.dataset.ng === 'money' ? +b.dataset.v : b.dataset.v; UI_NG.name = $('#ngName').value; renderTitle(); }
+  if (b.dataset.ngGo) { UI_NG.name = ($('#ngName').value || 'New Prison').trim().slice(0, 40); UI_NG.starter = $('#ngStarter').checked; newGame(); }
+  if (b.dataset.load) { b.disabled = true; b.textContent = 'Loading…'; try { await Store.load(b.dataset.load); enterGame(); } catch (err) { toastFn('Could not load: ' + fbErr(err)); renderTitle(); } }
+  if (b.dataset.del) { if (b.dataset.sure) { await Store.del(b.dataset.del); showTitle(); } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; } }
+  if (b.dataset.acct) {
+    const em = ($('#fbEmail') || {}).value || '', pw = ($('#fbPass') || {}).value || ''; UI_NG.email = em;
+    const run = async fn => { UI_NG.msg = ['mut', 'Working…']; renderTitle(); try { await fn(); UI_NG.msg = null; } catch (err) { UI_NG.msg = ['bad', fbErr(err)]; } renderTitle(); };
+    if (b.dataset.acct === 'in') run(() => FB.F.signInWithEmailAndPassword(FB.auth, em.trim(), pw));
+    if (b.dataset.acct === 'up') run(() => FB.F.createUserWithEmailAndPassword(FB.auth, em.trim(), pw));
+    if (b.dataset.acct === 'google') run(() => FB.F.signInWithPopup(FB.auth, new FB.F.GoogleAuthProvider()));
+    if (b.dataset.acct === 'out') run(() => FB.F.signOut(FB.auth));
+  }
+});
+function newGame() {
+  newWorld({ name: UI_NG.name, size: UI_NG.size, money: UI_NG.money });
+  loadPeople({}); recomputeRooms(); resetChunks();
+  let focus = { x: WW / 2, y: (BUILD_ROWS - 12) * T };
+  if (UI_NG.starter) focus = starterBuilding();
+  undoStack.length = 0; enterGame(focus); Store.save();
+}
+function enterGame(focus) {
+  $('#title').classList.remove('show'); $('#game').classList.add('show');
+  recomputeRooms(); resetChunks(); lastDay = Math.floor(S.tmin / 1440) + 1; selected = null; showInfo();
+  resize(); const v = view();
+  cam.s = Math.max(fitS, Math.min(1.2, v.w / (v.w < 700 ? 12 : 20) / T));
+  if (!focus) { const built = []; for (let i = 0; i < N; i += 7) if (S.floorS[i]) built.push(i); focus = built.length ? center(built[Math.floor(built.length / 2)]) : { x: WW / 2, y: (BUILD_ROWS - 10) * T }; }
+  lookAt(focus.x, focus.y); tool = 'look'; renderBar(); setSpeed(1); hud();
+  miniOn = v.w > 700; $('#mini').classList.toggle('show', miniOn); miniDirty = true;
+}
+
+/* ---------- In-game menu ---------- */
+function openMenu() {
+  openSheet(`<h2>${esc(S.name)}</h2><p class="mut small">${Store.describe()}.</p>
+    <div class="col"><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="mini">${miniOn ? 'Hide' : 'Show'} the map overview</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
+}
+async function menuAction(a) {
+  if (a === 'save') { await Store.save(); toastFn(Store.mode === 'none' ? 'Saving is unavailable here' : 'Saved'); }
+  if (a === 'mini') { miniOn = !miniOn; $('#mini').classList.toggle('show', miniOn); miniDirty = true; closeSheet(); }
+  if (a === 'exit') { closeSheet(); await Store.save(); showTitle(); }
+  if (a === 'help') openSheet(`<h2>How to play</h2><ol class="help">
+    <li><b>Building</b> lays a concrete floor with brick walls round it. Use <b>Walls</b> inside to split it into rooms.</li>
+    <li><b>Doors</b> go into walls. Jail doors suit cells; staff doors keep inmates out; gates go in fences.</li>
+    <li><b>Objects</b> furnish rooms. Use ↻ Turn (or R) to rotate before placing.</li>
+    <li><b>Rooms</b> marks what a space is for. Its label turns green when it has everything it needs.</li>
+    <li>Everything starts as a blue blueprint. A delivery truck brings pallets of materials; construction workers carry them over and build piece by piece.</li>
+    <li>When cells are finished, press <b>Bus</b> (or wait for 08:00) and inmates arrive. Each brings ${fmt(FUNDING)} a day.</li>
+    <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
+    <p class="mut small">This is Stage 1 of the 2D game: building, workers and deliveries. Prison life (needs, cooks, guards locking doors) and the management systems from the classic game come in the next stages.</p>`);
+}
+
+/* ---------- Boot ---------- */
+(async function boot() {
+  cv = $('#cv'); ctx = cv.getContext('2d'); mini = $('#mini'); mctx = mini.getContext('2d');
+  makeIcons(); bindDock(); bindInput();
+  new ResizeObserver(() => { if (S) resize(); }).observe(cv);
+  $('#spd').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSpeed(+b.dataset.s); });
+  $('#menuBtn').onclick = openMenu; $('#undoBtn').onclick = () => { undo(); markDirty(); };
+  mini.addEventListener('click', e => { const r = mini.getBoundingClientRect(); lookAt((e.clientX - r.left) / r.width * WW, (e.clientY - r.top) / r.height * WH); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && S && $('#game').classList.contains('show')) Store.save(); });
+  window.addEventListener('pagehide', () => { if (S && $('#game').classList.contains('show')) Store.save(); });
+  requestAnimationFrame(frame);
+  $('#titleBody').innerHTML = '<p class="mut">Connecting…</p>'; $('#title').classList.add('show');
+  await Store.init(); showTitle();
+})();
+window.__pa = { get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
+
+
+}
+</script>
+</body>
+</html>

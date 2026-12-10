@@ -1,0 +1,171 @@
+/* ================= Tools, toolbar and input ================= */
+const $ = s => document.querySelector(s);
+let tool = 'look', sub = { wall: 1, floor: 1, door: 1, obj: OK.bed, zone: 1 }, rot = 0;
+const TOOLS = [
+  ['look', 'Look'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['bulldoze', 'Demolish'], ['|'], ['staff', 'Staff'], ['bus', 'Bus']
+];
+let ICONS = null;
+function makeIcons() {
+  const fakeS = () => { }; // icons draw standalone shapes
+  const P = (kind, dir) => thumb(g => drawPerson(g, Object.assign(person(kind, 16, 17), { dir: dir || Math.PI / 2, skin: '#d9a47a', hair: '#2a1d14', bald: false }), 0));
+  ICONS = {
+    look: thumb(g => { g.strokeStyle = '#dfe6ec'; g.lineWidth = 3; g.beginPath(); g.arc(13, 13, 8, 0, 7); g.stroke(); g.beginPath(); g.moveTo(19, 19); g.lineTo(27, 27); g.stroke(); }),
+    found: thumb(g => { g.fillStyle = '#b5b9bd'; g.fillRect(4, 4, 24, 24); g.strokeStyle = '#3a3e43'; g.lineWidth = 4; g.strokeRect(4, 4, 24, 24); }),
+    wall: thumb(g => { g.fillStyle = '#3a3e43'; g.fillRect(2, 9, 28, 14); g.fillStyle = '#6c737a'; g.fillRect(3, 10, 26, 10); g.strokeStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.moveTo(3, 15); g.lineTo(29, 15); g.moveTo(12, 10); g.lineTo(12, 15); g.moveTo(21, 15); g.lineTo(21, 20); g.stroke(); }),
+    fence: thumb(g => { g.strokeStyle = '#c9d0d6'; g.setLineDash([2, 2]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(2, 16); g.lineTo(30, 16); g.stroke(); g.setLineDash([]); g.fillStyle = '#6b737a'; [6, 16, 26].forEach(x => { g.beginPath(); g.arc(x, 16, 3, 0, 7); g.fill(); }); }),
+    bulldoze: thumb(g => { g.fillStyle = '#f2c230'; g.fillRect(6, 12, 16, 10); g.fillStyle = '#3a3e43'; g.fillRect(4, 22, 20, 5); g.fillStyle = '#8f9aa5'; g.fillRect(22, 10, 6, 14); }),
+    staff: P('worker'), bus: thumb(g => drawBusAt(g, -40, 6)), rotate: thumb(g => { g.strokeStyle = '#dfe6ec'; g.lineWidth = 3; g.beginPath(); g.arc(16, 16, 9, -1.2, 4); g.stroke(); g.fillStyle = '#dfe6ec'; g.beginPath(); g.moveTo(20, 2); g.lineTo(26, 8); g.lineTo(18, 10); g.fill(); })
+  };
+  ICONS.floor = FLOORS.map((F, k) => F && thumb(g => { g.fillStyle = F.col; g.fillRect(3, 3, 26, 26); g.strokeStyle = 'rgba(0,0,0,.2)'; g.strokeRect(3.5, 3.5, 25, 25); if (F.grid) { g.beginPath(); g.moveTo(16, 3); g.lineTo(16, 29); g.moveTo(3, 16); g.lineTo(29, 16); g.stroke(); } if (F.plank) { g.beginPath(); for (let y = 9; y < 29; y += 6) { g.moveTo(3, y); g.lineTo(29, y); } g.stroke(); } }));
+  ICONS.door = DOORS.map((D, k) => D && thumb(g => { g.save(); g.translate(16, 16); if (k === 4) { g.fillStyle = '#6b737a'; g.fillRect(-16, -3, 4, 6); g.fillRect(12, -3, 4, 6); g.strokeStyle = '#c9d0d6'; g.strokeRect(-12, -3, 24, 6); } else { g.fillStyle = '#3a3e43'; g.fillRect(-16, -7, 4, 14); g.fillRect(12, -7, 4, 14); g.fillStyle = k === 2 ? '#8a949c' : k === 3 ? '#4f6f96' : '#9a7048'; g.fillRect(-12, -4, 24, 8); if (k === 2) { g.fillStyle = '#5c656d'; for (let x = -9; x < 12; x += 5) g.fillRect(x, -4, 1.6, 8); } if (k === 3) { g.fillStyle = '#f2c230'; g.fillRect(-12, -1, 24, 2); } } g.restore(); }));
+  ICONS.obj = OBJ.map((O, k) => O && thumb(g => drawObj(g, k, 0, 0, 0, false)));
+  ICONS.zone = ROOMS.map(Z => Z && thumb(g => { g.fillStyle = Z.col + '66'; g.fillRect(3, 3, 26, 26); g.strokeStyle = Z.col; g.lineWidth = 2.5; g.strokeRect(3, 3, 26, 26); }));
+  ICONS.erase = thumb(g => { g.strokeStyle = '#e5484d'; g.lineWidth = 4; g.beginPath(); g.moveTo(8, 8); g.lineTo(24, 24); g.moveTo(24, 8); g.lineTo(8, 24); g.stroke(); });
+}
+function toolIcon(t) { if (t === 'wall') return sub.wall === 2 ? ICONS.fence : ICONS.wall; if (t === 'floor') return ICONS.floor[sub.floor]; if (t === 'door') return ICONS.door[sub.door]; if (t === 'obj') return ICONS.obj[sub.obj]; if (t === 'zone') return sub.zone ? ICONS.zone[sub.zone] : ICONS.erase; return ICONS[t]; }
+function hintText() {
+  const two = ' Two fingers (or right-drag) move the map.';
+  switch (tool) {
+    case 'look': return 'Look: tap a person or a room for details. Drag to move around, pinch or scroll to zoom.';
+    case 'found': return `Building: drag a rectangle to lay a concrete floor with brick walls around it (${fmt(FLOORS[1].c)}/tile + ${fmt(WALLS[1].c)}/wall).` + two;
+    case 'wall': return `${WALLS[sub.wall].n}: drag a rectangle for its outline, or a straight line. ${fmt(WALLS[sub.wall].c)} per tile.` + two;
+    case 'floor': return `${FLOORS[sub.floor].n}: drag to lay or replace floor. ${fmt(FLOORS[sub.floor].c)} per tile.` + two;
+    case 'door': return `${DOORS[sub.door].n} (${DOORS[sub.door].d}): tap a wall or fence. ${fmt(DOORS[sub.door].c)}.` + two;
+    case 'obj': return `${OBJ[sub.obj].n}: tap to place, ${fmt(OBJ[sub.obj].c)}. ${OBJ[sub.obj].out ? 'Can go indoors or out.' : 'Needs an indoor floor.'} Use ↻ to turn it.` + two;
+    case 'zone': return sub.zone ? `${ROOMS[sub.zone].n}: drag over an area to mark it. ${roomNeedText(sub.zone)}` : 'Erase: drag to unmark rooms.';
+    case 'bulldoze': return 'Demolish: drag over anything to remove it. Finished work gives half the money back; blueprints give it all back.' + two;
+  }
+  return '';
+}
+function roomNeedText(z) { const D = ROOMS[z]; if (D.outdoor) return `Needs at least ${D.min} tiles.`; const n = D.need.map(([k, c]) => (c > 1 ? c + ' ' : '') + OBJ[OK[k]].n.toLowerCase() + (c > 1 ? 's' : '')); return 'Needs walls, a door' + (n.length ? ', ' + n.join(', ') : '') + (D.max ? ` (max ${D.max} tiles)` : '') + '.'; }
+function renderBar() {
+  $('#bar').innerHTML = TOOLS.map(([t, l]) => t === '|' ? '<span class="gap"></span>' : `<button data-tool="${t}" class="${tool === t ? 'on' : ''}"><img src="${toolIcon(t)}" alt="">${l}</button>`).join('');
+  const items = {
+    wall: [1, 2].map(k => [k, WALLS[k].n, k === 2 ? ICONS.fence : ICONS.wall]),
+    floor: FLOORS.map((F, k) => F && [k, F.n, ICONS.floor[k]]).filter(Boolean),
+    door: DOORS.map((D, k) => D && [k, D.n, ICONS.door[k]]).filter(Boolean),
+    obj: OBJ.map((O, k) => O && [k, O.n, ICONS.obj[k]]).filter(Boolean),
+    zone: ROOMS.map((Z, k) => Z && [k, Z.n, ICONS.zone[k]]).filter(Boolean).concat([[0, 'Erase', ICONS.erase]])
+  }[tool];
+  const sb = $('#subbar');
+  if (items) { sb.innerHTML = (tool === 'obj' ? `<button data-rot="1"><img src="${ICONS.rotate}" alt="">Turn</button><span class="gap"></span>` : '') + items.map(([k, l, ic]) => `<button data-sub="${k}" class="${sub[tool] === k ? 'on' : ''}"><img src="${ic}" alt="">${esc(l)}</button>`).join(''); sb.classList.add('show'); }
+  else sb.classList.remove('show');
+  $('#hint').textContent = hintText();
+}
+function bindDock() {
+  $('.dock').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tool) { const t = b.dataset.tool; if (t === 'staff') return openStaff(); if (t === 'bus') return callBus(false); tool = t; ghost = null; }
+    if (b.dataset.sub != null) sub[tool] = +b.dataset.sub;
+    if (b.dataset.rot) rot = (rot + 1) % 4;
+    renderBar();
+  });
+}
+
+/* ---------- Pointer input: one finger builds/pans, two fingers pan and zoom ---------- */
+const pointers = new Map(); let drag = null, pinch = null;
+const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+const toWorld = p => ({ x: (p.x - cam.x) / cam.s, y: (p.y - cam.y) / cam.s });
+const tileAt = p => { const w = toWorld(p); return { x: Math.floor(w.x / T), y: Math.floor(w.y / T) }; };
+const rectOf = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x) + 1, h: Math.abs(a.y - b.y) + 1 });
+function bindInput() {
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId); const p = local(e); pointers.set(e.pointerId, p);
+    if (pointers.size === 2) { drag = null; ghost = null; const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: cam.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, cx: cam.x, cy: cam.y }; return; }
+    drag = { p0: p, t0: tileAt(p), cx: cam.x, cy: cam.y, moved: false, pan: tool === 'look' || e.button === 1 || e.button === 2 };
+    if (!drag.pan) updateGhost(drag.t0, drag.t0);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) { if (e.pointerType === 'mouse' && tool !== 'look' && !drag) hover(local(e)); return; }
+    const p = local(e); pointers.set(e.pointerId, p);
+    if (pinch && pointers.size === 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; const ns = Math.max(fitS * .9, Math.min(2.4, pinch.s * d / pinch.d)); const wx = (pinch.mx - pinch.cx) / pinch.s, wy = (pinch.my - pinch.cy) / pinch.s; cam.s = ns; cam.x = mx - wx * ns; cam.y = my - wy * ns; clampCam(); return; }
+    if (!drag) return; if (Math.hypot(p.x - drag.p0.x, p.y - drag.p0.y) > 8) drag.moved = true;
+    if (drag.pan) { if (drag.moved) { cam.x = drag.cx + p.x - drag.p0.x; cam.y = drag.cy + p.y - drag.p0.y; clampCam(); } return; }
+    updateGhost(drag.t0, tileAt(p));
+  });
+  const end = e => {
+    pointers.delete(e.pointerId); if (pinch) { if (pointers.size < 2) pinch = null; drag = null; ghost = null; return; }
+    const d = drag; drag = null; if (!d) return; const p = local(e);
+    if (d.pan) { if (!d.moved) selectAt(p); return; }
+    ghost = null; act(d.t0, tileAt(p));
+  };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('wheel', e => { e.preventDefault(); const p = local(e); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, p.x, p.y); }, { passive: false });
+  window.addEventListener('keydown', e => {
+    if (!S || $('#title').classList.contains('show') || e.target.closest('input,select,textarea')) return;
+    const k = e.key.toLowerCase(), step = 60;
+    if (k === 'arrowleft' || k === 'a') cam.x += step; else if (k === 'arrowright' || k === 'd') cam.x -= step; else if (k === 'arrowup' || k === 'w') cam.y += step; else if (k === 'arrowdown' || k === 's') cam.y -= step;
+    else if (k === 'r') { rot = (rot + 1) % 4; renderBar(); } else if (k === ' ') { setSpeed(speed ? 0 : 1); e.preventDefault(); } else if ((e.ctrlKey || e.metaKey) && k === 'z') { undo(); } else if (k === 'escape') { tool = 'look'; renderBar(); } else return;
+    clampCam();
+  });
+}
+function hover(p) { const t = tileAt(p); if (tool === 'door' || tool === 'obj') updateGhost(t, t); else ghost = null; }
+function updateGhost(a, b) {
+  if (tool === 'door' || tool === 'obj') {
+    const ok = buildable(b.x, b.y); const i = ok ? I(b.x, b.y) : 0;
+    const price = tool === 'door' ? DOORS[sub.door].c : OBJ[sub.obj].c;
+    ghost = { tiles: ok ? [i] : [], bad: !ok || price > S.money, text: `${tool === 'door' ? DOORS[sub.door].n : OBJ[sub.obj].n} ${fmt(price)}`, obj: tool === 'obj' ? sub.obj : 0, rot };
+    return;
+  }
+  const r = rectOf(a, b); let tiles = tool === 'wall' || (tool === 'found' && false) ? outlineTiles(r) : rectTiles(r);
+  let cost = 0, label = `${r.w}×${r.h}`;
+  if (tool === 'found') cost = rectTiles(r).filter(i => !S.floorS[i]).length * FLOORS[1].c + outlineTiles(r).filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[1].c;
+  if (tool === 'wall') cost = tiles.filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[sub.wall].c;
+  if (tool === 'floor') cost = tiles.filter(i => S.floorT[i] !== sub.floor || !S.floorS[i]).length * FLOORS[sub.floor].c;
+  if (tool === 'zone') label = `${sub.zone ? ROOMS[sub.zone].n : 'Erase'} · ${label}`; else if (tool === 'bulldoze') label = `Demolish ${label}`; else label += ` · ${fmt(cost)}`;
+  const bad = cost > S.money || (tool === 'found' && (r.w < 3 || r.h < 3));
+  ghost = { tiles, bad, text: cost > S.money ? label + ' — not enough money' : tool === 'found' && (r.w < 3 || r.h < 3) ? 'At least 3×3' : label, cx: (r.x + r.w / 2) * T, cy: r.y * T };
+}
+function act(a, b) {
+  const r = rectOf(a, b);
+  if (tool === 'door' || tool === 'obj') { if (!buildable(b.x, b.y)) return; snapshot(); if (tool === 'door') planDoor(I(b.x, b.y), sub.door); else planObj(I(b.x, b.y), sub.obj, rot); }
+  else if (tool === 'found') { snapshot(); planFoundation(r); }
+  else if (tool === 'wall') { snapshot(); planWalls(r, sub.wall); }
+  else if (tool === 'floor') { snapshot(); planFloor(r, sub.floor); }
+  else if (tool === 'zone') { snapshot(); paintZone(r, sub.zone); }
+  else if (tool === 'bulldoze') { snapshot(); const back = demolish(r); if (back) toastFn(`Demolished · ${fmt(back)} back`); }
+  markDirty();
+}
+
+/* ---------- Selection info ---------- */
+function selectAt(p) {
+  const w = toWorld(p); let best = null, bd = 18;
+  for (const a of agents()) { const d = Math.hypot(a.x - w.x, a.y - w.y); if (d < bd) { bd = d; best = a; } }
+  if (!best) { const t = tileAt(p); if (inb(t.x, t.y)) best = roomAt(I(t.x, t.y)) || null; }
+  selected = best; showInfo();
+}
+function showInfo() {
+  const el = $('#info'); if (!selected) { el.classList.remove('show'); return; }
+  const a = selected; let h;
+  if (a.tiles) {
+    const Z = a.zone ? ROOMS[a.zone] : null;
+    h = `<h3>${Z ? esc(Z.n) : 'Unmarked area'}</h3><div class="mut">${a.tiles.length} tiles${a.outdoor ? ' · outdoors' : a.enclosed ? ' · enclosed' : ' · not enclosed'}${a.doors.size ? ` · ${a.doors.size} door${a.doors.size > 1 ? 's' : ''}` : ''}</div>`;
+    if (Z) h += `<div style="margin-top:6px">${a.valid ? '<span class="ok">✓ Working room</span>' : `<span class="bad">Needs ${esc(a.need.join(', '))}</span>`}</div>`;
+    else h += `<div style="margin-top:6px" class="mut">Use Rooms to mark what this space is for.</div>`;
+    const objs = Object.entries(a.obj); if (objs.length) h += `<div class="mut" style="margin-top:4px">${objs.map(([k, n]) => `${n} ${esc(OBJ[OK[k]].n.toLowerCase())}${n > 1 ? 's' : ''}`).join(' · ')}</div>`;
+    if (a.zone === R.CELL && a.valid) { const who = inmates.filter(p => a.beds.includes(p.home)); h += `<div style="margin-top:4px">${who.length ? 'Occupied by ' + who.map(p => esc(p.name)).join(', ') : 'Empty'}</div>`; }
+  } else {
+    const role = a.kind === 'inmate' ? 'Inmate' : a.kind === 'guard' ? 'Guard' : 'Construction worker';
+    h = `<h3>${esc(a.name)}</h3><div class="mut">${role}</div><div style="margin-top:4px">${esc(a.status)}</div>${a.kind === 'inmate' ? `<div class="mut" style="margin-top:4px">${a.home != null ? 'Has a cell' : 'No cell yet'}</div>` : ''}`;
+  }
+  $('#infoBody').innerHTML = h; el.classList.add('show');
+}
+
+/* ---------- Sheets: staff and menu ---------- */
+function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').classList.add('show'); }
+function closeSheet() { $('#sheet').classList.remove('show'); }
+function openStaff() {
+  const row = (kind, label, list, desc) => `<div class="srow"><div><b>${label}</b> <span class="mut">× ${list.length}</span><div class="mut small">${desc}</div></div><div class="row"><button class="btn" data-dismiss="${kind}" ${list.length ? '' : 'disabled'}>Dismiss</button><button class="btn pri" data-hire="${kind}">Hire ${fmt(HIRE[kind])}</button></div></div>`;
+  openSheet(`<h2>Staff</h2>${row('worker', 'Construction workers', workers, `Fetch materials and build everything you plan. ${fmt(WAGE.worker)}/day each.`)}${row('guard', 'Guards', guards, `Patrol the prison. ${fmt(WAGE.guard)}/day each.`)}
+    <p class="mut small">Each inmate brings ${fmt(FUNDING)} a day in government funding, paid at midnight along with wages. More staff roles (cooks, doctors, teachers…) come in the next stage.</p>`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-hire],[data-dismiss],[data-menu],#sheetClose,#infoClose'); if (!b) return;
+  if (b.id === 'sheetClose') return closeSheet(); if (b.id === 'infoClose') { selected = null; return showInfo(); }
+  if (b.dataset.hire) { hire(b.dataset.hire); openStaff(); markDirty(); }
+  if (b.dataset.dismiss) { dismiss(b.dataset.dismiss); openStaff(); markDirty(); }
+  if (b.dataset.menu) menuAction(b.dataset.menu);
+});
+let toastT = 0;
+toastFn = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };

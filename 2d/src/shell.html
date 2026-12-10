@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prison Authority 2D</title>
+<meta name="claude:search" content="Prison Authority 2D, a top-down prison construction and management game for tablets and phones. Lay foundations, draw walls, fences and floors, place doors and furniture, and mark rooms such as cells, canteens, kitchens, showers and yards. Delivery trucks drop pallets of materials and construction workers build everything piece by piece, then buses bring inmates who move into finished cells. Similar to Prison Architect, with original art.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a tablet game — the site fills the screen and the tools float on it
+   IDEA: a construction site from above: blueprints become concrete as workers carry materials in
+   PICTURE: the live canvas with characterful top-down people
+   COLOUR and TYPE: grass and concrete, blueprint blue, orange jumpsuits, hi-vis workers, amber UI accent; IBM Plex
+   LAYOUT: full-screen game, slim status pills on top, large touch toolbar at the bottom, sheets for menus */
+/*CSS*/
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="cv" aria-label="Top-down view of your prison site"></canvas>
+  <div class="top">
+    <button class="pill btnp" id="menuBtn" aria-label="Menu">☰</button>
+    <div class="pill"><span class="money" id="money">$0</span><span id="clock"></span><span class="spd" id="spd"><button data-s="0" aria-label="Pause">❚❚</button><button data-s="1">1x</button><button data-s="2">2x</button><button data-s="4">4x</button></span></div>
+    <button class="pill btnp" id="undoBtn">Undo</button>
+    <div class="pill small" id="counts"></div>
+    <div class="pill small" id="saveText"></div>
+  </div>
+  <canvas id="mini" width="200" height="140" aria-label="Map overview — tap to jump"></canvas>
+  <div class="info" id="info"><button class="x" id="infoClose" aria-label="Close">×</button><div id="infoBody"></div></div>
+  <div class="toast" id="toast"></div>
+  <div class="dock"><div class="hintbox" id="hint"></div><div class="bar sub" id="subbar"></div><div class="bar" id="bar"></div></div>
+  <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
+</div>
+<div id="title"><div class="titleIn">
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · early version (stage 1: building)</div></div></div>
+  <div id="titleBody"></div>
+</div></div>
+<script>
+{
+/*JS*/
+}
+</script>
+</body>
+</html>
