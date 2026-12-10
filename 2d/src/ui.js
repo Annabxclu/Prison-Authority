@@ -32,7 +32,7 @@ function hintText() {
     case 'floor': return `${FLOORS[sub.floor].n}: drag to lay or replace floor. ${fmt(FLOORS[sub.floor].c)} per tile.` + two;
     case 'door': return `${DOORS[sub.door].n} (${DOORS[sub.door].d}): tap a wall or fence. ${fmt(DOORS[sub.door].c)}.` + two;
     case 'obj': return `${OBJ[sub.obj].n}: tap to place, ${fmt(OBJ[sub.obj].c)}. ${OBJ[sub.obj].out ? 'Can go indoors or out.' : 'Needs an indoor floor.'} Use ↻ to turn it.` + two;
-    case 'zone': return sub.zone ? `${ROOMS[sub.zone].n}: drag over an area to mark it. ${roomNeedText(sub.zone)}` : 'Erase: drag to unmark rooms.';
+    case 'zone': return sub.zone ? `${ROOMS[sub.zone].n}: drag over an area to mark it. ${roomNeedText(sub.zone)}` : 'Remove room: drag over a room to take its room type off. Walls, floors and furniture stay.';
     case 'bulldoze': return 'Demolish: drag over anything to remove it. Finished work gives half the money back; blueprints give it all back.' + two;
   }
   return '';
@@ -45,7 +45,7 @@ function renderBar() {
     floor: FLOORS.map((F, k) => F && [k, F.n, ICONS.floor[k]]).filter(Boolean),
     door: DOORS.map((D, k) => D && [k, D.n, ICONS.door[k]]).filter(Boolean),
     obj: OBJ.map((O, k) => O && [k, O.n, ICONS.obj[k]]).filter(Boolean),
-    zone: ROOMS.map((Z, k) => Z && [k, Z.n, ICONS.zone[k]]).filter(Boolean).concat([[0, 'Erase', ICONS.erase]])
+    zone: [[0, 'Remove room', ICONS.erase]].concat(ROOMS.map((Z, k) => Z && [k, Z.n, ICONS.zone[k]]).filter(Boolean))
   }[tool];
   const sb = $('#subbar');
   if (items) { sb.innerHTML = (tool === 'obj' ? `<button data-rot="1"><img src="${ICONS.rotate}" alt="">Turn</button><span class="gap"></span>` : '') + items.map(([k, l, ic]) => `<button data-sub="${k}" class="${sub[tool] === k ? 'on' : ''}"><img src="${ic}" alt="">${esc(l)}</button>`).join(''); sb.classList.add('show'); }
@@ -114,7 +114,7 @@ function updateGhost(a, b) {
   if (tool === 'found') cost = rectTiles(r).filter(i => !S.floorS[i]).length * FLOORS[1].c + outlineTiles(r).filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[1].c;
   if (tool === 'wall') cost = tiles.filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[sub.wall].c;
   if (tool === 'floor') cost = tiles.filter(i => S.floorT[i] !== sub.floor || !S.floorS[i]).length * FLOORS[sub.floor].c;
-  if (tool === 'zone') label = `${sub.zone ? ROOMS[sub.zone].n : 'Erase'} · ${label}`; else if (tool === 'bulldoze') label = `Demolish ${label}`; else label += ` · ${fmt(cost)}`;
+  if (tool === 'zone') label = `${sub.zone ? ROOMS[sub.zone].n : 'Remove room'} · ${label}`; else if (tool === 'bulldoze') label = `Demolish ${label}`; else label += ` · ${fmt(cost)}`;
   const bad = cost > S.money || (tool === 'found' && (r.w < 3 || r.h < 3));
   ghost = { tiles, bad, text: cost > S.money ? label + ' — not enough money' : tool === 'found' && (r.w < 3 || r.h < 3) ? 'At least 3×3' : label, cx: (r.x + r.w / 2) * T, cy: r.y * T };
 }

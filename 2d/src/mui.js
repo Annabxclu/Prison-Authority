@@ -25,8 +25,10 @@ function inmateDetails(a) {
 }
 function infoActions(a) {
   if (!a) return '';
-  if (a.tiles && a.zone === R.CELL) { const sec = S.sec[a.tiles[0]] || 0; return `<div class="mut small" style="margin-top:6px">Who can live here</div><div class="chips">${SEC_OPTS.map(([v, l, d]) => `<button class="chip ${sec === v ? 'on' : ''}" data-sec="${v}" title="${esc(d)}">${l}</button>`).join('')}</div>`; }
+  const rm = a.tiles && a.zone ? `<div class="chips" style="margin-top:6px"><button class="chip" data-unzone="1">Remove ${esc(ROOMS[a.zone].n.toLowerCase())} room</button></div>` : '';
+  if (a.tiles && a.zone === R.CELL) { const sec = S.sec[a.tiles[0]] || 0; return rm + `<div class="mut small" style="margin-top:6px">Who can live here</div><div class="chips">${SEC_OPTS.map(([v, l, d]) => `<button class="chip ${sec === v ? 'on' : ''}" data-sec="${v}" title="${esc(d)}">${l}</button>`).join('')}</div>`; }
   const fol = `<button class="chip ${followSel ? 'on' : ''}" data-follow="1">${followSel ? 'Following' : 'Follow'}</button>`;
+  if (a.tiles) return rm;
   if (a.kind !== 'inmate' || !a.rec || a.processed === false || a.leaving) return a.kind ? `<div class="chips" style="margin-top:6px">${fol}</div>` : '';
   const r = a.rec; let h = `<div class="chips" style="margin-top:6px">${fol}<button class="chip" data-move="1">Move / swap cell</button>`;
   for (const [s, n] of [['Solitary', 24], ['Cell lockdown', 12], ['No yard', 2], ['No visits', 3], ['Warning', 0]]) h += `<button class="chip" data-pun="${s}|${n}">${s}${n ? ' ' + n + (PUN[s].u === 'h' ? 'h' : 'd') : ''}</button>`;
@@ -36,8 +38,9 @@ function infoActions(a) {
   return h + '</div>';
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-sec],[data-pun],[data-lift],[data-legal],[data-clem]'); if (!b || !selected) return;
+  const b = e.target.closest('[data-sec],[data-pun],[data-lift],[data-legal],[data-clem],[data-unzone]'); if (!b || !selected) return;
   const a = selected;
+  if (b.dataset.unzone) { snapshot(); const n = ROOMS[a.zone].n; a.tiles.forEach(t => { S.zone[t] = 0; S.sec[t] = 0; dirty(t); }); recomputeRooms(); selected = null; infoKey = ''; showInfo(); markDirty(); toastFn(`Removed the ${n.toLowerCase()} room — the building is still there (Undo brings it back)`); return; }
   if (b.dataset.sec != null) { a.tiles.forEach(t => S.sec[t] = +b.dataset.sec); assignCells(); toastFn(`Cell set to ${SEC_OPTS[+b.dataset.sec][2].toLowerCase()}`); }
   if (b.dataset.pun) { const [s, n] = b.dataset.pun.split('|'); const l = punish(a, s, +n, 'the warden\'s orders'); toastFn(`${a.name}: ${l}`); }
   if (b.dataset.lift) liftPunishment(a, b.dataset.lift);

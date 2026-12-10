@@ -1697,7 +1697,7 @@ function hintText() {
     case 'floor': return `${FLOORS[sub.floor].n}: drag to lay or replace floor. ${fmt(FLOORS[sub.floor].c)} per tile.` + two;
     case 'door': return `${DOORS[sub.door].n} (${DOORS[sub.door].d}): tap a wall or fence. ${fmt(DOORS[sub.door].c)}.` + two;
     case 'obj': return `${OBJ[sub.obj].n}: tap to place, ${fmt(OBJ[sub.obj].c)}. ${OBJ[sub.obj].out ? 'Can go indoors or out.' : 'Needs an indoor floor.'} Use ↻ to turn it.` + two;
-    case 'zone': return sub.zone ? `${ROOMS[sub.zone].n}: drag over an area to mark it. ${roomNeedText(sub.zone)}` : 'Erase: drag to unmark rooms.';
+    case 'zone': return sub.zone ? `${ROOMS[sub.zone].n}: drag over an area to mark it. ${roomNeedText(sub.zone)}` : 'Remove room: drag over a room to take its room type off. Walls, floors and furniture stay.';
     case 'bulldoze': return 'Demolish: drag over anything to remove it. Finished work gives half the money back; blueprints give it all back.' + two;
   }
   return '';
@@ -1710,7 +1710,7 @@ function renderBar() {
     floor: FLOORS.map((F, k) => F && [k, F.n, ICONS.floor[k]]).filter(Boolean),
     door: DOORS.map((D, k) => D && [k, D.n, ICONS.door[k]]).filter(Boolean),
     obj: OBJ.map((O, k) => O && [k, O.n, ICONS.obj[k]]).filter(Boolean),
-    zone: ROOMS.map((Z, k) => Z && [k, Z.n, ICONS.zone[k]]).filter(Boolean).concat([[0, 'Erase', ICONS.erase]])
+    zone: [[0, 'Remove room', ICONS.erase]].concat(ROOMS.map((Z, k) => Z && [k, Z.n, ICONS.zone[k]]).filter(Boolean))
   }[tool];
   const sb = $('#subbar');
   if (items) { sb.innerHTML = (tool === 'obj' ? `<button data-rot="1"><img src="${ICONS.rotate}" alt="">Turn</button><span class="gap"></span>` : '') + items.map(([k, l, ic]) => `<button data-sub="${k}" class="${sub[tool] === k ? 'on' : ''}"><img src="${ic}" alt="">${esc(l)}</button>`).join(''); sb.classList.add('show'); }
@@ -1779,7 +1779,7 @@ function updateGhost(a, b) {
   if (tool === 'found') cost = rectTiles(r).filter(i => !S.floorS[i]).length * FLOORS[1].c + outlineTiles(r).filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[1].c;
   if (tool === 'wall') cost = tiles.filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[sub.wall].c;
   if (tool === 'floor') cost = tiles.filter(i => S.floorT[i] !== sub.floor || !S.floorS[i]).length * FLOORS[sub.floor].c;
-  if (tool === 'zone') label = `${sub.zone ? ROOMS[sub.zone].n : 'Erase'} · ${label}`; else if (tool === 'bulldoze') label = `Demolish ${label}`; else label += ` · ${fmt(cost)}`;
+  if (tool === 'zone') label = `${sub.zone ? ROOMS[sub.zone].n : 'Remove room'} · ${label}`; else if (tool === 'bulldoze') label = `Demolish ${label}`; else label += ` · ${fmt(cost)}`;
   const bad = cost > S.money || (tool === 'found' && (r.w < 3 || r.h < 3));
   ghost = { tiles, bad, text: cost > S.money ? label + ' — not enough money' : tool === 'found' && (r.w < 3 || r.h < 3) ? 'At least 3×3' : label, cx: (r.x + r.w / 2) * T, cy: r.y * T };
 }
@@ -1897,8 +1897,10 @@ function inmateDetails(a) {
 }
 function infoActions(a) {
   if (!a) return '';
-  if (a.tiles && a.zone === R.CELL) { const sec = S.sec[a.tiles[0]] || 0; return `<div class="mut small" style="margin-top:6px">Who can live here</div><div class="chips">${SEC_OPTS.map(([v, l, d]) => `<button class="chip ${sec === v ? 'on' : ''}" data-sec="${v}" title="${esc(d)}">${l}</button>`).join('')}</div>`; }
+  const rm = a.tiles && a.zone ? `<div class="chips" style="margin-top:6px"><button class="chip" data-unzone="1">Remove ${esc(ROOMS[a.zone].n.toLowerCase())} room</button></div>` : '';
+  if (a.tiles && a.zone === R.CELL) { const sec = S.sec[a.tiles[0]] || 0; return rm + `<div class="mut small" style="margin-top:6px">Who can live here</div><div class="chips">${SEC_OPTS.map(([v, l, d]) => `<button class="chip ${sec === v ? 'on' : ''}" data-sec="${v}" title="${esc(d)}">${l}</button>`).join('')}</div>`; }
   const fol = `<button class="chip ${followSel ? 'on' : ''}" data-follow="1">${followSel ? 'Following' : 'Follow'}</button>`;
+  if (a.tiles) return rm;
   if (a.kind !== 'inmate' || !a.rec || a.processed === false || a.leaving) return a.kind ? `<div class="chips" style="margin-top:6px">${fol}</div>` : '';
   const r = a.rec; let h = `<div class="chips" style="margin-top:6px">${fol}<button class="chip" data-move="1">Move / swap cell</button>`;
   for (const [s, n] of [['Solitary', 24], ['Cell lockdown', 12], ['No yard', 2], ['No visits', 3], ['Warning', 0]]) h += `<button class="chip" data-pun="${s}|${n}">${s}${n ? ' ' + n + (PUN[s].u === 'h' ? 'h' : 'd') : ''}</button>`;
@@ -1908,8 +1910,9 @@ function infoActions(a) {
   return h + '</div>';
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-sec],[data-pun],[data-lift],[data-legal],[data-clem]'); if (!b || !selected) return;
+  const b = e.target.closest('[data-sec],[data-pun],[data-lift],[data-legal],[data-clem],[data-unzone]'); if (!b || !selected) return;
   const a = selected;
+  if (b.dataset.unzone) { snapshot(); const n = ROOMS[a.zone].n; a.tiles.forEach(t => { S.zone[t] = 0; S.sec[t] = 0; dirty(t); }); recomputeRooms(); selected = null; infoKey = ''; showInfo(); markDirty(); toastFn(`Removed the ${n.toLowerCase()} room — the building is still there (Undo brings it back)`); return; }
   if (b.dataset.sec != null) { a.tiles.forEach(t => S.sec[t] = +b.dataset.sec); assignCells(); toastFn(`Cell set to ${SEC_OPTS[+b.dataset.sec][2].toLowerCase()}`); }
   if (b.dataset.pun) { const [s, n] = b.dataset.pun.split('|'); const l = punish(a, s, +n, 'the warden\'s orders'); toastFn(`${a.name}: ${l}`); }
   if (b.dataset.lift) liftPunishment(a, b.dataset.lift);
@@ -2052,7 +2055,7 @@ document.addEventListener('click', e => {
 let alertsSeen = 0, pickMove = null, followSel = false;
 
 /* ---------- Alerts: every notable message is kept in a feed; tap to jump to who it's about ---------- */
-const QUIET = /^(Not enough money|That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
+const QUIET = /^(Not enough money|Removed the |That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
 function subjectOf(msg) { let best = null; for (const a of agents()) if (a.name && msg.includes(a.name) && (!best || msg.indexOf(a.name) < msg.indexOf(best.name))) best = a; return best; }
 function pushAlert(msg) {
   if (!S || !S.m || QUIET.test(msg)) return;
