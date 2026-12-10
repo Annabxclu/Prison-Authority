@@ -134,6 +134,7 @@ input[type=text],input[type=email],input[type=password]{width:100%;min-height:44
 .dock.min .docktog{align-self:flex-start;min-height:46px;padding:0 16px;font-size:15px;color:#ffcf9e;border-color:#a8692a;background:rgba(30,22,14,.92)}
 .dock.min .docktog .dt-open{display:none}.dock.min .docktog .dt-closed{display:inline}
 @media (max-width:700px){#game.dockmin .info{bottom:70px}}
+.chip.perm{border-color:#7a2a2a;color:#ffb0b0}
 
 </style>
 </head>
@@ -1202,6 +1203,9 @@ const PUN = {
   'No phone': { u: 'd', d: 2, t: 'No phone calls' }
 };
 const PUN_NAMES = Object.keys(PUN);
+const PERM = { 'Permanent solitary': 'Solitary', 'Permanent lockdown': 'Cell lockdown' };
+const PERM_UNTIL = 1e12;
+const punText = (s, n) => n < 0 ? (s === 'Solitary' ? 'Permanent solitary' : 'Permanent lockdown') : !PUN[s].u ? s : `${s} ${n}${PUN[s].u === 'h' ? 'h' : n > 1 ? ' days' : ' day'}`;
 function defaultPolicy() {
   return {
     'Argument': [['Warning', 0]], 'Refusal to follow instructions': [['No yard', 1]], 'Fight': [['Solitary', 24]], 'Property damage': [['No phone', 2], ['No yard', 1]],
@@ -1303,11 +1307,11 @@ function punish(p, s, n, why) {
     if (!room) { toastFn(`No free solitary room for ${p.name} — confined to their cell instead`); return punish(p, 'Cell lockdown', Math.max(12, n), why) + ' (no solitary room free)'; }
     p.sol = room;
   }
-  const until = from + n * (P.u === 'h' ? 60 : 1440);
+  const until = n < 0 ? PERM_UNTIL : from + n * (P.u === 'h' ? 60 : 1440);
   const old = r.pun.find(x => x.s === s && x.until > S.tmin);
   if (old) old.until = Math.max(old.until, until); else r.pun.push({ s, from, until, n });
   p.redo = true;
-  const label = `${s} ${n}${P.u === 'h' ? 'h' : n > 1 ? ' days' : ' day'}`;
+  const label = punText(s, n);
   hist(p, `${label}${why ? ' for ' + why.toLowerCase() : ''}.`);
   return label;
 }
@@ -1905,7 +1909,7 @@ const tag = cls => `<span class="ctag" style="background:${UNI[cls][0]};color:${
 const bar = (v, col) => `<i class="mbar"><b style="width:${Math.round(clamp(v))}%;background:${col || (v < 30 ? '#e5484d' : v < 55 ? '#e8b931' : '#4cc38a')}"></b></i>`;
 const tabs = (cur, list, key) => `<div class="tabs">${list.map(([k, l]) => `<button data-${key}="${k}" class="${cur === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 const dayTime = t => { const m = t % 1440; return `Day ${Math.floor(t / 1440) + 1} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`; };
-const punLabel = x => `${x.s} · ${x.from > S.tmin ? 'starts ' + dayTime(x.from) : 'until ' + dayTime(x.until)}`;
+const punLabel = x => x.until >= PERM_UNTIL ? (x.s === 'Solitary' ? 'Permanent solitary' : 'Permanent ' + x.s.toLowerCase()) : `${x.s} · ${x.from > S.tmin ? 'starts ' + dayTime(x.from) : 'until ' + dayTime(x.until)}`;
 
 /* ---------- Inmate details in the info panel ---------- */
 function inmateDetails(a) {
@@ -1933,7 +1937,7 @@ function infoActions(a) {
   if (a.tiles) return rm;
   if (a.kind !== 'inmate' || !a.rec || a.processed === false || a.leaving) return a.kind ? `<div class="chips" style="margin-top:6px">${fol}</div>` : '';
   const r = a.rec; let h = `<div class="chips" style="margin-top:6px">${fol}<button class="chip" data-move="1">Move / swap cell</button>`;
-  for (const [s, n] of [['Solitary', 24], ['Cell lockdown', 12], ['No yard', 2], ['No visits', 3], ['Warning', 0]]) h += `<button class="chip" data-pun="${s}|${n}">${s}${n ? ' ' + n + (PUN[s].u === 'h' ? 'h' : 'd') : ''}</button>`;
+  for (const [s, n] of [['Solitary', 24], ['Cell lockdown', 12], ['No yard', 2], ['No visits', 3], ['Warning', 0], ['Solitary', -1], ['Cell lockdown', -1]]) h += `<button class="chip${n < 0 ? ' perm' : ''}" data-pun="${s}|${n}">${punText(s, n)}</button>`;
   for (const x of r.pun.filter(x => x.until > S.tmin)) h += `<button class="chip good" data-lift="${x.s}">Lift ${x.s.toLowerCase()}</button>`;
   if (r.appeal && !r.appeal.exec && r.appeal.legal < 3) h += `<button class="chip" data-legal="1">Fund legal team $3,000</button>`;
   if (r.appeal && r.appeal.stage === 3 && !r.appeal.exec) h += `<button class="chip ${r.appeal.support ? 'on' : ''}" data-clem="1">${r.appeal.support ? 'Supporting clemency' : 'Support clemency'}</button>`;
@@ -1976,8 +1980,8 @@ function openPolicy() {
       CLS.map(c => `<div class="srow"><div>${tag(c)} <b>${CLS_L[c]}</b><div class="mut small">${fmt(FUND_RATE[c])}/day funding · ${beds[c]} free bed${beds[c] === 1 ? '' : 's'}</div></div><div class="row"><button class="btn" data-iw="${c}|-1">−</button><span class="mono wnum">${S.m.intake[c] ? S.m.intake[c].toFixed(S.m.intake[c] < 1 ? 1 : 0) : 'Off'}</span><button class="btn" data-iw="${c}|1">+</button></div></div>`).join('');
   } else if (ptab === 'disc') {
     body = `<p class="mut small">What happens automatically after each kind of incident. Punishments stack: a cell lockdown starts after any solitary time ends. Solitary needs a Solitary room (walls and a door); without a free one the inmate is confined to their cell instead.</p>` +
-      INC_TYPES.map((t, k) => `<div class="prow"><b>${t}</b><div class="chips">${(S.m.policy[t] || []).map(([s, n], j) => `<button class="chip" data-pdel="${k}|${j}">${s}${PUN[s].u ? ` ${n}${PUN[s].u === 'h' ? 'h' : 'd'}` : ''} ×</button>`).join('') || '<span class="mut small">No action</span>'}</div>
-        <div class="row"><select id="pp${k}">${PUN_NAMES.map(s => `<option>${s}</option>`).join('')}</select><input id="pn${k}" type="number" min="0" max="240" value="24" aria-label="Length"><span class="mut small">h / days</span><button class="btn" data-padd="${k}">Add</button></div></div>`).join('') +
+      INC_TYPES.map((t, k) => `<div class="prow"><b>${t}</b><div class="chips">${(S.m.policy[t] || []).map(([s, n], j) => `<button class="chip" data-pdel="${k}|${j}">${n < 0 ? punText(s, n) : s + (PUN[s].u ? ` ${n}${PUN[s].u === 'h' ? 'h' : 'd'}` : '')} ×</button>`).join('') || '<span class="mut small">No action</span>'}</div>
+        <div class="row"><select id="pp${k}">${PUN_NAMES.concat(Object.keys(PERM)).map(s => `<option>${s}</option>`).join('')}</select><input id="pn${k}" type="number" min="0" max="240" value="24" aria-label="Length"><span class="mut small">h / days</span><button class="btn" data-padd="${k}">Add</button></div></div>`).join('') +
       `<div class="row" style="margin-top:10px"><button class="btn" data-preset="1">Reset to default</button></div>`;
   } else {
     body = `<p class="mut small">Guards walk through occupied cells and look for hidden contraband (inmates sometimes smuggle things in or get them from visitors). Anything found is logged and punished under your discipline policy.</p>
@@ -1991,7 +1995,7 @@ document.addEventListener('click', e => {
   if (b.dataset.ptab) ptab = b.dataset.ptab;
   if (b.dataset.iw) { const [c, d] = b.dataset.iw.split('|'); const v = S.m.intake[c], steps = [0, .2, .5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15]; let k = steps.findIndex(x => x >= v - 1e-6); if (k < 0) k = steps.length - 1; S.m.intake[c] = steps[clamp(k + +d, 0, steps.length - 1)]; }
   if (b.dataset.pdel) { const [k, j] = b.dataset.pdel.split('|').map(Number); S.m.policy[INC_TYPES[k]].splice(j, 1); }
-  if (b.dataset.padd) { const k = +b.dataset.padd, s = $('#pp' + k).value, n = Math.max(0, Math.min(240, Math.round(+$('#pn' + k).value || 0))); const L = S.m.policy[INC_TYPES[k]] || (S.m.policy[INC_TYPES[k]] = []); if (L.some(x => x[0] === s)) toastFn(`${s} is already on the list`); else L.push([s, PUN[s].u ? Math.max(1, n) : 0]); }
+  if (b.dataset.padd) { const k = +b.dataset.padd, s = $('#pp' + k).value, n = Math.max(0, Math.min(240, Math.round(+$('#pn' + k).value || 0))); const L = S.m.policy[INC_TYPES[k]] || (S.m.policy[INC_TYPES[k]] = []); const base = PERM[s] || s; if (L.some(x => x[0] === base)) toastFn(`${base} is already on the list — remove it first`); else L.push([base, PERM[s] ? -1 : PUN[s].u ? Math.max(1, n) : 0]); }
   if (b.dataset.preset) S.m.policy = defaultPolicy();
   if (b.dataset.shk) S.m.shake = b.dataset.shk;
   if (b.dataset.shnow) startShakedown(true);

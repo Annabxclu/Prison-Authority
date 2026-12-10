@@ -36,6 +36,9 @@ const PUN = {
   'No phone': { u: 'd', d: 2, t: 'No phone calls' }
 };
 const PUN_NAMES = Object.keys(PUN);
+const PERM = { 'Permanent solitary': 'Solitary', 'Permanent lockdown': 'Cell lockdown' };
+const PERM_UNTIL = 1e12;
+const punText = (s, n) => n < 0 ? (s === 'Solitary' ? 'Permanent solitary' : 'Permanent lockdown') : !PUN[s].u ? s : `${s} ${n}${PUN[s].u === 'h' ? 'h' : n > 1 ? ' days' : ' day'}`;
 function defaultPolicy() {
   return {
     'Argument': [['Warning', 0]], 'Refusal to follow instructions': [['No yard', 1]], 'Fight': [['Solitary', 24]], 'Property damage': [['No phone', 2], ['No yard', 1]],
@@ -137,11 +140,11 @@ function punish(p, s, n, why) {
     if (!room) { toastFn(`No free solitary room for ${p.name} — confined to their cell instead`); return punish(p, 'Cell lockdown', Math.max(12, n), why) + ' (no solitary room free)'; }
     p.sol = room;
   }
-  const until = from + n * (P.u === 'h' ? 60 : 1440);
+  const until = n < 0 ? PERM_UNTIL : from + n * (P.u === 'h' ? 60 : 1440);
   const old = r.pun.find(x => x.s === s && x.until > S.tmin);
   if (old) old.until = Math.max(old.until, until); else r.pun.push({ s, from, until, n });
   p.redo = true;
-  const label = `${s} ${n}${P.u === 'h' ? 'h' : n > 1 ? ' days' : ' day'}`;
+  const label = punText(s, n);
   hist(p, `${label}${why ? ' for ' + why.toLowerCase() : ''}.`);
   return label;
 }

@@ -120,3 +120,4 @@ input[type=text],input[type=email],input[type=password]{width:100%;min-height:44
 .dock.min .docktog{align-self:flex-start;min-height:46px;padding:0 16px;font-size:15px;color:#ffcf9e;border-color:#a8692a;background:rgba(30,22,14,.92)}
 .dock.min .docktog .dt-open{display:none}.dock.min .docktog .dt-closed{display:inline}
 @media (max-width:700px){#game.dockmin .info{bottom:70px}}
+.chip.perm{border-color:#7a2a2a;color:#ffb0b0}
