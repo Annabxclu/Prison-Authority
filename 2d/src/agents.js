@@ -172,7 +172,7 @@ function savePeople() { return { workers: workers.length, guards: guards.length,
 function loadPeople(o) {
   workers = []; guards = []; inmates = []; cooks = []; doctors = []; teachers = []; psychologists = []; psychiatrists = []; visitors = []; visits = []; sessions = []; shake = null; truck = null; bus = null;
   for (const [k, list, x] of [['teachers', teachers, 16], ['psychologists', psychologists, 20], ['psychiatrists', psychiatrists, 24]]) for (let n = 0; n < (o[k] || 0); n++) list.push(person(k.slice(0, -1), (x + n * 1.5) * T, (BUILD_ROWS + .5) * T));
-  for (let k = 0; k < (o.workers ?? 6); k++) workers.push(person('worker', (2 + k * 1.3) * T, (BUILD_ROWS + .5) * T));
+  for (let k = 0; k < (o.workers ?? 8); k++) workers.push(person('worker', (2 + k * 1.3) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.guards ?? 3); k++) guards.push(person('guard', (COLS - 6 + k * 2) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.cooks ?? 1); k++) cooks.push(person('cook', (8 + k * 1.5) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.doctors ?? 0); k++) doctors.push(person('doctor', (12 + k * 1.5) * T, (BUILD_ROWS + .5) * T));

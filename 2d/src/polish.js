@@ -1,0 +1,111 @@
+/* ================= Stage 4: polish — alerts feed, goals, rating, cell moves, follow camera, night lights ================= */
+let alertsSeen = 0, pickMove = null, followSel = false;
+
+/* ---------- Alerts: every notable message is kept in a feed; tap to jump to who it's about ---------- */
+const QUIET = /^(Not enough money|That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
+function subjectOf(msg) { let best = null; for (const a of agents()) if (a.name && msg.includes(a.name) && (!best || msg.indexOf(a.name) < msg.indexOf(best.name))) best = a; return best; }
+function pushAlert(msg) {
+  if (!S || !S.m || QUIET.test(msg)) return;
+  const A = S.m.alerts || (S.m.alerts = []); A.unshift({ t: S.tmin, msg }); if (A.length > 60) A.length = 60;
+  updateBell();
+}
+function updateBell() { const n = S && S.m && S.m.alerts ? S.m.alerts.filter(a => a.t > alertsSeen).length : 0; const b = $('#bellN'); if (b) { b.textContent = n > 9 ? '9+' : n; b.style.display = n ? '' : 'none'; } }
+function openAlerts() {
+  const A = (S.m.alerts || []); alertsSeen = S.tmin; updateBell();
+  openSheet(`<h2>Alerts</h2><p class="mut small">The latest news from your prison. Tap one to go to the person it's about.</p>${A.length ? A.map((a, k) => `<button class="rrow" data-alert="${k}"><div class="small">${esc(a.msg)}</div><div class="mut small right">${dayTime(a.t)}</div></button>`).join('') : '<p class="mut">Nothing yet.</p>'}`);
+}
+function jumpTo(msg) { const a = subjectOf(msg); if (!a) return false; selected = a; infoKey = ''; infoHtml = ''; lookAt(a.x, a.y); showInfo(); return true; }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-alert],#bellBtn,#toast,#goalBtn,[data-goals],[data-move],[data-follow]'); if (!b) return;
+  if (b.dataset.goals) return openGoals();
+  if (b.id === 'bellBtn') return openAlerts();
+  if (b.id === 'goalBtn') return openGoals();
+  if (b.id === 'toast') { jumpTo(b.textContent); b.classList.remove('show'); return; }
+  if (b.dataset.alert != null) { const a = S.m.alerts[+b.dataset.alert]; closeSheet(); if (a && !jumpTo(a.msg)) toastFn('They are no longer in the prison'); return; }
+  if (b.dataset.move) { if (!selected || selected.kind !== 'inmate') return; pickMove = selected; $('#hint').textContent = `Tap a cell to move ${selected.name} there. If it's full they swap with someone. Press Esc or tap outside a cell to cancel.`; return; }
+  if (b.dataset.follow) { followSel = !followSel; infoKey = ''; showInfo(); }
+});
+
+/* ---------- Moving or swapping inmates between cells ---------- */
+function tryMove(room) {
+  const p = pickMove; pickMove = null; $('#hint').textContent = hintText();
+  if (!p || !inmates.includes(p)) return;
+  if (!room || room.zone !== R.CELL || !room.valid) { toastFn('Move cancelled'); return; }
+  const old = homeRoom(p); if (old === room) { toastFn(`${p.name} already lives there`); return; }
+  const sec = roomSec(room);
+  if (!secAccepts(sec, p.rec.cls)) { toastFn(`That cell is set to ${SEC_OPTS[sec][2].toLowerCase()} — ${p.name} is ${CLS_L[p.rec.cls].toLowerCase()}`); return; }
+  const used = new Set(inmates.map(q => q.home)), free = room.beds.find(b => !used.has(b));
+  if (free != null) { p.home = free; p.redo = true; hist(p, 'Moved to another cell by the warden.'); toastFn(`Moved ${p.name} to the new cell`); markDirty(); return; }
+  const oldSec = old ? roomSec(old) : null;
+  const o = inmates.find(q => q !== p && room.beds.includes(q.home) && old && secAccepts(oldSec, q.rec.cls));
+  if (!o) { toastFn(old ? 'That cell is full and nobody in it can live in their current cell' : 'That cell is full'); return; }
+  const h = p.home; p.home = o.home; o.home = h; p.redo = o.redo = true;
+  hist(p, `Swapped cells with ${o.name}.`); hist(o, `Swapped cells with ${p.name}.`); toastFn(`Swapped ${p.name} and ${o.name}`); markDirty();
+}
+
+/* ---------- Rating ---------- */
+function rating() {
+  const live = inmates.filter(p => housed(p) && p.n);
+  if (!live.length) return { g: '–', s: 0, parts: [] };
+  const mood = live.reduce((s, p) => s + (p.mood || 60), 0) / live.length;
+  const recentInc = (S.m.day.incN || 0) + (S.m.hist[0] ? S.m.hist[0].incN || 0 : 0);
+  const safety = clamp(100 - recentInc / live.length * 120 - S.m.stats.escapes * 5);
+  const need = [R.CANTEEN, R.KITCHEN, R.SHOWERS, R.YARD, R.INFIRMARY, R.VISITATION, R.CLASSROOM, R.OFFICE, R.SOLITARY], have = need.filter(z => validRooms(z).length).length;
+  const ratio = live.length / Math.max(1, guards.length);
+  const fac = clamp(have / need.length * 100 - (ratio > 8 ? (ratio - 8) * 6 : 0) - (cooks.length ? 0 : 30));
+  const rehab = clamp(50 + live.filter(p => p.rec.prog || p.rec.certs.length).length / live.length * 50);
+  const s = Math.round(mood * .4 + safety * .3 + fac * .2 + rehab * .1);
+  return { g: s >= 85 ? 'A' : s >= 72 ? 'B' : s >= 58 ? 'C' : s >= 45 ? 'D' : 'F', s, parts: [['Inmate mood', mood], ['Safety', safety], ['Facilities & staffing', fac], ['Rehabilitation', rehab]] };
+}
+
+/* ---------- Goals ---------- */
+const housedN = () => inmates.filter(p => housed(p) && p.home != null).length;
+const avgNeed = k => { const l = inmates.filter(p => housed(p) && p.n); return l.length ? l.reduce((s, p) => s + p.n[k], 0) / l.length : 0; };
+const GOALS = [
+  { id: 'open', t: 'Open for business', d: 'House 6 inmates, with a working kitchen, a cook and 3 guards.', p: () => [housedN(), 6], ok: () => housedN() >= 6 && validRooms(R.KITCHEN).length > 0 && cooks.length >= 1 && guards.length >= 3, g: 10000 },
+  { id: 'fed', t: 'Three square meals', d: 'Keep average hunger above 60 with at least 10 inmates.', p: () => [housedN(), 10], ok: () => housedN() >= 10 && avgNeed('hunger') > 60, g: 10000 },
+  { id: 'learn', t: 'Second chances', d: 'Inmates earn 5 program certificates.', p: () => [S.m.stats.certs, 5], ok: () => S.m.stats.certs >= 5, g: 15000 },
+  { id: 'tight', t: 'Tight ship', d: 'Reach day 7 with nobody escaped.', p: () => [Math.min(curDay(), 7), 7], ok: () => curDay() >= 7 && S.m.stats.escapes === 0, g: 15000 },
+  { id: 'parole', t: 'Parole system', d: 'Parole 5 inmates.', p: () => [S.m.stats.paroled, 5], ok: () => S.m.stats.paroled >= 5, g: 15000 },
+  { id: 'mixed', t: 'Every kind of inmate', d: 'House inmates from 4 different security classes at once.', p: () => [new Set(inmates.filter(housed).map(p => p.rec.cls)).size, 4], ok: () => new Set(inmates.filter(housed).map(p => p.rec.cls)).size >= 4, g: 20000 },
+  { id: 'grow', t: 'Growing population', d: 'House 30 inmates at once.', p: () => [housedN(), 30], ok: () => housedN() >= 30, g: 25000 },
+  { id: 'model', t: 'Model prison', d: 'Earn an A rating with at least 40 inmates.', p: () => [housedN(), 40], ok: () => housedN() >= 40 && rating().g === 'A', g: 50000 }
+];
+function checkGoals() {
+  const done = S.m.goals || (S.m.goals = {});
+  for (const G of GOALS) if (!done[G.id] && G.ok()) { done[G.id] = curDay(); money(G.g, 'Grants'); toastFn(`Goal complete: ${G.t}! ${fmt(G.g)} grant`); markDirty(); }
+  updateGoalPill();
+}
+function updateGoalPill() { const b = $('#goalBtn'); if (!b || !S.m) return; const n = Object.keys(S.m.goals || {}).length; b.innerHTML = `Goals <b>${n}/${GOALS.length}</b>`; }
+function openGoals() {
+  const done = S.m.goals || {}, r = rating();
+  openSheet(`<h2>Goals</h2><p class="mut small">Complete goals to earn government grants.</p>
+    ${GOALS.map(G => { const [a, b] = G.p(), d = done[G.id]; return `<div class="goal ${d ? 'done' : ''}"><div><b>${d ? '✓ ' : ''}${G.t}</b><div class="mut small">${G.d}</div>${d ? `<div class="ok small">Completed on day ${d}</div>` : `<div class="gbar"><i style="width:${Math.min(100, a / b * 100)}%"></i></div><div class="mut small">${Math.min(a, b)} / ${b}</div>`}</div><div class="mono ${d ? 'ok' : ''}">${fmt(G.g)}</div></div>`; }).join('')}
+    <h3 style="margin-top:14px">Prison rating: <span class="grade g${r.g}">${r.g}</span> <span class="mut small">${r.s}/100</span></h3>
+    ${r.parts.length ? `<div class="needs big">${r.parts.map(([l, v]) => `<span>${l}</span><i><b style="width:${Math.round(v)}%;background:${v < 40 ? '#e5484d' : v < 65 ? '#e8b931' : '#4cc38a'}"></b></i><em>${Math.round(v)}</em>`).join('')}</div>` : '<p class="mut small">House some inmates to get a rating.</p>'}`);
+}
+
+/* ---------- Night lights: rooms glow, cells go dark at lights-out ---------- */
+let nightCv = null;
+function drawNight(c, v, na) {
+  if (!nightCv) nightCv = document.createElement('canvas');
+  if (nightCv.width !== cv.width || nightCv.height !== cv.height) { nightCv.width = cv.width; nightCv.height = cv.height; }
+  const g = nightCv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, v.w, v.h);
+  g.fillStyle = `rgba(10,16,48,${na})`; g.fillRect(0, 0, v.w, v.h);
+  g.globalCompositeOperation = 'destination-out';
+  const sleep = actNow() === 'Sleep', ts = T * cam.s;
+  for (const r of rooms) {
+    if (r.outdoor || !r.enclosed) continue;
+    if (sleep && (r.zone === R.CELL || r.zone === R.SOLITARY)) continue;
+    g.fillStyle = `rgba(0,0,0,${r.zone ? .78 : .55})`;
+    for (const t of r.tiles) { const x = cam.x + (t % COLS) * ts, y = cam.y + Math.floor(t / COLS) * ts; if (x < -ts || y < -ts || x > v.w || y > v.h) continue; g.fillRect(x - .5, y - .5, ts + 1, ts + 1); }
+  }
+  // guards carry torches outside
+  for (const a of guards) { const x = cam.x + a.x * cam.s, y = cam.y + a.y * cam.s; if (x < -100 || y < -100 || x > v.w + 100 || y > v.h + 100) continue; const rg = g.createRadialGradient(x, y, 0, x, y, 70 * cam.s); rg.addColorStop(0, 'rgba(0,0,0,.7)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(x - 70 * cam.s, y - 70 * cam.s, 140 * cam.s, 140 * cam.s); }
+  g.globalCompositeOperation = 'source-over';
+  c.drawImage(nightCv, 0, 0, v.w, v.h);
+  // warm glow on lit rooms
+  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(60,40,10,${na * .25})`;
+  for (const r of rooms) { if (r.outdoor || !r.enclosed || !r.zone || (sleep && (r.zone === R.CELL || r.zone === R.SOLITARY))) continue; for (const t of r.tiles) { const x = cam.x + (t % COLS) * ts, y = cam.y + Math.floor(t / COLS) * ts; if (x < -ts || y < -ts || x > v.w || y > v.h) continue; c.fillRect(x, y, ts, ts); } }
+  c.globalCompositeOperation = 'source-over';
+}

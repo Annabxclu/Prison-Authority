@@ -45,7 +45,7 @@ button,input,select{font:inherit;color:inherit}
 .info{max-height:min(62vh,560px);overflow:auto}.info.show{display:block}.info h3{margin:0 0 2px;font-size:16px}
 .x{position:absolute;right:6px;top:4px;background:none;border:0;color:#aab6c2;font-size:22px;cursor:pointer;width:40px;height:40px}
 .mut{color:#9aa7b4}.small{font-size:13px}.ok{color:#8fe0a0}.bad{color:#ff9b9b}
-.toast{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:#2b1d10;color:#ffd7b0;border:1px solid var(--acc);border-radius:10px;padding:7px 14px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center;z-index:5}
+.toast{cursor:pointer;position:absolute;left:50%;top:64px;transform:translateX(-50%);background:#2b1d10;color:#ffd7b0;border:1px solid var(--acc);border-radius:10px;padding:7px 14px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center;z-index:5}
 .toast.show{opacity:1}
 .sheet{position:absolute;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:6}
 .sheet.show{display:flex}
@@ -118,6 +118,15 @@ input[type=text],input[type=email],input[type=password]{width:100%;min-height:44
 #money.test{color:#b9a7ff}
 .prow .row{flex-wrap:nowrap;align-items:center;gap:6px;margin-top:6px}.prow select{flex:1;min-width:0;width:auto}.prow input{width:72px!important;flex:none}.prow .btn{flex:none}
 
+/* stage 4 */
+.toast.show{pointer-events:auto}
+#bellBtn{position:relative;gap:4px}.badge{position:absolute;top:-5px;right:-5px;background:#e5484d;color:#fff;font:600 11px 'IBM Plex Sans',sans-serif;border-radius:9px;padding:1px 5px;min-width:18px;text-align:center}
+#goalBtn b{font-size:13px}
+.goal{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #2a343e}.goal.done b{color:#8fe0a0}
+.gbar{height:6px;background:#0d1114;border-radius:3px;overflow:hidden;margin:6px 0 2px;max-width:260px}.gbar i{display:block;height:100%;background:#e8913a}
+.grade{display:inline-block;min-width:26px;text-align:center;border-radius:6px;padding:0 6px;font:700 16px 'IBM Plex Mono',monospace;color:#111}.gA{background:#4cc38a}.gB{background:#9ad06b}.gC{background:#e8b931}.gD{background:#e8913a}.gF{background:#e5484d}.g–{background:#555}
+@media (max-width:700px){#goalBtn{display:none}}
+
 </style>
 </head>
 <body>
@@ -127,6 +136,8 @@ input[type=text],input[type=email],input[type=password]{width:100%;min-height:44
     <button class="pill btnp" id="menuBtn" aria-label="Menu">☰</button>
     <div class="pill"><span class="money" id="money">$0</span><span id="clock"></span><span class="spd" id="spd"><button data-s="0" aria-label="Pause">❚❚</button><button data-s="1">1x</button><button data-s="2">2x</button><button data-s="4">4x</button><button data-s="8">8x</button></span></div>
     <button class="pill btnp" id="undoBtn">Undo</button>
+    <button class="pill btnp" id="bellBtn" aria-label="Alerts"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span id="bellN" class="badge" style="display:none"></span></button>
+    <button class="pill btnp" id="goalBtn">Goals</button>
     <div class="pill small" id="counts"></div>
     <div class="pill small" id="saveText"></div>
   </div>
@@ -137,7 +148,7 @@ input[type=text],input[type=email],input[type=password]{width:100%;min-height:44
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · stage 3: running the prison</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -648,7 +659,7 @@ function render(now) {
   // night
   const h = (S.tmin / 60) % 24, na = h >= 7 && h <= 19 ? 0 : h > 19 && h < 21.5 ? (h - 19) / 2.5 * .5 : h > 5 && h < 7 ? (7 - h) / 2 * .5 : .5;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (na) { ctx.fillStyle = `rgba(10,16,48,${na})`; ctx.fillRect(0, 0, v.w, v.h); }
+  if (na) drawNight(ctx, v, na);
   // room labels at screen size
   ctx.font = "600 12px 'IBM Plex Sans',sans-serif"; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   if (cam.s > .45) for (const r of rooms) {
@@ -857,7 +868,7 @@ function savePeople() { return { workers: workers.length, guards: guards.length,
 function loadPeople(o) {
   workers = []; guards = []; inmates = []; cooks = []; doctors = []; teachers = []; psychologists = []; psychiatrists = []; visitors = []; visits = []; sessions = []; shake = null; truck = null; bus = null;
   for (const [k, list, x] of [['teachers', teachers, 16], ['psychologists', psychologists, 20], ['psychiatrists', psychiatrists, 24]]) for (let n = 0; n < (o[k] || 0); n++) list.push(person(k.slice(0, -1), (x + n * 1.5) * T, (BUILD_ROWS + .5) * T));
-  for (let k = 0; k < (o.workers ?? 6); k++) workers.push(person('worker', (2 + k * 1.3) * T, (BUILD_ROWS + .5) * T));
+  for (let k = 0; k < (o.workers ?? 8); k++) workers.push(person('worker', (2 + k * 1.3) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.guards ?? 3); k++) guards.push(person('guard', (COLS - 6 + k * 2) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.cooks ?? 1); k++) cooks.push(person('cook', (8 + k * 1.5) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.doctors ?? 0); k++) doctors.push(person('doctor', (12 + k * 1.5) * T, (BUILD_ROWS + .5) * T));
@@ -1724,6 +1735,7 @@ function bindInput() {
     cv.setPointerCapture(e.pointerId); const p = local(e); pointers.set(e.pointerId, p);
     if (pointers.size === 2) { drag = null; ghost = null; const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: cam.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, cx: cam.x, cy: cam.y }; return; }
     drag = { p0: p, t0: tileAt(p), cx: cam.x, cy: cam.y, moved: false, pan: tool === 'look' || e.button === 1 || e.button === 2 };
+    if (drag.pan) followSel = false;
     if (!drag.pan) updateGhost(drag.t0, drag.t0);
   });
   cv.addEventListener('pointermove', e => {
@@ -1747,7 +1759,7 @@ function bindInput() {
     if (!S || $('#title').classList.contains('show') || e.target.closest('input,select,textarea')) return;
     const k = e.key.toLowerCase(), step = 60;
     if (k === 'arrowleft' || k === 'a') cam.x += step; else if (k === 'arrowright' || k === 'd') cam.x -= step; else if (k === 'arrowup' || k === 'w') cam.y += step; else if (k === 'arrowdown' || k === 's') cam.y -= step;
-    else if (k === 'r') { rot = (rot + 1) % 4; renderBar(); } else if (k === ' ') { setSpeed(speed ? 0 : 1); e.preventDefault(); } else if ((e.ctrlKey || e.metaKey) && k === 'z') { undo(); } else if (k === 'escape') { tool = 'look'; renderBar(); } else return;
+    else if (k === 'r') { rot = (rot + 1) % 4; renderBar(); } else if (k === ' ') { setSpeed(speed ? 0 : 1); e.preventDefault(); } else if ((e.ctrlKey || e.metaKey) && k === 'z') { undo(); } else if (k === 'escape') { if (pickMove) { pickMove = null; toastFn('Move cancelled'); } tool = 'look'; renderBar(); } else return;
     clampCam();
   });
 }
@@ -1781,6 +1793,7 @@ function act(a, b) {
 
 /* ---------- Selection info ---------- */
 function selectAt(p) {
+  if (pickMove) { const t = tileAt(p); return tryMove(inb(t.x, t.y) ? roomAt(I(t.x, t.y)) : null); }
   const w = toWorld(p); let best = null, bd = 18;
   for (const a of agents()) { const d = Math.hypot(a.x - w.x, a.y - w.y); if (d < bd) { bd = d; best = a; } }
   if (!best) { const t = tileAt(p); if (inb(t.x, t.y)) best = roomAt(I(t.x, t.y)) || null; }
@@ -1825,7 +1838,7 @@ document.addEventListener('click', e => {
   if (b.dataset.menu) menuAction(b.dataset.menu);
 });
 let toastT = 0;
-toastFn = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
+toastFn = m => { pushAlert(m); const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3600); };
 
 /* ---------- Regime and report ---------- */
 function openRegime() {
@@ -1868,8 +1881,9 @@ function inmateDetails(a) {
 function infoActions(a) {
   if (!a) return '';
   if (a.tiles && a.zone === R.CELL) { const sec = S.sec[a.tiles[0]] || 0; return `<div class="mut small" style="margin-top:6px">Who can live here</div><div class="chips">${SEC_OPTS.map(([v, l, d]) => `<button class="chip ${sec === v ? 'on' : ''}" data-sec="${v}" title="${esc(d)}">${l}</button>`).join('')}</div>`; }
-  if (a.kind !== 'inmate' || !a.rec || a.processed === false || a.leaving) return '';
-  const r = a.rec; let h = `<div class="chips" style="margin-top:6px">`;
+  const fol = `<button class="chip ${followSel ? 'on' : ''}" data-follow="1">${followSel ? 'Following' : 'Follow'}</button>`;
+  if (a.kind !== 'inmate' || !a.rec || a.processed === false || a.leaving) return a.kind ? `<div class="chips" style="margin-top:6px">${fol}</div>` : '';
+  const r = a.rec; let h = `<div class="chips" style="margin-top:6px">${fol}<button class="chip" data-move="1">Move / swap cell</button>`;
   for (const [s, n] of [['Solitary', 24], ['Cell lockdown', 12], ['No yard', 2], ['No visits', 3], ['Warning', 0]]) h += `<button class="chip" data-pun="${s}|${n}">${s}${n ? ' ' + n + (PUN[s].u === 'h' ? 'h' : 'd') : ''}</button>`;
   for (const x of r.pun.filter(x => x.until > S.tmin)) h += `<button class="chip good" data-lift="${x.s}">Lift ${x.s.toLowerCase()}</button>`;
   if (r.appeal && !r.appeal.exec && r.appeal.legal < 3) h += `<button class="chip" data-legal="1">Fund legal team $3,000</button>`;
@@ -1976,7 +1990,8 @@ function reportOverview() {
   if (!S.regime.includes('Programs') && live.some(p => p.rec.prog)) warn.push('Your regime has no Programs hours, so classes never run.');
   if (inmates.some(p => p.home == null && housed(p))) warn.push(`${inmates.filter(p => p.home == null && housed(p)).length} inmate(s) have no bed that accepts their class — check cell security.`);
   const sick = inmates.filter(p => p.sick).length, waiting = inmates.filter(p => p.processed === false).length, today = S.m.day.incN || 0;
-  return `<p class="mut small">${live.length} inmates housed · ${waiting} in intake · ${sick} sick · ${today} incident${today === 1 ? '' : 's'} today · now: ${ACT_TXT[actNow()]}</p>
+  const rt = rating();
+  return `${rt.parts.length ? `<div class="spread" style="margin-bottom:6px"><b>Prison rating <span class="grade g${rt.g}">${rt.g}</span> <span class="mut small">${rt.s}/100</span></b><button class="btn" id="goalBtn2" data-goals="1">Goals</button></div>` : ''}<p class="mut small">${live.length} inmates housed · ${waiting} in intake · ${sick} sick · ${today} incident${today === 1 ? '' : 's'} today · now: ${ACT_TXT[actNow()]}</p>
     ${live.length ? `<div class="needs big">${NEEDS.map(([k, l]) => { const v = Math.round(avg(k)); return `<span>${l}</span><i><b style="width:${v}%;background:${v < 30 ? '#e5484d' : v < 55 ? '#e8b931' : '#4cc38a'}"></b></i><em>${v}</em>`; }).join('')}</div>` : '<p class="mut">No inmates yet.</p>'}
     <h3 style="margin-top:14px">To fix</h3>${warn.length ? warn.map(w => `<div class="warn">${esc(w)}</div>`).join('') : '<div class="warn good">Everything inmates need is in place.</div>'}`;
 }
@@ -2015,6 +2030,118 @@ document.addEventListener('click', e => {
   if (t === 'sick') { const c = inmates.filter(p => housed(p) && !p.sick); if (c.length) { const p = pick(c); p.sick = true; p.n.health = 55; p.redo = true; toastFn(`${p.name} is sick`); } }
   markDirty();
 });
+
+/* ================= Stage 4: polish — alerts feed, goals, rating, cell moves, follow camera, night lights ================= */
+let alertsSeen = 0, pickMove = null, followSel = false;
+
+/* ---------- Alerts: every notable message is kept in a feed; tap to jump to who it's about ---------- */
+const QUIET = /^(Not enough money|That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
+function subjectOf(msg) { let best = null; for (const a of agents()) if (a.name && msg.includes(a.name) && (!best || msg.indexOf(a.name) < msg.indexOf(best.name))) best = a; return best; }
+function pushAlert(msg) {
+  if (!S || !S.m || QUIET.test(msg)) return;
+  const A = S.m.alerts || (S.m.alerts = []); A.unshift({ t: S.tmin, msg }); if (A.length > 60) A.length = 60;
+  updateBell();
+}
+function updateBell() { const n = S && S.m && S.m.alerts ? S.m.alerts.filter(a => a.t > alertsSeen).length : 0; const b = $('#bellN'); if (b) { b.textContent = n > 9 ? '9+' : n; b.style.display = n ? '' : 'none'; } }
+function openAlerts() {
+  const A = (S.m.alerts || []); alertsSeen = S.tmin; updateBell();
+  openSheet(`<h2>Alerts</h2><p class="mut small">The latest news from your prison. Tap one to go to the person it's about.</p>${A.length ? A.map((a, k) => `<button class="rrow" data-alert="${k}"><div class="small">${esc(a.msg)}</div><div class="mut small right">${dayTime(a.t)}</div></button>`).join('') : '<p class="mut">Nothing yet.</p>'}`);
+}
+function jumpTo(msg) { const a = subjectOf(msg); if (!a) return false; selected = a; infoKey = ''; infoHtml = ''; lookAt(a.x, a.y); showInfo(); return true; }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-alert],#bellBtn,#toast,#goalBtn,[data-goals],[data-move],[data-follow]'); if (!b) return;
+  if (b.dataset.goals) return openGoals();
+  if (b.id === 'bellBtn') return openAlerts();
+  if (b.id === 'goalBtn') return openGoals();
+  if (b.id === 'toast') { jumpTo(b.textContent); b.classList.remove('show'); return; }
+  if (b.dataset.alert != null) { const a = S.m.alerts[+b.dataset.alert]; closeSheet(); if (a && !jumpTo(a.msg)) toastFn('They are no longer in the prison'); return; }
+  if (b.dataset.move) { if (!selected || selected.kind !== 'inmate') return; pickMove = selected; $('#hint').textContent = `Tap a cell to move ${selected.name} there. If it's full they swap with someone. Press Esc or tap outside a cell to cancel.`; return; }
+  if (b.dataset.follow) { followSel = !followSel; infoKey = ''; showInfo(); }
+});
+
+/* ---------- Moving or swapping inmates between cells ---------- */
+function tryMove(room) {
+  const p = pickMove; pickMove = null; $('#hint').textContent = hintText();
+  if (!p || !inmates.includes(p)) return;
+  if (!room || room.zone !== R.CELL || !room.valid) { toastFn('Move cancelled'); return; }
+  const old = homeRoom(p); if (old === room) { toastFn(`${p.name} already lives there`); return; }
+  const sec = roomSec(room);
+  if (!secAccepts(sec, p.rec.cls)) { toastFn(`That cell is set to ${SEC_OPTS[sec][2].toLowerCase()} — ${p.name} is ${CLS_L[p.rec.cls].toLowerCase()}`); return; }
+  const used = new Set(inmates.map(q => q.home)), free = room.beds.find(b => !used.has(b));
+  if (free != null) { p.home = free; p.redo = true; hist(p, 'Moved to another cell by the warden.'); toastFn(`Moved ${p.name} to the new cell`); markDirty(); return; }
+  const oldSec = old ? roomSec(old) : null;
+  const o = inmates.find(q => q !== p && room.beds.includes(q.home) && old && secAccepts(oldSec, q.rec.cls));
+  if (!o) { toastFn(old ? 'That cell is full and nobody in it can live in their current cell' : 'That cell is full'); return; }
+  const h = p.home; p.home = o.home; o.home = h; p.redo = o.redo = true;
+  hist(p, `Swapped cells with ${o.name}.`); hist(o, `Swapped cells with ${p.name}.`); toastFn(`Swapped ${p.name} and ${o.name}`); markDirty();
+}
+
+/* ---------- Rating ---------- */
+function rating() {
+  const live = inmates.filter(p => housed(p) && p.n);
+  if (!live.length) return { g: '–', s: 0, parts: [] };
+  const mood = live.reduce((s, p) => s + (p.mood || 60), 0) / live.length;
+  const recentInc = (S.m.day.incN || 0) + (S.m.hist[0] ? S.m.hist[0].incN || 0 : 0);
+  const safety = clamp(100 - recentInc / live.length * 120 - S.m.stats.escapes * 5);
+  const need = [R.CANTEEN, R.KITCHEN, R.SHOWERS, R.YARD, R.INFIRMARY, R.VISITATION, R.CLASSROOM, R.OFFICE, R.SOLITARY], have = need.filter(z => validRooms(z).length).length;
+  const ratio = live.length / Math.max(1, guards.length);
+  const fac = clamp(have / need.length * 100 - (ratio > 8 ? (ratio - 8) * 6 : 0) - (cooks.length ? 0 : 30));
+  const rehab = clamp(50 + live.filter(p => p.rec.prog || p.rec.certs.length).length / live.length * 50);
+  const s = Math.round(mood * .4 + safety * .3 + fac * .2 + rehab * .1);
+  return { g: s >= 85 ? 'A' : s >= 72 ? 'B' : s >= 58 ? 'C' : s >= 45 ? 'D' : 'F', s, parts: [['Inmate mood', mood], ['Safety', safety], ['Facilities & staffing', fac], ['Rehabilitation', rehab]] };
+}
+
+/* ---------- Goals ---------- */
+const housedN = () => inmates.filter(p => housed(p) && p.home != null).length;
+const avgNeed = k => { const l = inmates.filter(p => housed(p) && p.n); return l.length ? l.reduce((s, p) => s + p.n[k], 0) / l.length : 0; };
+const GOALS = [
+  { id: 'open', t: 'Open for business', d: 'House 6 inmates, with a working kitchen, a cook and 3 guards.', p: () => [housedN(), 6], ok: () => housedN() >= 6 && validRooms(R.KITCHEN).length > 0 && cooks.length >= 1 && guards.length >= 3, g: 10000 },
+  { id: 'fed', t: 'Three square meals', d: 'Keep average hunger above 60 with at least 10 inmates.', p: () => [housedN(), 10], ok: () => housedN() >= 10 && avgNeed('hunger') > 60, g: 10000 },
+  { id: 'learn', t: 'Second chances', d: 'Inmates earn 5 program certificates.', p: () => [S.m.stats.certs, 5], ok: () => S.m.stats.certs >= 5, g: 15000 },
+  { id: 'tight', t: 'Tight ship', d: 'Reach day 7 with nobody escaped.', p: () => [Math.min(curDay(), 7), 7], ok: () => curDay() >= 7 && S.m.stats.escapes === 0, g: 15000 },
+  { id: 'parole', t: 'Parole system', d: 'Parole 5 inmates.', p: () => [S.m.stats.paroled, 5], ok: () => S.m.stats.paroled >= 5, g: 15000 },
+  { id: 'mixed', t: 'Every kind of inmate', d: 'House inmates from 4 different security classes at once.', p: () => [new Set(inmates.filter(housed).map(p => p.rec.cls)).size, 4], ok: () => new Set(inmates.filter(housed).map(p => p.rec.cls)).size >= 4, g: 20000 },
+  { id: 'grow', t: 'Growing population', d: 'House 30 inmates at once.', p: () => [housedN(), 30], ok: () => housedN() >= 30, g: 25000 },
+  { id: 'model', t: 'Model prison', d: 'Earn an A rating with at least 40 inmates.', p: () => [housedN(), 40], ok: () => housedN() >= 40 && rating().g === 'A', g: 50000 }
+];
+function checkGoals() {
+  const done = S.m.goals || (S.m.goals = {});
+  for (const G of GOALS) if (!done[G.id] && G.ok()) { done[G.id] = curDay(); money(G.g, 'Grants'); toastFn(`Goal complete: ${G.t}! ${fmt(G.g)} grant`); markDirty(); }
+  updateGoalPill();
+}
+function updateGoalPill() { const b = $('#goalBtn'); if (!b || !S.m) return; const n = Object.keys(S.m.goals || {}).length; b.innerHTML = `Goals <b>${n}/${GOALS.length}</b>`; }
+function openGoals() {
+  const done = S.m.goals || {}, r = rating();
+  openSheet(`<h2>Goals</h2><p class="mut small">Complete goals to earn government grants.</p>
+    ${GOALS.map(G => { const [a, b] = G.p(), d = done[G.id]; return `<div class="goal ${d ? 'done' : ''}"><div><b>${d ? '✓ ' : ''}${G.t}</b><div class="mut small">${G.d}</div>${d ? `<div class="ok small">Completed on day ${d}</div>` : `<div class="gbar"><i style="width:${Math.min(100, a / b * 100)}%"></i></div><div class="mut small">${Math.min(a, b)} / ${b}</div>`}</div><div class="mono ${d ? 'ok' : ''}">${fmt(G.g)}</div></div>`; }).join('')}
+    <h3 style="margin-top:14px">Prison rating: <span class="grade g${r.g}">${r.g}</span> <span class="mut small">${r.s}/100</span></h3>
+    ${r.parts.length ? `<div class="needs big">${r.parts.map(([l, v]) => `<span>${l}</span><i><b style="width:${Math.round(v)}%;background:${v < 40 ? '#e5484d' : v < 65 ? '#e8b931' : '#4cc38a'}"></b></i><em>${Math.round(v)}</em>`).join('')}</div>` : '<p class="mut small">House some inmates to get a rating.</p>'}`);
+}
+
+/* ---------- Night lights: rooms glow, cells go dark at lights-out ---------- */
+let nightCv = null;
+function drawNight(c, v, na) {
+  if (!nightCv) nightCv = document.createElement('canvas');
+  if (nightCv.width !== cv.width || nightCv.height !== cv.height) { nightCv.width = cv.width; nightCv.height = cv.height; }
+  const g = nightCv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, v.w, v.h);
+  g.fillStyle = `rgba(10,16,48,${na})`; g.fillRect(0, 0, v.w, v.h);
+  g.globalCompositeOperation = 'destination-out';
+  const sleep = actNow() === 'Sleep', ts = T * cam.s;
+  for (const r of rooms) {
+    if (r.outdoor || !r.enclosed) continue;
+    if (sleep && (r.zone === R.CELL || r.zone === R.SOLITARY)) continue;
+    g.fillStyle = `rgba(0,0,0,${r.zone ? .78 : .55})`;
+    for (const t of r.tiles) { const x = cam.x + (t % COLS) * ts, y = cam.y + Math.floor(t / COLS) * ts; if (x < -ts || y < -ts || x > v.w || y > v.h) continue; g.fillRect(x - .5, y - .5, ts + 1, ts + 1); }
+  }
+  // guards carry torches outside
+  for (const a of guards) { const x = cam.x + a.x * cam.s, y = cam.y + a.y * cam.s; if (x < -100 || y < -100 || x > v.w + 100 || y > v.h + 100) continue; const rg = g.createRadialGradient(x, y, 0, x, y, 70 * cam.s); rg.addColorStop(0, 'rgba(0,0,0,.7)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(x - 70 * cam.s, y - 70 * cam.s, 140 * cam.s, 140 * cam.s); }
+  g.globalCompositeOperation = 'source-over';
+  c.drawImage(nightCv, 0, 0, v.w, v.h);
+  // warm glow on lit rooms
+  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(60,40,10,${na * .25})`;
+  for (const r of rooms) { if (r.outdoor || !r.enclosed || !r.zone || (sleep && (r.zone === R.CELL || r.zone === R.SOLITARY))) continue; for (const t of r.tiles) { const x = cam.x + (t % COLS) * ts, y = cam.y + Math.floor(t / COLS) * ts; if (x < -ts || y < -ts || x > v.w || y > v.h) continue; c.fillRect(x, y, ts, ts); } }
+  c.globalCompositeOperation = 'source-over';
+}
 
 /* ================= Saving: Claude account, Firebase account, or this browser ================= */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -2112,7 +2239,7 @@ function frame(t) {
     S.tmin += dt; /* 1x: one game minute per real second */ const day = Math.floor(S.tmin / 1440) + 1, h = Math.floor((S.tmin % 1440) / 60);
     if (day !== lastDay) { if (lastDay) newDay(day); lastDay = day; S.busDay = S.busDay || 0; }
     if (h >= 8 && S.busDay !== day) { S.busDay = day; callBus(true); }
-    const hourChanged = h !== lastHourSeen; if (hourChanged) { if (lastHourSeen >= 0) onHour(h); lastHourSeen = h; }
+    const hourChanged = h !== lastHourSeen; if (hourChanged) { if (lastHourSeen >= 0) { onHour(h); checkGoals(); } lastHourSeen = h; }
     decideBudget = 10; if (now > doorScan) { scanDoors(); doorScan = now + 1200; }
     for (const w of workers) { updateWorker(w, dt); move(w, dt, 3.4); }
     if (S.tmin - lastTidy >= 10 || S.tmin < lastTidy) { lastTidy = S.tmin; tidyPunishments(); }
@@ -2125,6 +2252,7 @@ function frame(t) {
     updateDeliveries(dt); updateBus(dt); needSave = true;
   }
   for (let k = dust.length - 1; k >= 0; k--) { dust[k].life -= dt0 * 1.2; if (dust[k].life <= 0) dust.splice(k, 1); }
+  if (followSel && selected && selected.x != null && (inmates.includes(selected) || agents().includes(selected))) lookAt(selected.x, selected.y); else if (followSel && selected && selected.x != null) followSel = false;
   render(now);
   if (frameN % 15 === 0) drawMini();
   if (frameN++ % 10 === 0) hud();
@@ -2136,7 +2264,7 @@ function hud() {
   $('#clock').innerHTML = `Day ${day} <b>${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}</b>`;
   const busy = workers.filter(w => w.st !== 'idle').length, pal = S.pallets.reduce((s, p) => s + p.u, 0);
   const moodAvg = inmates.length ? Math.round(inmates.reduce((s, p) => s + (p.mood || 60), 0) / inmates.length) : null;
-  $('#counts').innerHTML = `<span style="color:${ACT_COL[actNow()]};filter:brightness(1.6)">${ACT_TXT[actNow()]}</span>${moodAvg != null ? `<span>Mood ${moodAvg}%</span>` : ''}<span>${S.jobs.length} jobs</span><span>${busy}/${workers.length} workers busy</span><span>${pal} materials</span><span>${inmates.length} inmates</span>${S.m.day.incN ? `<span>${S.m.day.incN} incident${S.m.day.incN > 1 ? 's' : ''} today</span>` : ''}<span>${freeCells()} empty beds</span>`;
+  $('#counts').innerHTML = `<span style="color:${ACT_COL[actNow()]};filter:brightness(1.6)">${ACT_TXT[actNow()]}</span>${moodAvg != null ? `<span>Mood ${moodAvg}%</span>` : ''}<span>${S.jobs.length} jobs</span><span>${busy}/${workers.length} workers busy</span><span>${pal} materials</span><span>${inmates.length} inmates</span>${S.m.day.incN ? `<span>${S.m.day.incN} incident${S.m.day.incN > 1 ? 's' : ''} today</span>` : ''}<span>${freeCells()} empty beds</span>${inmates.length ? `<span>Rating ${rating().g}</span>` : ''}`;
   if (selected) showInfo();
 }
 
@@ -2235,18 +2363,19 @@ function enterGame(focus) {
   resize(); const v = view();
   cam.s = Math.max(fitS, Math.min(1.2, v.w / (v.w < 700 ? 12 : 20) / T));
   if (!focus) { const built = []; for (let i = 0; i < N; i += 7) if (S.floorS[i]) built.push(i); focus = built.length ? center(built[Math.floor(built.length / 2)]) : { x: WW / 2, y: (BUILD_ROWS - 10) * T }; }
-  lookAt(focus.x, focus.y); tool = 'look'; renderBar(); setSpeed(1); hud();
+  lookAt(focus.x, focus.y); tool = 'look'; pickMove = null; followSel = false; renderBar(); setSpeed(1); hud();
+  alertsSeen = S.m.alerts && S.m.alerts.length ? S.m.alerts[0].t : S.tmin; updateBell(); updateGoalPill();
   miniOn = v.w > 700; $('#mini').classList.toggle('show', miniOn); miniDirty = true;
 }
 
 /* ---------- In-game menu ---------- */
 function openMenu() {
   openSheet(`<h2>${esc(S.name)}</h2><p class="mut small">${Store.describe()}.</p>
-    <div class="col">${S.m.test ? '<button class="btn pri" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="mini">${miniOn ? 'Hide' : 'Show'} the map overview</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
+    <div class="col">${S.m.test ? '<button class="btn pri" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="goals">Goals and rating</button><button class="btn" data-menu="alerts">Alerts</button><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="mini">${miniOn ? 'Hide' : 'Show'} the map overview</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
 }
 async function menuAction(a) {
   if (a === 'save') { await Store.save(); toastFn(Store.mode === 'none' ? 'Saving is unavailable here' : 'Saved'); }
-  if (a === 'test') openTest();
+  if (a === 'test') openTest(); if (a === 'goals') openGoals(); if (a === 'alerts') openAlerts();
   if (a === 'mini') { miniOn = !miniOn; $('#mini').classList.toggle('show', miniOn); miniDirty = true; closeSheet(); }
   if (a === 'exit') { closeSheet(); await Store.save(); showTitle(); }
   if (a === 'help') openSheet(`<h2>How to play</h2><ol class="help">
@@ -2261,8 +2390,9 @@ async function menuAction(a) {
     <li><b>Incidents</b>: unhappy inmates argue, fight, damage property or try to escape. Guards run to break it up; your discipline policy then applies (solitary, cell lockdown, no yard, no visits…). A perimeter fence stops escapes.</li>
     <li><b>Programs</b>: inmates pick a program themselves. During Programs hours, teachers, psychologists and psychiatrists run classes in the classroom (or workshop for vocational training). Certificates improve behaviour and parole chances.</li>
     <li><b>Parole</b>: the board meets at 10:00 in an Office. Death row inmates go through appeals — you can fund a legal team or support clemency. <b>Report</b> shows incidents, parole, money and who has left.</li>
+    <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Stage 3 of the 2D game: building, prison life and running the prison.</p>`);
+    <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
 /* ---------- Boot ---------- */
@@ -2279,7 +2409,7 @@ async function menuAction(a) {
   $('#titleBody').innerHTML = '<p class="mut">Connecting…</p>'; $('#title').classList.add('show');
   await Store.init(); showTitle();
 })();
-window.__pa = { get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
+window.__pa = { toScreen: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cam.x + x * cam.s, y: r.top + cam.y + y * cam.s }; }, get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
 
 
 }

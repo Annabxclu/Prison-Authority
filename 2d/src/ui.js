@@ -73,6 +73,7 @@ function bindInput() {
     cv.setPointerCapture(e.pointerId); const p = local(e); pointers.set(e.pointerId, p);
     if (pointers.size === 2) { drag = null; ghost = null; const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: cam.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, cx: cam.x, cy: cam.y }; return; }
     drag = { p0: p, t0: tileAt(p), cx: cam.x, cy: cam.y, moved: false, pan: tool === 'look' || e.button === 1 || e.button === 2 };
+    if (drag.pan) followSel = false;
     if (!drag.pan) updateGhost(drag.t0, drag.t0);
   });
   cv.addEventListener('pointermove', e => {
@@ -96,7 +97,7 @@ function bindInput() {
     if (!S || $('#title').classList.contains('show') || e.target.closest('input,select,textarea')) return;
     const k = e.key.toLowerCase(), step = 60;
     if (k === 'arrowleft' || k === 'a') cam.x += step; else if (k === 'arrowright' || k === 'd') cam.x -= step; else if (k === 'arrowup' || k === 'w') cam.y += step; else if (k === 'arrowdown' || k === 's') cam.y -= step;
-    else if (k === 'r') { rot = (rot + 1) % 4; renderBar(); } else if (k === ' ') { setSpeed(speed ? 0 : 1); e.preventDefault(); } else if ((e.ctrlKey || e.metaKey) && k === 'z') { undo(); } else if (k === 'escape') { tool = 'look'; renderBar(); } else return;
+    else if (k === 'r') { rot = (rot + 1) % 4; renderBar(); } else if (k === ' ') { setSpeed(speed ? 0 : 1); e.preventDefault(); } else if ((e.ctrlKey || e.metaKey) && k === 'z') { undo(); } else if (k === 'escape') { if (pickMove) { pickMove = null; toastFn('Move cancelled'); } tool = 'look'; renderBar(); } else return;
     clampCam();
   });
 }
@@ -130,6 +131,7 @@ function act(a, b) {
 
 /* ---------- Selection info ---------- */
 function selectAt(p) {
+  if (pickMove) { const t = tileAt(p); return tryMove(inb(t.x, t.y) ? roomAt(I(t.x, t.y)) : null); }
   const w = toWorld(p); let best = null, bd = 18;
   for (const a of agents()) { const d = Math.hypot(a.x - w.x, a.y - w.y); if (d < bd) { bd = d; best = a; } }
   if (!best) { const t = tileAt(p); if (inb(t.x, t.y)) best = roomAt(I(t.x, t.y)) || null; }
@@ -174,7 +176,7 @@ document.addEventListener('click', e => {
   if (b.dataset.menu) menuAction(b.dataset.menu);
 });
 let toastT = 0;
-toastFn = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
+toastFn = m => { pushAlert(m); const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3600); };
 
 /* ---------- Regime and report ---------- */
 function openRegime() {

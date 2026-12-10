@@ -31,7 +31,7 @@ button,input,select{font:inherit;color:inherit}
 .info{max-height:min(62vh,560px);overflow:auto}.info.show{display:block}.info h3{margin:0 0 2px;font-size:16px}
 .x{position:absolute;right:6px;top:4px;background:none;border:0;color:#aab6c2;font-size:22px;cursor:pointer;width:40px;height:40px}
 .mut{color:#9aa7b4}.small{font-size:13px}.ok{color:#8fe0a0}.bad{color:#ff9b9b}
-.toast{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:#2b1d10;color:#ffd7b0;border:1px solid var(--acc);border-radius:10px;padding:7px 14px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center;z-index:5}
+.toast{cursor:pointer;position:absolute;left:50%;top:64px;transform:translateX(-50%);background:#2b1d10;color:#ffd7b0;border:1px solid var(--acc);border-radius:10px;padding:7px 14px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center;z-index:5}
 .toast.show{opacity:1}
 .sheet{position:absolute;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:6}
 .sheet.show{display:flex}
@@ -103,3 +103,12 @@ input[type=text],input[type=email],input[type=password]{width:100%;min-height:44
 .ok{color:#6fe0a6}.bad{color:#ff8f8f}
 #money.test{color:#b9a7ff}
 .prow .row{flex-wrap:nowrap;align-items:center;gap:6px;margin-top:6px}.prow select{flex:1;min-width:0;width:auto}.prow input{width:72px!important;flex:none}.prow .btn{flex:none}
+
+/* stage 4 */
+.toast.show{pointer-events:auto}
+#bellBtn{position:relative;gap:4px}.badge{position:absolute;top:-5px;right:-5px;background:#e5484d;color:#fff;font:600 11px 'IBM Plex Sans',sans-serif;border-radius:9px;padding:1px 5px;min-width:18px;text-align:center}
+#goalBtn b{font-size:13px}
+.goal{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #2a343e}.goal.done b{color:#8fe0a0}
+.gbar{height:6px;background:#0d1114;border-radius:3px;overflow:hidden;margin:6px 0 2px;max-width:260px}.gbar i{display:block;height:100%;background:#e8913a}
+.grade{display:inline-block;min-width:26px;text-align:center;border-radius:6px;padding:0 6px;font:700 16px 'IBM Plex Mono',monospace;color:#111}.gA{background:#4cc38a}.gB{background:#9ad06b}.gC{background:#e8b931}.gD{background:#e8913a}.gF{background:#e5484d}.g–{background:#555}
+@media (max-width:700px){#goalBtn{display:none}}

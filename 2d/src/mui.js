@@ -26,8 +26,9 @@ function inmateDetails(a) {
 function infoActions(a) {
   if (!a) return '';
   if (a.tiles && a.zone === R.CELL) { const sec = S.sec[a.tiles[0]] || 0; return `<div class="mut small" style="margin-top:6px">Who can live here</div><div class="chips">${SEC_OPTS.map(([v, l, d]) => `<button class="chip ${sec === v ? 'on' : ''}" data-sec="${v}" title="${esc(d)}">${l}</button>`).join('')}</div>`; }
-  if (a.kind !== 'inmate' || !a.rec || a.processed === false || a.leaving) return '';
-  const r = a.rec; let h = `<div class="chips" style="margin-top:6px">`;
+  const fol = `<button class="chip ${followSel ? 'on' : ''}" data-follow="1">${followSel ? 'Following' : 'Follow'}</button>`;
+  if (a.kind !== 'inmate' || !a.rec || a.processed === false || a.leaving) return a.kind ? `<div class="chips" style="margin-top:6px">${fol}</div>` : '';
+  const r = a.rec; let h = `<div class="chips" style="margin-top:6px">${fol}<button class="chip" data-move="1">Move / swap cell</button>`;
   for (const [s, n] of [['Solitary', 24], ['Cell lockdown', 12], ['No yard', 2], ['No visits', 3], ['Warning', 0]]) h += `<button class="chip" data-pun="${s}|${n}">${s}${n ? ' ' + n + (PUN[s].u === 'h' ? 'h' : 'd') : ''}</button>`;
   for (const x of r.pun.filter(x => x.until > S.tmin)) h += `<button class="chip good" data-lift="${x.s}">Lift ${x.s.toLowerCase()}</button>`;
   if (r.appeal && !r.appeal.exec && r.appeal.legal < 3) h += `<button class="chip" data-legal="1">Fund legal team $3,000</button>`;
@@ -134,7 +135,8 @@ function reportOverview() {
   if (!S.regime.includes('Programs') && live.some(p => p.rec.prog)) warn.push('Your regime has no Programs hours, so classes never run.');
   if (inmates.some(p => p.home == null && housed(p))) warn.push(`${inmates.filter(p => p.home == null && housed(p)).length} inmate(s) have no bed that accepts their class — check cell security.`);
   const sick = inmates.filter(p => p.sick).length, waiting = inmates.filter(p => p.processed === false).length, today = S.m.day.incN || 0;
-  return `<p class="mut small">${live.length} inmates housed · ${waiting} in intake · ${sick} sick · ${today} incident${today === 1 ? '' : 's'} today · now: ${ACT_TXT[actNow()]}</p>
+  const rt = rating();
+  return `${rt.parts.length ? `<div class="spread" style="margin-bottom:6px"><b>Prison rating <span class="grade g${rt.g}">${rt.g}</span> <span class="mut small">${rt.s}/100</span></b><button class="btn" id="goalBtn2" data-goals="1">Goals</button></div>` : ''}<p class="mut small">${live.length} inmates housed · ${waiting} in intake · ${sick} sick · ${today} incident${today === 1 ? '' : 's'} today · now: ${ACT_TXT[actNow()]}</p>
     ${live.length ? `<div class="needs big">${NEEDS.map(([k, l]) => { const v = Math.round(avg(k)); return `<span>${l}</span><i><b style="width:${v}%;background:${v < 30 ? '#e5484d' : v < 55 ? '#e8b931' : '#4cc38a'}"></b></i><em>${v}</em>`; }).join('')}</div>` : '<p class="mut">No inmates yet.</p>'}
     <h3 style="margin-top:14px">To fix</h3>${warn.length ? warn.map(w => `<div class="warn">${esc(w)}</div>`).join('') : '<div class="warn good">Everything inmates need is in place.</div>'}`;
 }

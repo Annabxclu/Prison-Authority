@@ -71,7 +71,7 @@ function render(now) {
   // night
   const h = (S.tmin / 60) % 24, na = h >= 7 && h <= 19 ? 0 : h > 19 && h < 21.5 ? (h - 19) / 2.5 * .5 : h > 5 && h < 7 ? (7 - h) / 2 * .5 : .5;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (na) { ctx.fillStyle = `rgba(10,16,48,${na})`; ctx.fillRect(0, 0, v.w, v.h); }
+  if (na) drawNight(ctx, v, na);
   // room labels at screen size
   ctx.font = "600 12px 'IBM Plex Sans',sans-serif"; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   if (cam.s > .45) for (const r of rooms) {
