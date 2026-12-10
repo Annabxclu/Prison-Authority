@@ -165,6 +165,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
+    <p class="mut small">Version: __BUILD__</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
