@@ -163,7 +163,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 10 14:27 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 10 15:05 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -970,7 +970,7 @@ function updateNeeds(p, gm) {
 function setTask(p, t) {
   p.sleep = false; p.forcedBubble = false; t.phase = 'go'; p.task = t; p.status = t.label;
   const solRoom = (roomAt(tileOf(p)) || {}).zone === R.SOLITARY && !punActive(p, 'Solitary');
-  if (solRoom && t.tile != null) { if (goTo(p, t.tile, !!t.jitter, 'staff')) return true; }
+  if ((solRoom || p.escortHome) && t.tile != null) { if (goTo(p, t.tile, !!t.jitter, 'staff')) { p.escortHome = false; return true; } }
   if (t.tile != null && !goTo(p, t.tile, !!t.jitter)) { const keyPath = astar(tileOf(p), t.tile, 'inmateKey');
     if (keyPath) { for (const i of keyPath) if (S.locked[i]) unlockReq.set(i, S.tmin + 30); p.task = { kind: 'stuck', until: S.tmin + 2 }; p.status = 'Waiting for a guard to unlock a door'; p.bubble = null; return true; }
     else { p.task = { kind: 'stuck', until: S.tmin + 8 }; p.status = 'Can\'t find a way there — check doors and walls'; } p.bubble = '?'; p.forcedBubble = true; return false; }
@@ -986,10 +986,22 @@ function decide(p) {
   }
   if (p.home == null) { p.task = null; const hold = validRooms(R.RECEPTION).concat(validRooms(2)); p.status = `Waiting for a ${CLS_L[p.rec.cls].toLowerCase()} bed`; p.bubble = '?'; p.forcedBubble = true; const t = hold.length ? randFree(hold[0].tiles) : null; return t != null && goTo(p, t, true); }
   const dr = p.rec.cls === 'DeathRow';
-  if (act !== 'Sleep' && (confined(p) || (dr && !['Yard', 'Shower', 'Visits'].includes(act) && !(act === 'Programs' && p.session)))) {
-    if (act === 'Eat' && p.n.hunger < 80) p.n.hunger = 92;
+  if (dr && p.appealTrip) {
+    const a = p.rec.appeal; if (!a) { p.appealTrip = null; p.escortHome = true; }
+    else if (p.task && p.task.kind === 'appeal') return;
+    else { p.task = { kind: 'appeal', tile: p.appealTrip.tile, phase: 'go', dur: 25, label: 'Escorted to their appeal hearing' }; p.status = p.task.label; if (!goTo(p, p.appealTrip.tile, false, 'staff')) { p.appealTrip = null; processAppeal(p, curDay()); } return; }
+  }
+  if (act !== 'Sleep' && cellFed(p)) {
+    const mk = mealKey(p);
+    if (mk != null && p.lastMeal !== mk) {
+      if (p.needMeal === mk && !p.mealReady && S.tmin - (p.needSince || 0) > 45) { p.mealReady = true; p.mealBy = 'a guard'; }
+      if (p.mealReady) { p.mealReady = false; p.lastMeal = mk; p.needMeal = null; return setTask(p, { kind: 'cellmeal', tile: inCell(p), label: `Eating a meal ${p.mealBy ? p.mealBy + ' brought' : 'brought'} to their cell`, dur: 15, jitter: true }); }
+      if (p.needMeal !== mk) { p.needMeal = mk; p.needSince = S.tmin; p.mealBy = null; }
+    } else p.needMeal = null;
     if (p.n.bladder < 50) return toilet(p);
-    if (p.n.hygiene < 45 && cellShower(p) != null) return shower(p);
+    if (p.n.hygiene < 55 && cellShower(p) != null) return shower(p);
+    if (cellActivity(p)) return;
+    if (p.needMeal) return idle(p, homeRoom(p)?.tiles, 'Waiting for a meal to be brought to their cell', 8);
     return idle(p, homeRoom(p)?.tiles, confined(p) ? (punActive(p, 'Psychiatric observation') ? 'Under psychiatric observation in their cell' : 'Confined to their cell (punishment)') : 'In their death row cell', 30);
   }
   if (act === 'Programs') { if (p.session) return classTask(p); return free(p); }
@@ -1008,6 +1020,15 @@ function decide(p) {
 }
 function toilet(p) { const r = homeRoom(p), t = r ? objTiles([r], 'toilet')[0] : null; if (t == null) return idle(p, r?.tiles, 'Needs the toilet'); return setTask(p, { kind: 'toilet', tile: t, label: 'Using the toilet', dur: 3 }); }
 // a shower in the inmate's own cell comes first, then any shower room they're allowed into
+// inmates fed in their cell: death row and anyone confined to their cell
+const cellFed = p => !!p.rec && (p.rec.cls === 'DeathRow' || confined(p));
+function mealKey(p) { const reg = regimeOf(p.rec.cls); let h = hourNow(); if (reg[h] !== 'Eat') return null; for (let k = 0; k < 23 && reg[(h + 23) % 24] === 'Eat'; k++) h = (h + 23) % 24; return curDay() * 24 + h; }
+function cellActivity(p) {
+  const r = homeRoom(p); if (!r) return false;
+  if (p.n.rec < 70) { const o = objTiles([r], 'tv').concat(objTiles([r], 'weights')); if (o.length) { const t = pick(o), st = freeNear(t, 'inmate', p).filter(n => r.tiles.includes(n))[0]; if (st != null) return setTask(p, { kind: 'rec', tile: st, label: S.objT[t] === OK.tv ? 'Watching TV in their cell' : 'Working out in their cell', dur: 20, rate: 1.3 }); } }
+  if (p.n.family < 55 && !punActive(p, 'No phone')) { const o = objTiles([r], 'phone'); if (o.length) { const st = freeNear(o[0], 'inmate', p).filter(n => r.tiles.includes(n))[0]; if (st != null) return setTask(p, { kind: 'phone', tile: st, label: 'On the phone to family from their cell', dur: 10 }); } }
+  return false;
+}
 function cellShower(p) { const r = homeRoom(p); return r ? objTiles([r], 'shower').filter(t => S.objS[t] === 2 && !taken(t, p))[0] : undefined; }
 function shower(p) { const own = cellShower(p); if (own != null) return setTask(p, { kind: 'shower', tile: own, label: 'Showering in their cell', dur: 8 }); const s = objs4(rooms4(R.SHOWERS), 'shower').filter(t => !taken(t, p)); if (!s.length) return false; return setTask(p, { kind: 'shower', tile: pick(s), label: 'Taking a shower', dur: 8 }); }
 function yard(p) {
@@ -1059,6 +1080,8 @@ function updateInmateLife(p, gm, hourChanged) {
     case 'shower': p.n.hygiene += 10 * gm; if (Math.random() < gm * .6) dust.push({ x: p.x + (Math.random() - .5) * 14, y: p.y - 6, r: 3, life: .5, steam: true }); if ((t.left -= gm) <= 0) { p.n.hygiene = 100; p.redo = true; } break;
     case 'rec': p.n.rec += (t.rate || 1.2) * gm; if ((t.left -= gm) <= 0) p.redo = true; break;
     case 'phone': p.n.family += 3 * gm; if ((t.left -= gm) <= 0) p.redo = true; break;
+    case 'cellmeal': p.hasTray = true; p.n.hunger += 5 * gm; if ((t.left -= gm) <= 0) { p.hasTray = false; p.n.hunger = Math.min(100, p.n.hunger); p.redo = true; } break;
+    case 'appeal': p.status = 'At their appeal hearing'; if ((t.left -= gm) <= 0) { p.appealTrip = null; p.escortHome = true; p.redo = true; const a = p.rec.appeal; if (a) { a.hearing = null; a.next = Math.min(a.next, curDay()); processAppeal(p, curDay()); } } break;
     case 'doctor': p.status = doctors.length ? 'Waiting for the doctor' : 'Sick — no doctor to treat them'; break;
     case 'eat':
       if (t.stage === 'queue') {
@@ -1079,7 +1102,7 @@ function scanDoors() {
   for (const r of validRooms(R.CELL)) {
     const occ = inmates.filter(p => p.processed !== false && r.beds.includes(p.home));
     const lockTime = occ.length > 0 && occ.every(p => ['Sleep', 'Lockup'].includes(actOf(p)));
-    const want = lockTime || occ.some(p => confined(p) || (p.rec.cls === 'DeathRow' && !['Yard', 'Shower', 'Visits', 'Programs'].includes(actOf(p))));
+    const want = lockTime || occ.some(p => confined(p) || (p.rec.cls === 'DeathRow' && !p.appealTrip));
     for (const d of r.doors) {
       if (S.doorT[d] !== 2) continue;
       const allIn = occ.length > 0 && occ.every(p => r.tiles.includes(tileOf(p)) && !p.path.length);
@@ -1136,18 +1159,21 @@ function updateCook(c, dt) {
   if (c.st === 'idle') {
     if (!kit.length || !serve.length) { c.status = !kit.length ? 'No working kitchen (cooker, fridge, sink)' : 'No serving table in a working canteen'; c.bubble = '?'; return; }
     c.bubble = null;
-    const eaters = inmates.filter(p => housed(p) && (actOf(p, h) === 'Eat' || actOf(p, (h + 1) % 24) === 'Eat')), soon = eaters.length > 0;
+    const eaters = inmates.filter(p => housed(p) && !cellFed(p) && (actOf(p, h) === 'Eat' || actOf(p, (h + 1) % 24) === 'Eat')), soon = eaters.length > 0;
     const want = eaters.length, have = Object.values(sv()).reduce((a, b) => a + b, 0) + cooks.filter(o => o.st !== 'idle').length * 8;
     if (soon && have < want) {
       const k = pick(kit), fridge = objTiles([k], 'fridge')[0], cooker = objTiles([k], 'cooker')[0];
       c.job = { fridge, cooker, serve: serve.slice().sort((a, b) => ((sv()[a] || 0) - queuedAt(a)) - ((sv()[b] || 0) - queuedAt(b)))[0] }; const s = stand(fridge, c);
       if (s != null && goTo(c, s)) { c.st = 'toFridge'; c.status = 'Getting ingredients from the fridge'; return; }
     }
+    const hungry = inmates.filter(q => q.needMeal && !q.mealReady && !cooks.some(o => o.deliver === q));
+    if (hungry.length) { const q = hungry[0], r = homeRoom(q), d = r ? [...r.doors][0] : null; if (d != null && goTo(c, d)) { c.st = 'deliver'; c.deliver = q; c.carry = true; c.carryCol = '#c9d1d6'; c.status = `Taking a meal to ${q.name}'s cell`; return; } }
     if (!c.path.length && Math.random() < dt * .3) goTo(c, randFree(kit[0].tiles, 'staff') ?? tileOf(c), true);
     c.status = soon ? 'Kitchen stocked for the meal' : 'Waiting for the next meal';
     return;
   }
   if (c.path.length) return;
+  if (c.st === 'deliver') { const q = c.deliver; c.deliver = null; c.carry = false; c.st = 'idle'; if (q && inmates.includes(q) && q.needMeal) { q.mealReady = true; q.mealBy = c.name; q.redo = true; } return; }
   const j = c.job;
   if (c.st === 'toFridge') { c.st = 'fridge'; c.t = .8; }
   else if (c.st === 'fridge') { if ((c.t -= dt) <= 0) { const s = stand(j.cooker, c); if (s != null && goTo(c, s)) { c.st = 'toCook'; c.status = 'Cooking'; } else c.st = 'idle'; } }
@@ -1180,7 +1206,7 @@ function startVisits() {
   for (const r of validRooms(R.VISITATION)) for (const tb of objTiles([r], 'table')) {
     if (visits.some(v => !v.done && v.table === tb)) continue;
     const sides = nbrs(tb).filter(t => r.tiles.includes(t) && !blocked(t, 'inmate')); if (sides.length < 2) continue;
-    const p = inmates.filter(x => housed(x) && actOf(x) === 'Visits' && !x.visit && !x.sick && x.home != null && !punActive(x, 'No visits') && !x.sol && !confined(x) && !busyInmate(x)).sort((a, b) => a.n.family - b.n.family)[0];
+    const p = inmates.filter(x => housed(x) && x.rec.cls !== 'DeathRow' && actOf(x) === 'Visits' && !x.visit && !x.sick && x.home != null && !punActive(x, 'No visits') && !x.sol && !confined(x) && !busyInmate(x)).sort((a, b) => a.n.family - b.n.family)[0];
     if (!p || p.n.family > 85) return;
     const v = person('visitor', (Math.random() < .5 ? 1 : COLS - 2) * T, (BUILD_ROWS + .5) * T); v.shirt = pick(SHIRTS);
     if (!goTo(v, sides[0], false)) continue;
@@ -1261,9 +1287,9 @@ const PROGS = {
   'Education': { staff: 'teacher', room: 9, hrs: 8, cert: 'GED certificate', beh: 8, par: 10, elig: ['Minimum', 'Medium', 'Maximum', 'Protective'] },
   'Vocational training': { staff: 'teacher', room: 8, hrs: 10, cert: 'Trade certificate', beh: 6, par: 14, elig: ['Minimum', 'Medium', 'Protective'] },
   'Life skills': { staff: 'teacher', room: 9, hrs: 4, cert: 'Life skills certificate', beh: 6, par: 6, elig: ['Minimum', 'Medium', 'Maximum', 'Protective', 'Insane'] },
-  'Anger management': { staff: 'psychologist', room: 9, hrs: 5, cert: 'Anger management completion', beh: 12, par: 10, elig: CLS },
+  'Anger management': { staff: 'psychologist', room: 9, hrs: 5, cert: 'Anger management completion', beh: 12, par: 10, elig: ['Minimum', 'Medium', 'Maximum', 'Protective', 'Insane'] },
   'Substance recovery': { staff: 'psychologist', room: 9, hrs: 6, cert: 'Recovery program completion', beh: 8, par: 12, elig: ['Minimum', 'Medium', 'Maximum', 'Protective', 'Insane'] },
-  'Psychiatric treatment': { staff: 'psychiatrist', room: 9, hrs: 4, cert: 'Psychiatric treatment course', beh: 6, par: 6, elig: ['DeathRow', 'Insane'], repeat: true }
+  'Psychiatric treatment': { staff: 'psychiatrist', room: 9, hrs: 4, cert: 'Psychiatric treatment course', beh: 6, par: 6, elig: ['Insane'], repeat: true }
 };
 const PROG_NAMES = Object.keys(PROGS);
 const STAFF_ROOM_NAME = { 9: 'classroom', 8: 'workshop' };
@@ -1559,7 +1585,7 @@ function updateShakeGuard(g, dt) {
 
 /* ---------- Programs ---------- */
 function chooseProgram(p) {
-  const r = p.rec; if (r.prog || curDay() < (r.progRetry || 0)) return;
+  const r = p.rec; if (r.cls === 'DeathRow') return; if (r.prog || curDay() < (r.progRetry || 0)) return;
   const opts = PROG_NAMES.filter(n => PROGS[n].elig.includes(r.cls) && (PROGS[n].repeat || !r.certs.includes(PROGS[n].cert))).map(n => {
     let w = 1; if (n === 'Anger management' && r.traits.includes('Aggressive')) w = 4; if (n === 'Psychiatric treatment') w = 6; if (n === 'Vocational training' && r.traits.includes('Hardworking')) w = 3; if (n === 'Education' && r.traits.includes('Introverted')) w = 2; return [n, w];
   });
@@ -1626,6 +1652,18 @@ function paroleScore(p) {
   if (r.cls === 'Insane') s += ((r.psych ?? 50) - 55) * .5;
   return Math.round(clamp(s));
 }
+// death row appeal hearings: the inmate is escorted to the office for the ruling, then back to their cell
+function startAppealHearings() {
+  const due = inmates.filter(p => housed(p) && p.rec.appeal && p.rec.appeal.hearing && !p.appealTrip);
+  if (!due.length) return;
+  const off = validRooms(R.OFFICE)[0] || validRooms(R.VISITATION)[0];
+  for (const p of due) {
+    const t = off ? (randFree(off.tiles, 'staff') ?? off.tiles[0]) : null;
+    if (t == null) { p.rec.appeal.hearing = null; processAppeal(p, curDay()); continue; }
+    p.appealTrip = { tile: t }; p.task = null; p.redo = true;
+    toastFn(`${p.name} is being escorted to their ${APPEAL_STAGES[p.rec.appeal.stage].toLowerCase()} hearing`);
+  }
+}
 function holdHearings(force) {
   const day = curDay(), due = inmates.filter(p => housed(p) && p.rec.parole && !p.rec.life && day >= p.rec.parole);
   if (!due.length) { if (force) toastFn('No inmates are due a parole hearing'); return; }
@@ -1656,7 +1694,7 @@ function dailyRecords(day) {
     if (!housed(p)) continue; const r = p.rec;
     if (r.cls !== 'DeathRow' && !r.life && r.release && day >= r.release) { toastFn(`${p.name} has served their sentence and is being released`); release(p, 'Sentence served'); continue; }
     if (r.cls === 'Insane') r.psych = clamp((r.psych ?? 50) - 4 + psychiatrists.length * 2 + (confined(p) ? 4 : 0));
-    if (r.cls === 'DeathRow') processAppeal(p, day);
+    if (r.cls === 'DeathRow') { const a = r.appeal; if (a && !a.exec && day >= a.next) a.hearing = day; else processAppeal(p, day); if (r.prog) { r.prog = null; r.progH = 0; } }
     if (!r.prog) chooseProgram(p);
     if (!r.hidden && p.visitedToday && Math.random() < .08) r.hidden = pick(CONTRABAND);
     p.visitedToday = false;
@@ -1710,6 +1748,7 @@ function onHourManage(h) {
   if (now.length && (fresh || !sessions.length)) startSessions();
   else if (!now.length && sessions.length) endSessions();
   if (h === 10) holdHearings(false);
+  if (h === 11) startAppealHearings();
   if (h === 14 && S.m.wantShake) { S.m.wantShake = false; startShakedown(false); }
 }
 
@@ -1926,7 +1965,7 @@ function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').classLi
 function closeSheet() { $('#sheet').classList.remove('show'); }
 function openStaff() {
   const row = (kind, label, list, desc) => `<div class="srow"><div><b>${label}</b> <span class="mut">× ${list.length}</span><div class="mut small">${desc}</div></div><div class="row"><button class="btn" data-dismiss="${kind}" ${list.length ? '' : 'disabled'}>Dismiss</button><button class="btn pri" data-hire="${kind}">Hire ${fmt(HIRE[kind])}</button></div></div>`;
-  openSheet(`<h2>Staff</h2>${row('worker', 'Construction workers', workers, `Fetch materials and build everything you plan. ${fmt(WAGE.worker)}/day each.`)}${row('guard', 'Guards', guards, `Search new arrivals, lock and unlock cell doors, patrol. ${fmt(WAGE.guard)}/day each.`)}${row('cook', 'Cooks', cooks, `Cook in the kitchen and fill the serving tables before meals. ${fmt(WAGE.cook)}/day each.`)}${row('doctor', 'Doctors', doctors, `Treat sick and injured inmates in the infirmary. ${fmt(WAGE.doctor)}/day each.`)}${row('teacher', 'Teachers', teachers, `Teach Education, Life skills and Vocational training (classroom or workshop). ${fmt(WAGE.teacher)}/day each.`)}${row('psychologist', 'Psychologists', psychologists, `Run Anger management and Substance recovery. ${fmt(WAGE.psychologist)}/day each.`)}${row('psychiatrist', 'Psychiatrists', psychiatrists, `Treat death row and criminally insane inmates; keep them stable. ${fmt(WAGE.psychiatrist)}/day each.`)}
+  openSheet(`<h2>Staff</h2>${row('worker', 'Construction workers', workers, `Fetch materials and build everything you plan. ${fmt(WAGE.worker)}/day each.`)}${row('guard', 'Guards', guards, `Search new arrivals, lock and unlock cell doors, patrol. ${fmt(WAGE.guard)}/day each.`)}${row('cook', 'Cooks', cooks, `Cook in the kitchen and fill the serving tables before meals. ${fmt(WAGE.cook)}/day each.`)}${row('doctor', 'Doctors', doctors, `Treat sick and injured inmates in the infirmary. ${fmt(WAGE.doctor)}/day each.`)}${row('teacher', 'Teachers', teachers, `Teach Education, Life skills and Vocational training (classroom or workshop). ${fmt(WAGE.teacher)}/day each.`)}${row('psychologist', 'Psychologists', psychologists, `Run Anger management and Substance recovery. ${fmt(WAGE.psychologist)}/day each.`)}${row('psychiatrist', 'Psychiatrists', psychiatrists, `Treat criminally insane inmates and keep them stable. ${fmt(WAGE.psychiatrist)}/day each.`)}
     <p class="mut small">Each inmate brings ${fmt(FUND_RATE.Minimum)}–${fmt(FUND_RATE.DeathRow)} a day in government funding depending on their class, paid at midnight along with wages.</p>`);
 }
 document.addEventListener('click', e => {
@@ -2110,7 +2149,8 @@ function reportOverview() {
   if (live.some(p => p.rec.prog) && !has(R.CLASSROOM)) warn.push('Inmates want programs but there is no classroom (desk + 2 chairs).');
   if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'teacher') && !teachers.length) warn.push('Inmates signed up for classes — hire a teacher.');
   if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'psychologist') && !psychologists.length) warn.push('Inmates signed up for therapy — hire a psychologist.');
-  if (live.some(p => p.rec.cls === 'Insane' || p.rec.cls === 'DeathRow') && !psychiatrists.length) warn.push('Death row and criminally insane inmates need a psychiatrist.');
+  if (live.some(p => p.rec.cls === 'Insane') && !psychiatrists.length) warn.push('Criminally insane inmates need a psychiatrist.');
+  if (live.some(p => p.rec.cls === 'DeathRow')) { const drc = live.filter(p => p.rec.cls === 'DeathRow').map(homeRoom).filter(Boolean); if (drc.some(r => !objTiles([r], 'shower').length || !objTiles([r], 'tv').concat(objTiles([r], 'weights')).length || !objTiles([r], 'phone').length)) warn.push('Death row inmates never leave their cells — give each death row cell a shower, a TV or weights and a phone booth (the Death row cell in Ready-made has them all).'); if (!cooks.length) warn.push('Death row meals are brought to the cell by a cook — hire one (a guard brings it late otherwise).'); }
   for (const c of CLS) if (live.some(p => p.rec.cls === c && p.rec.prog) && !regimeOf(c).includes('Programs')) warn.push(`The ${CLS_L[c].toLowerCase()} regime has no Programs hours, so their classes never run.`);
   if (inmates.some(p => p.home == null && housed(p))) warn.push(`${inmates.filter(p => p.home == null && housed(p)).length} inmate(s) have no bed that accepts their class — check cell security.`);
   const sick = inmates.filter(p => p.sick).length, waiting = inmates.filter(p => p.processed === false).length, today = S.m.day.incN || 0;
@@ -2316,6 +2356,7 @@ const TPL_DOOR = { D: 1, J: 2, S: 3, G: 4 };
 const TEMPLATES = [
   { n: 'Cell', z: 1, floor: 1, m: ['#####', '#b.t#', '#...#', '#...#', '##J##'] },
   { n: 'Double cell', z: 1, floor: 1, m: ['#####', '#b.b#', '#...#', '#t..#', '#...#', '##J##'] },
+  { n: 'Death row cell', z: 1, sec: 5, floor: 11, m: ['#####', '#b.t#', '#...#', '#h.v#', '#g.p#', '##J##'] },
   { n: 'Solitary', z: 12, floor: 1, m: ['####', '#..#', '#..#', '#J##'] },
   { n: 'Holding cell', z: 2, floor: 1, m: ['######', '#nnnn#', '#....#', '#....#', '##J###'] },
   { n: 'Canteen', z: 3, floor: 2, m: ['##########', '#s.......#', '#........#', '#.T..T.T.#', '#........#', '#.T..T.T.#', '#........#', '####D#####'] },
@@ -2364,6 +2405,7 @@ function placeTemplate(k, cx, cy) {
   for (const c of P.cells) if (TPL_DOOR[c.ch]) { if (!S.wallT[c.i]) planWalls({ x: c.i % COLS, y: Math.floor(c.i / COLS), w: 1, h: 1 }, t.out ? 2 : 1); { const x = c.i % COLS, y = Math.floor(c.i / COLS); for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const n = I(x + dx, y + dy); if (inb(x + dx, y + dy) && S.objT[n] === OK.tree) { S.objT[n] = S.objS[n] = 0; dirty(n); } } } if (!S.doorT[c.i]) planDoor(c.i, TPL_DOOR[c.ch]); }
   for (const c of P.cells) if (TPL_OBJ[c.ch]) { if (S.objT[c.i] === OK.tree) { S.objT[c.i] = S.objS[c.i] = 0; } planObj(c.i, OK[TPL_OBJ[c.ch]], autoRot(c.i)); }
   paintZone({ x: P.ox + 1, y: P.oy + 1, w: P.w - 2, h: P.h - 2 }, t.z);
+  if (t.sec) { for (const c of P.cells) if (!c.edge) S.sec[c.i] = t.sec; assignCells(); }
   markDirty(); toastFn(`${t.n} planned — workers are on their way (${fmt(P.cost)})`);
 }
 function tplIcon(t) {
@@ -2700,7 +2742,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 10 14:27 UTC</p>
+    <p class="mut small">Version: Dec 10 15:05 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 

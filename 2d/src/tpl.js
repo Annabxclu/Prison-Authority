@@ -6,6 +6,7 @@ const TPL_DOOR = { D: 1, J: 2, S: 3, G: 4 };
 const TEMPLATES = [
   { n: 'Cell', z: 1, floor: 1, m: ['#####', '#b.t#', '#...#', '#...#', '##J##'] },
   { n: 'Double cell', z: 1, floor: 1, m: ['#####', '#b.b#', '#...#', '#t..#', '#...#', '##J##'] },
+  { n: 'Death row cell', z: 1, sec: 5, floor: 11, m: ['#####', '#b.t#', '#...#', '#h.v#', '#g.p#', '##J##'] },
   { n: 'Solitary', z: 12, floor: 1, m: ['####', '#..#', '#..#', '#J##'] },
   { n: 'Holding cell', z: 2, floor: 1, m: ['######', '#nnnn#', '#....#', '#....#', '##J###'] },
   { n: 'Canteen', z: 3, floor: 2, m: ['##########', '#s.......#', '#........#', '#.T..T.T.#', '#........#', '#.T..T.T.#', '#........#', '####D#####'] },
@@ -54,6 +55,7 @@ function placeTemplate(k, cx, cy) {
   for (const c of P.cells) if (TPL_DOOR[c.ch]) { if (!S.wallT[c.i]) planWalls({ x: c.i % COLS, y: Math.floor(c.i / COLS), w: 1, h: 1 }, t.out ? 2 : 1); { const x = c.i % COLS, y = Math.floor(c.i / COLS); for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const n = I(x + dx, y + dy); if (inb(x + dx, y + dy) && S.objT[n] === OK.tree) { S.objT[n] = S.objS[n] = 0; dirty(n); } } } if (!S.doorT[c.i]) planDoor(c.i, TPL_DOOR[c.ch]); }
   for (const c of P.cells) if (TPL_OBJ[c.ch]) { if (S.objT[c.i] === OK.tree) { S.objT[c.i] = S.objS[c.i] = 0; } planObj(c.i, OK[TPL_OBJ[c.ch]], autoRot(c.i)); }
   paintZone({ x: P.ox + 1, y: P.oy + 1, w: P.w - 2, h: P.h - 2 }, t.z);
+  if (t.sec) { for (const c of P.cells) if (!c.edge) S.sec[c.i] = t.sec; assignCells(); }
   markDirty(); toastFn(`${t.n} planned — workers are on their way (${fmt(P.cost)})`);
 }
 function tplIcon(t) {

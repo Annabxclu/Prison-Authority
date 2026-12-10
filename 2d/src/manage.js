@@ -50,9 +50,9 @@ const PROGS = {
   'Education': { staff: 'teacher', room: 9, hrs: 8, cert: 'GED certificate', beh: 8, par: 10, elig: ['Minimum', 'Medium', 'Maximum', 'Protective'] },
   'Vocational training': { staff: 'teacher', room: 8, hrs: 10, cert: 'Trade certificate', beh: 6, par: 14, elig: ['Minimum', 'Medium', 'Protective'] },
   'Life skills': { staff: 'teacher', room: 9, hrs: 4, cert: 'Life skills certificate', beh: 6, par: 6, elig: ['Minimum', 'Medium', 'Maximum', 'Protective', 'Insane'] },
-  'Anger management': { staff: 'psychologist', room: 9, hrs: 5, cert: 'Anger management completion', beh: 12, par: 10, elig: CLS },
+  'Anger management': { staff: 'psychologist', room: 9, hrs: 5, cert: 'Anger management completion', beh: 12, par: 10, elig: ['Minimum', 'Medium', 'Maximum', 'Protective', 'Insane'] },
   'Substance recovery': { staff: 'psychologist', room: 9, hrs: 6, cert: 'Recovery program completion', beh: 8, par: 12, elig: ['Minimum', 'Medium', 'Maximum', 'Protective', 'Insane'] },
-  'Psychiatric treatment': { staff: 'psychiatrist', room: 9, hrs: 4, cert: 'Psychiatric treatment course', beh: 6, par: 6, elig: ['DeathRow', 'Insane'], repeat: true }
+  'Psychiatric treatment': { staff: 'psychiatrist', room: 9, hrs: 4, cert: 'Psychiatric treatment course', beh: 6, par: 6, elig: ['Insane'], repeat: true }
 };
 const PROG_NAMES = Object.keys(PROGS);
 const STAFF_ROOM_NAME = { 9: 'classroom', 8: 'workshop' };
@@ -348,7 +348,7 @@ function updateShakeGuard(g, dt) {
 
 /* ---------- Programs ---------- */
 function chooseProgram(p) {
-  const r = p.rec; if (r.prog || curDay() < (r.progRetry || 0)) return;
+  const r = p.rec; if (r.cls === 'DeathRow') return; if (r.prog || curDay() < (r.progRetry || 0)) return;
   const opts = PROG_NAMES.filter(n => PROGS[n].elig.includes(r.cls) && (PROGS[n].repeat || !r.certs.includes(PROGS[n].cert))).map(n => {
     let w = 1; if (n === 'Anger management' && r.traits.includes('Aggressive')) w = 4; if (n === 'Psychiatric treatment') w = 6; if (n === 'Vocational training' && r.traits.includes('Hardworking')) w = 3; if (n === 'Education' && r.traits.includes('Introverted')) w = 2; return [n, w];
   });
@@ -415,6 +415,18 @@ function paroleScore(p) {
   if (r.cls === 'Insane') s += ((r.psych ?? 50) - 55) * .5;
   return Math.round(clamp(s));
 }
+// death row appeal hearings: the inmate is escorted to the office for the ruling, then back to their cell
+function startAppealHearings() {
+  const due = inmates.filter(p => housed(p) && p.rec.appeal && p.rec.appeal.hearing && !p.appealTrip);
+  if (!due.length) return;
+  const off = validRooms(R.OFFICE)[0] || validRooms(R.VISITATION)[0];
+  for (const p of due) {
+    const t = off ? (randFree(off.tiles, 'staff') ?? off.tiles[0]) : null;
+    if (t == null) { p.rec.appeal.hearing = null; processAppeal(p, curDay()); continue; }
+    p.appealTrip = { tile: t }; p.task = null; p.redo = true;
+    toastFn(`${p.name} is being escorted to their ${APPEAL_STAGES[p.rec.appeal.stage].toLowerCase()} hearing`);
+  }
+}
 function holdHearings(force) {
   const day = curDay(), due = inmates.filter(p => housed(p) && p.rec.parole && !p.rec.life && day >= p.rec.parole);
   if (!due.length) { if (force) toastFn('No inmates are due a parole hearing'); return; }
@@ -445,7 +457,7 @@ function dailyRecords(day) {
     if (!housed(p)) continue; const r = p.rec;
     if (r.cls !== 'DeathRow' && !r.life && r.release && day >= r.release) { toastFn(`${p.name} has served their sentence and is being released`); release(p, 'Sentence served'); continue; }
     if (r.cls === 'Insane') r.psych = clamp((r.psych ?? 50) - 4 + psychiatrists.length * 2 + (confined(p) ? 4 : 0));
-    if (r.cls === 'DeathRow') processAppeal(p, day);
+    if (r.cls === 'DeathRow') { const a = r.appeal; if (a && !a.exec && day >= a.next) a.hearing = day; else processAppeal(p, day); if (r.prog) { r.prog = null; r.progH = 0; } }
     if (!r.prog) chooseProgram(p);
     if (!r.hidden && p.visitedToday && Math.random() < .08) r.hidden = pick(CONTRABAND);
     p.visitedToday = false;
@@ -499,6 +511,7 @@ function onHourManage(h) {
   if (now.length && (fresh || !sessions.length)) startSessions();
   else if (!now.length && sessions.length) endSessions();
   if (h === 10) holdHearings(false);
+  if (h === 11) startAppealHearings();
   if (h === 14 && S.m.wantShake) { S.m.wantShake = false; startShakedown(false); }
 }
 

@@ -135,7 +135,8 @@ function reportOverview() {
   if (live.some(p => p.rec.prog) && !has(R.CLASSROOM)) warn.push('Inmates want programs but there is no classroom (desk + 2 chairs).');
   if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'teacher') && !teachers.length) warn.push('Inmates signed up for classes — hire a teacher.');
   if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'psychologist') && !psychologists.length) warn.push('Inmates signed up for therapy — hire a psychologist.');
-  if (live.some(p => p.rec.cls === 'Insane' || p.rec.cls === 'DeathRow') && !psychiatrists.length) warn.push('Death row and criminally insane inmates need a psychiatrist.');
+  if (live.some(p => p.rec.cls === 'Insane') && !psychiatrists.length) warn.push('Criminally insane inmates need a psychiatrist.');
+  if (live.some(p => p.rec.cls === 'DeathRow')) { const drc = live.filter(p => p.rec.cls === 'DeathRow').map(homeRoom).filter(Boolean); if (drc.some(r => !objTiles([r], 'shower').length || !objTiles([r], 'tv').concat(objTiles([r], 'weights')).length || !objTiles([r], 'phone').length)) warn.push('Death row inmates never leave their cells — give each death row cell a shower, a TV or weights and a phone booth (the Death row cell in Ready-made has them all).'); if (!cooks.length) warn.push('Death row meals are brought to the cell by a cook — hire one (a guard brings it late otherwise).'); }
   for (const c of CLS) if (live.some(p => p.rec.cls === c && p.rec.prog) && !regimeOf(c).includes('Programs')) warn.push(`The ${CLS_L[c].toLowerCase()} regime has no Programs hours, so their classes never run.`);
   if (inmates.some(p => p.home == null && housed(p))) warn.push(`${inmates.filter(p => p.home == null && housed(p)).length} inmate(s) have no bed that accepts their class — check cell security.`);
   const sick = inmates.filter(p => p.sick).length, waiting = inmates.filter(p => p.processed === false).length, today = S.m.day.incN || 0;
