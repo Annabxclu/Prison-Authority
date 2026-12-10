@@ -1,6 +1,11 @@
 /* ================= Tools, toolbar and input ================= */
 const $ = s => document.querySelector(s);
-let tool = 'look', sub = { wall: 1, floor: 1, door: 1, obj: OK.bed, zone: 1 }, rot = 0;
+let tool = 'look', sub = { wall: 1, floor: 1, door: 1, obj: OK.bed, zone: 1 }, rot = -1, pickObj = null;
+const FACE = ['↑', '→', '↓', '←'];
+// auto-turn: put the object's back against a neighbouring wall
+function autoRot(i) { const x = i % COLS, y = (i - x) / COLS; const w = (dx, dy) => inb(x + dx, y + dy) && S.wallT[I(x + dx, y + dy)]; return w(0, -1) ? 0 : w(1, 0) ? 1 : w(0, 1) ? 2 : w(-1, 0) ? 3 : 0; }
+const rotFor = i => rot < 0 ? autoRot(i) : rot;
+const nextRot = () => { rot = rot >= 3 ? -1 : rot + 1; };
 const TOOLS = [
   ['look', 'Look'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['bulldoze', 'Demolish'], ['|'], ['regime', 'Regime'], ['inmates', 'Inmates'], ['policy', 'Policy'], ['report', 'Report'], ['staff', 'Staff'], ['bus', 'Bus']
 ];
@@ -26,12 +31,12 @@ function toolIcon(t) { if (t === 'wall') return sub.wall === 2 ? ICONS.fence : I
 function hintText() {
   const two = ' Two fingers (or right-drag) move the map.';
   switch (tool) {
-    case 'look': return 'Look: tap a person or a room for details. Red labels show rooms that still need something. Drag to move around, pinch or scroll to zoom.';
+    case 'look': return 'Look: tap a person, object or room for details. Red labels show rooms that still need something. Drag to move around, pinch or scroll to zoom.';
     case 'found': return `Building: drag a rectangle to lay a concrete floor with brick walls around it (${fmt(FLOORS[1].c)}/tile + ${fmt(WALLS[1].c)}/wall).` + two;
     case 'wall': return `${WALLS[sub.wall].n}: drag a rectangle for its outline, or a straight line. ${fmt(WALLS[sub.wall].c)} per tile.` + two;
     case 'floor': return `${FLOORS[sub.floor].n}: drag to lay or replace floor. ${fmt(FLOORS[sub.floor].c)} per tile.` + two;
     case 'door': return `${DOORS[sub.door].n} (${DOORS[sub.door].d}): tap a wall or fence. ${fmt(DOORS[sub.door].c)}.` + two;
-    case 'obj': return `${OBJ[sub.obj].n}: tap to place, ${fmt(OBJ[sub.obj].c)}. ${OBJ[sub.obj].out ? 'Can go indoors or out.' : 'Needs an indoor floor.'} Use ↻ to turn it.` + two;
+    case 'obj': return `${OBJ[sub.obj].n}: tap to place, ${fmt(OBJ[sub.obj].c)}. ${OBJ[sub.obj].out ? 'Can go indoors or out.' : 'Needs an indoor floor.'} It turns to back onto the nearest wall by itself — tap a placed object to turn it again. To move one, use Look, tap it and choose Move.` + two;
     case 'zone': return sub.zone ? `${ROOMS[sub.zone].n}: drag over an area to mark it. ${roomNeedText(sub.zone)}` : 'Remove room: drag over a room to take its room type off. Walls, floors and furniture stay.';
     case 'bulldoze': return 'Demolish: drag over anything to remove it. Finished work gives half the money back; blueprints give it all back.' + two;
   }
@@ -48,7 +53,7 @@ function renderBar() {
     zone: [[0, 'Remove room', ICONS.erase]].concat(ROOMS.map((Z, k) => Z && [k, Z.n, ICONS.zone[k]]).filter(Boolean))
   }[tool];
   const sb = $('#subbar');
-  if (items) { sb.innerHTML = (tool === 'obj' ? `<button data-rot="1"><img src="${ICONS.rotate}" alt="">Turn</button><span class="gap"></span>` : '') + items.map(([k, l, ic]) => `<button data-sub="${k}" class="${sub[tool] === k ? 'on' : ''}"><img src="${ic}" alt="">${esc(l)}</button>`).join(''); sb.classList.add('show'); }
+  if (items) { sb.innerHTML = (tool === 'obj' ? `<button data-rot="1" class="turnb"><img src="${ICONS.rotate}" alt="">${rot < 0 ? 'Turn: auto' : 'Turn: ' + FACE[rot]}</button><span class="gap"></span>` : '') + items.map(([k, l, ic]) => `<button data-sub="${k}" class="${sub[tool] === k ? 'on' : ''}"><img src="${ic}" alt="">${esc(l)}</button>`).join(''); sb.classList.add('show'); }
   else sb.classList.remove('show');
   $('#hint').textContent = hintText();
 }
@@ -57,7 +62,7 @@ function bindDock() {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tool) { const t = b.dataset.tool; if (t === 'staff') return openStaff(); if (t === 'regime') return openRegime(); if (t === 'report') return openReport(); if (t === 'inmates') return openRoster(); if (t === 'policy') return openPolicy(); if (t === 'bus') return callBus(false); tool = t; ghost = null; }
     if (b.dataset.sub != null) sub[tool] = +b.dataset.sub;
-    if (b.dataset.rot) rot = (rot + 1) % 4;
+    if (b.dataset.rot) nextRot();
     renderBar();
   });
 }
@@ -97,7 +102,7 @@ function bindInput() {
     if (!S || $('#title').classList.contains('show') || e.target.closest('input,select,textarea')) return;
     const k = e.key.toLowerCase(), step = 60;
     if (k === 'arrowleft' || k === 'a') cam.x += step; else if (k === 'arrowright' || k === 'd') cam.x -= step; else if (k === 'arrowup' || k === 'w') cam.y += step; else if (k === 'arrowdown' || k === 's') cam.y -= step;
-    else if (k === 'r') { rot = (rot + 1) % 4; renderBar(); } else if (k === ' ') { setSpeed(speed ? 0 : 1); e.preventDefault(); } else if ((e.ctrlKey || e.metaKey) && k === 'z') { undo(); } else if (k === 'escape') { if (pickMove) { pickMove = null; toastFn('Move cancelled'); } tool = 'look'; renderBar(); } else return;
+    else if (k === 'r') { nextRot(); renderBar(); } else if (k === ' ') { setSpeed(speed ? 0 : 1); e.preventDefault(); } else if ((e.ctrlKey || e.metaKey) && k === 'z') { undo(); } else if (k === 'escape') { if (pickObj != null) { pickObj = null; $('#hint').textContent = hintText(); toastFn('Move cancelled'); } if (pickMove) { pickMove = null; toastFn('Move cancelled'); } tool = 'look'; renderBar(); } else return;
     clampCam();
   });
 }
@@ -106,7 +111,8 @@ function updateGhost(a, b) {
   if (tool === 'door' || tool === 'obj') {
     const ok = buildable(b.x, b.y); const i = ok ? I(b.x, b.y) : 0;
     const price = tool === 'door' ? DOORS[sub.door].c : OBJ[sub.obj].c;
-    ghost = { tiles: ok ? [i] : [], bad: !ok || price > S.money, text: `${tool === 'door' ? DOORS[sub.door].n : OBJ[sub.obj].n} ${fmt(price)}`, obj: tool === 'obj' ? sub.obj : 0, rot };
+    if (tool === 'obj' && ok && S.objT[i] && S.objT[i] !== OK.tree) { ghost = { tiles: [i], bad: false, text: `Tap to turn the ${OBJ[S.objT[i]].n.toLowerCase()}` }; return; }
+    ghost = { tiles: ok ? [i] : [], bad: !ok || price > S.money, text: `${tool === 'door' ? DOORS[sub.door].n : OBJ[sub.obj].n} ${fmt(price)}`, obj: tool === 'obj' ? sub.obj : 0, rot: ok ? rotFor(i) : 0 };
     return;
   }
   const r = rectOf(a, b); let tiles = tool === 'wall' || (tool === 'found' && false) ? outlineTiles(r) : rectTiles(r);
@@ -120,7 +126,7 @@ function updateGhost(a, b) {
 }
 function act(a, b) {
   const r = rectOf(a, b);
-  if (tool === 'door' || tool === 'obj') { if (!buildable(b.x, b.y)) return; snapshot(); if (tool === 'door') planDoor(I(b.x, b.y), sub.door); else planObj(I(b.x, b.y), sub.obj, rot); }
+  if (tool === 'door' || tool === 'obj') { if (!buildable(b.x, b.y)) return; const i = I(b.x, b.y); if (tool === 'obj' && S.objT[i] && S.objT[i] !== OK.tree) { snapshot(); turnObj(i); return; } snapshot(); if (tool === 'door') planDoor(i, sub.door); else planObj(i, sub.obj, rotFor(i)); }
   else if (tool === 'found') { snapshot(); planFoundation(r); }
   else if (tool === 'wall') { snapshot(); planWalls(r, sub.wall); }
   else if (tool === 'floor') { snapshot(); planFloor(r, sub.floor); }
@@ -131,17 +137,21 @@ function act(a, b) {
 
 /* ---------- Selection info ---------- */
 function selectAt(p) {
+  if (pickObj != null) { const t = tileAt(p); return placeMovedObj(inb(t.x, t.y) ? I(t.x, t.y) : null); }
   if (pickMove) { const t = tileAt(p); return tryMove(inb(t.x, t.y) ? roomAt(I(t.x, t.y)) : null); }
   const w = toWorld(p); let best = null, bd = 18;
   for (const a of agents()) { const d = Math.hypot(a.x - w.x, a.y - w.y); if (d < bd) { bd = d; best = a; } }
-  if (!best) { const t = tileAt(p); if (inb(t.x, t.y)) best = roomAt(I(t.x, t.y)) || null; }
+  if (!best) { const t = tileAt(p); if (inb(t.x, t.y)) { const i = I(t.x, t.y); best = S.objT[i] && S.objT[i] !== OK.tree ? { objAt: i } : roomAt(i) || null; } }
   selected = best; showInfo();
 }
 let infoHtml = '', infoKey = '';
 function showInfo() {
   const el = $('#info'); if (!selected) { el.classList.remove('show'); return; }
   const a = selected; let h;
-  if (a.tiles) {
+  if (a.objAt != null) {
+    const i = a.objAt; if (!S.objT[i]) { selected = null; return showInfo(); } const O = OBJ[S.objT[i]], r = roomAt(i);
+    h = `<h3>${esc(O.n)}</h3><div class="mut">${S.objS[i] === 2 ? 'Built' : 'Planned — waiting for workers'} · pointing ${FACE[S.objR[i] || 0]}${r && r.zone ? ' · in the ' + esc(ROOMS[r.zone].n.toLowerCase()) : ''}</div>`;
+  } else if (a.tiles) {
     const Z = a.zone ? ROOMS[a.zone] : null;
     h = `<h3>${Z ? esc(Z.n) : 'Unmarked area'}</h3><div class="mut">${a.tiles.length} tiles${a.outdoor ? ' · outdoors' : a.enclosed ? ' · enclosed' : ' · not enclosed'}${a.doors.size ? ` · ${a.doors.size} door${a.doors.size > 1 ? 's' : ''}` : ''}</div>`;
     if (Z) h += `<div style="margin-top:6px">${a.valid ? '<span class="ok">✓ Working room</span>' : `<span class="bad">Needs ${esc(a.need.join(', '))}</span>`}</div>`;

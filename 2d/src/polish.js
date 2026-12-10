@@ -2,7 +2,7 @@
 let alertsSeen = 0, pickMove = null, followSel = false;
 
 /* ---------- Alerts: every notable message is kept in a feed; tap to jump to who it's about ---------- */
-const QUIET = /^(Not enough money|Removed the |That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
+const QUIET = /^(Not enough money|Removed the |Moved the |That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
 function subjectOf(msg) { let best = null; for (const a of agents()) if (a.name && msg.includes(a.name) && (!best || msg.indexOf(a.name) < msg.indexOf(best.name))) best = a; return best; }
 function pushAlert(msg) {
   if (!S || !S.m || QUIET.test(msg)) return;
@@ -109,3 +109,33 @@ function drawNight(c, v, na) {
   for (const r of rooms) { if (r.outdoor || !r.enclosed || !r.zone || (sleep && (r.zone === R.CELL || r.zone === R.SOLITARY))) continue; for (const t of r.tiles) { const x = cam.x + (t % COLS) * ts, y = cam.y + Math.floor(t / COLS) * ts; if (x < -ts || y < -ts || x > v.w || y > v.h) continue; c.fillRect(x, y, ts, ts); } }
   c.globalCompositeOperation = 'source-over';
 }
+
+/* ---------- Turning and moving placed objects ---------- */
+function turnObj(i) { S.objR[i] = ((S.objR[i] || 0) + 1) % 4; dirty(i); markDirty(); if (selected && selected.objAt === i) { infoHtml = ''; showInfo(); } }
+function placeMovedObj(to) {
+  const from = pickObj; pickObj = null; $('#hint').textContent = hintText();
+  if (from == null || !S.objT[from]) return;
+  if (to == null || to === from) { toastFn('Move cancelled'); return; }
+  const o = S.objT[from], O = OBJ[o], r0 = S.objR[from], built = S.objS[from] === 2;
+  if (S.wallT[to] || S.doorT[to] || S.objT[to]) { toastFn('That tile is taken — tap an empty tile'); pickObj = from; return; }
+  if (!O.out && !(S.floorS[to] && FLOORS[S.floorT[to]].indoor)) { toastFn(`${O.n}s go on an indoor floor`); pickObj = from; return; }
+  if (!O.walk) { const x = to % COLS, y = (to - x) / COLS; for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (inb(x + dx, y + dy) && S.doorT[I(x + dx, y + dy)]) { toastFn('That would block a doorway'); pickObj = from; return; } }
+  snapshot();
+  const fx = from % COLS, fy = (from - fx) / COLS;
+  if (!built) { demolish({ x: fx, y: fy, w: 1, h: 1 }); planObj(to, o, rot < 0 ? autoRot(to) : r0); }
+  else {
+    S.objT[to] = o; S.objS[to] = 2; S.objR[to] = rot < 0 ? autoRot(to) : r0; S.objT[from] = S.objS[from] = S.objR[from] = 0;
+    if (S.servings && S.servings[from]) { S.servings[to] = S.servings[from]; delete S.servings[from]; }
+    for (const p of inmates) if (p.home === from) { p.home = to; p.redo = true; }
+    dirty(from); dirty(to); onBuilt(to); recomputeRooms(); inmates.forEach(p => { if (p.task && (p.task.tile === from)) p.redo = true; });
+  }
+  selected = { objAt: to }; infoHtml = ''; infoKey = ''; showInfo(); markDirty();
+  toastFn(`Moved the ${O.n.toLowerCase()}`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-oturn],[data-omove],[data-odel]'); if (!b || !selected || selected.objAt == null) return;
+  const i = selected.objAt;
+  if (b.dataset.oturn) { snapshot(); turnObj(i); }
+  if (b.dataset.omove) { pickObj = i; $('#hint').textContent = `Tap where the ${OBJ[S.objT[i]].n.toLowerCase()} should go. Press Esc or tap the same spot to cancel.`; }
+  if (b.dataset.odel) { snapshot(); const x = i % COLS, y = (i - x) / COLS, n = OBJ[S.objT[i]].n; const ref = demolish({ x, y, w: 1, h: 1 }); selected = null; showInfo(); markDirty(); toastFn(`Removed the ${n.toLowerCase()}${ref ? ' — ' + fmt(ref) + ' back' : ''}`); }
+});
