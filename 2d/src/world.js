@@ -1,7 +1,7 @@
 /* ================= World state ================= */
 let S = null;                  // the saved game
 let COLS = 0, ROWS = 0, N = 0, BUILD_ROWS = 0, WW = 0, WH = 0;
-const ARR = ['floorT', 'floorS', 'wallT', 'wallS', 'doorT', 'doorS', 'objT', 'objS', 'objR', 'zone', 'locked', 'sec', 'acc'];
+const ARR = ['floorT', 'floorS', 'wallT', 'wallS', 'doorT', 'doorS', 'objT', 'objS', 'objR', 'zone', 'locked', 'sec', 'acc', 'plan'];
 // restricted areas: acc 0 = anyone, 1 = staff only, 2.. = only that security class (CLS order)
 let pathCls = null;
 const areaName = v => v === 1 ? 'Staff only' : CLS_S[CLS[v - 2]] + ' only';

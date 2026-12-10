@@ -64,6 +64,7 @@ function render(now) {
       const e = (dx, dy) => { const nx = x + dx, ny = y + dy; return !(nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS) || S.acc[ny * COLS + nx] !== v; };
       c.beginPath(); if (e(0, -1)) { c.moveTo(x * T, y * T); c.lineTo(x * T + T, y * T); } if (e(0, 1)) { c.moveTo(x * T, y * T + T); c.lineTo(x * T + T, y * T + T); } if (e(-1, 0)) { c.moveTo(x * T, y * T); c.lineTo(x * T, y * T + T); } if (e(1, 0)) { c.moveTo(x * T + T, y * T); c.lineTo(x * T + T, y * T + T); } c.stroke(); c.setLineDash([]);
     } }
+  drawPlanTiles(c, tx0, ty0, tx1, ty1);
   for (const p of S.pallets) drawPallet(c, p);
   for (const k in (S.servings || {})) { const n = S.servings[k]; if (!n || S.objT[k] !== OK.serving) continue; const x = (k % COLS) * T + T - 4, y = Math.floor(k / COLS) * T + 2; c.fillStyle = '#1f6f43'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = "700 10px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + .5); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
   for (const p of inmates) if (p.searchProg > 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(p.x - 14, p.y - 26, 28, 5); c.fillStyle = p.sick ? '#8fe0a0' : '#7fb3ff'; c.fillRect(p.x - 14, p.y - 26, 28 * p.searchProg, 5); }
@@ -93,6 +94,7 @@ function render(now) {
     const tw = ctx.measureText(t).width; ctx.fillStyle = r.valid ? 'rgba(18,60,30,.88)' : 'rgba(90,24,24,.88)'; rr(ctx, sx - tw / 2 - 7, sy - 10, tw + 14, 20, 6); ctx.fill();
     ctx.fillStyle = r.valid ? '#bff3c7' : '#ffc2c2'; ctx.fillText(t, sx, sy);
   }
+  drawPlanNotes(ctx, v);
   if (ghost && ghost.text) { const t = ghost.tiles[0] ?? 0, gx = ghost.cx ?? ((t % COLS) + .5) * T, gy = ghost.cy ?? Math.floor(t / COLS) * T; const sx = cam.x + gx * cam.s, sy = cam.y + gy * cam.s - 16; const tw = ctx.measureText(ghost.text).width; ctx.fillStyle = ghost.bad ? '#b8322f' : '#1f5f8f'; rr(ctx, sx - tw / 2 - 7, sy - 10, tw + 14, 20, 6); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(ghost.text, sx, sy); }
   ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
 }

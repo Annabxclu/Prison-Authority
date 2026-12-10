@@ -1,13 +1,13 @@
 /* ================= Tools, toolbar and input ================= */
 const $ = s => document.querySelector(s);
-let tool = 'look', sub = { wall: 1, floor: 1, door: 1, obj: OK.bed, zone: 1, area: 1, tpl: 0 }, rot = -1, pickObj = null;
+let tool = 'look', sub = { wall: 1, floor: 1, door: 1, obj: OK.bed, zone: 1, area: 1, tpl: 0, plan: 1 }, rot = -1, pickObj = null;
 const FACE = ['↑', '→', '↓', '←'];
 // auto-turn: put the object's back against a neighbouring wall
 function autoRot(i) { const x = i % COLS, y = (i - x) / COLS; const w = (dx, dy) => inb(x + dx, y + dy) && S.wallT[I(x + dx, y + dy)]; return w(0, -1) ? 0 : w(1, 0) ? 1 : w(0, 1) ? 2 : w(-1, 0) ? 3 : 0; }
 const rotFor = i => rot < 0 ? autoRot(i) : rot;
 const nextRot = () => { rot = rot >= 3 ? -1 : rot + 1; };
 const TOOLS = [
-  ['look', 'Look'], ['tpl', 'Ready-made'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['area', 'Areas'], ['bulldoze', 'Demolish'], ['|'], ['regime', 'Regime'], ['inmates', 'Inmates'], ['policy', 'Policy'], ['report', 'Report'], ['staff', 'Staff'], ['bus', 'Bus']
+  ['look', 'Look'], ['plan', 'Plan'], ['tpl', 'Ready-made'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['area', 'Areas'], ['bulldoze', 'Demolish'], ['|'], ['regime', 'Regime'], ['inmates', 'Inmates'], ['policy', 'Policy'], ['report', 'Report'], ['staff', 'Staff'], ['bus', 'Bus']
 ];
 let ICONS = null;
 function makeIcons() {
@@ -22,6 +22,8 @@ function makeIcons() {
     staff: P('worker'), regime: thumb(g => { g.fillStyle = '#e7edf3'; g.beginPath(); g.arc(16, 16, 12, 0, 7); g.fill(); g.strokeStyle = '#1d2329'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(16, 16); g.lineTo(16, 8); g.moveTo(16, 16); g.lineTo(22, 19); g.stroke(); }), report: thumb(g => { g.fillStyle = '#c9a46a'; g.fillRect(7, 4, 18, 24); g.fillStyle = '#f4efe6'; g.fillRect(9, 8, 14, 18); g.fillStyle = '#5a6a7a'; for (let k = 0; k < 4; k++) g.fillRect(11, 11 + k * 4, 10 - (k % 2) * 3, 2); }), bus: thumb(g => drawBusAt(g, -40, 6)), inmates: thumb(g => drawPerson(g, Object.assign(person('inmate', 16, 17), { dir: Math.PI / 2, skin: '#b97a52', hair: '#2a1d14', bald: false, rec: { cls: 'Medium' } }), 0)), policy: thumb(g => { g.fillStyle = '#d9dee3'; g.fillRect(8, 4, 16, 22); g.fillStyle = '#8a949c'; g.fillRect(12, 2, 8, 5); g.fillStyle = '#e5484d'; g.fillRect(11, 10, 3, 3); g.fillRect(11, 16, 3, 3); g.fillStyle = '#5a6a7a'; g.fillRect(16, 11, 6, 1.5); g.fillRect(16, 17, 6, 1.5); }), rotate: thumb(g => { g.strokeStyle = '#dfe6ec'; g.lineWidth = 3; g.beginPath(); g.arc(16, 16, 9, -1.2, 4); g.stroke(); g.fillStyle = '#dfe6ec'; g.beginPath(); g.moveTo(20, 2); g.lineTo(26, 8); g.lineTo(18, 10); g.fill(); })
   };
   ICONS.tpl = TEMPLATES.map(tplIcon);
+  ICONS.plan = {}; for (const v of [1, 2, 3, 20].concat(PLAN_AREAS.map((a, k) => 10 + k))) ICONS.plan[v] = thumb(g => { const col = v === 20 ? '#ffd166' : planCol(v); if (v >= 10 && v < 20) { g.fillStyle = col + '88'; g.fillRect(4, 4, 24, 24); g.strokeStyle = col; g.setLineDash([4, 3]); g.lineWidth = 2; g.strokeRect(4, 4, 24, 24); } else if (v === 2) { g.fillStyle = col; g.fillRect(8, 8, 16, 16); g.strokeStyle = '#7a5a10'; g.lineWidth = 2; g.strokeRect(8, 8, 16, 16); } else if (v === 20) { g.fillStyle = col; rr(g, 3, 9, 26, 14, 4); g.fill(); g.fillStyle = '#7a5a10'; g.beginPath(); g.arc(8, 16, 3, 0, 7); g.fill(); } else { g.strokeStyle = col; g.lineWidth = v === 3 ? 2.5 : 4; g.setLineDash([5, 3]); g.strokeRect(6, 6, 20, 20); } });
+  ICONS.planTool = thumb(g => { g.fillStyle = '#e8eef3'; g.fillRect(5, 4, 22, 24); g.strokeStyle = '#5aa9e6'; g.lineWidth = 1; for (let k = 8; k < 28; k += 5) { g.beginPath(); g.moveTo(5, k); g.lineTo(27, k); g.stroke(); } g.strokeStyle = '#2c4f8a'; g.lineWidth = 2.5; g.setLineDash([3, 2]); g.strokeRect(9, 9, 13, 12); });
   ICONS.floor = FLOORS.map((F, k) => F && thumb(g => { g.fillStyle = F.col; g.fillRect(3, 3, 26, 26); g.strokeStyle = 'rgba(0,0,0,.2)'; g.strokeRect(3.5, 3.5, 25, 25); if (F.grid) { g.beginPath(); g.moveTo(16, 3); g.lineTo(16, 29); g.moveTo(3, 16); g.lineTo(29, 16); g.stroke(); } if (F.checker) { g.fillStyle = F.checker; g.fillRect(3, 3, 13, 13); g.fillRect(16, 16, 13, 13); } if (F.plank) { g.beginPath(); for (let y = 9; y < 29; y += 6) { g.moveTo(3, y); g.lineTo(29, y); } g.stroke(); } }));
   ICONS.door = DOORS.map((D, k) => D && thumb(g => { g.save(); g.translate(16, 16); if (k === 4 || k === 5) { g.fillStyle = k === 5 ? '#c9a21a' : '#6b737a'; g.fillRect(-16, -3, 4, 6); g.fillRect(12, -3, 4, 6); g.strokeStyle = '#c9d0d6'; g.strokeRect(-12, -3, 24, 6); } else { g.fillStyle = '#3a3e43'; g.fillRect(-16, -7, 4, 14); g.fillRect(12, -7, 4, 14); g.fillStyle = k === 2 ? '#8a949c' : k === 3 ? '#4f6f96' : '#9a7048'; g.fillRect(-12, -4, 24, 8); if (k === 2) { g.fillStyle = '#5c656d'; for (let x = -9; x < 12; x += 5) g.fillRect(x, -4, 1.6, 8); } if (k === 3) { g.fillStyle = '#f2c230'; g.fillRect(-12, -1, 24, 2); } } g.restore(); }));
   ICONS.obj = OBJ.map((O, k) => O && thumb(g => drawObj(g, k, 0, 0, 0, false)));
@@ -29,11 +31,12 @@ function makeIcons() {
   ICONS.zone = ROOMS.map(Z => Z && thumb(g => { g.fillStyle = Z.col + '66'; g.fillRect(3, 3, 26, 26); g.strokeStyle = Z.col; g.lineWidth = 2.5; g.strokeRect(3, 3, 26, 26); }));
   ICONS.erase = thumb(g => { g.strokeStyle = '#e5484d'; g.lineWidth = 4; g.beginPath(); g.moveTo(8, 8); g.lineTo(24, 24); g.moveTo(24, 8); g.lineTo(8, 24); g.stroke(); });
 }
-function toolIcon(t) { if (t === 'tpl') return ICONS.tpl[sub.tpl]; if (t === 'area') return sub.area ? ICONS.area[sub.area] : ICONS.erase; if (t === 'wall') return sub.wall === 2 ? ICONS.fence : ICONS.wall; if (t === 'floor') return ICONS.floor[sub.floor]; if (t === 'door') return ICONS.door[sub.door]; if (t === 'obj') return ICONS.obj[sub.obj]; if (t === 'zone') return sub.zone ? ICONS.zone[sub.zone] : ICONS.erase; return ICONS[t]; }
+function toolIcon(t) { if (t === 'plan') return ICONS.planTool; if (t === 'tpl') return ICONS.tpl[sub.tpl]; if (t === 'area') return sub.area ? ICONS.area[sub.area] : ICONS.erase; if (t === 'wall') return sub.wall === 2 ? ICONS.fence : ICONS.wall; if (t === 'floor') return ICONS.floor[sub.floor]; if (t === 'door') return ICONS.door[sub.door]; if (t === 'obj') return ICONS.obj[sub.obj]; if (t === 'zone') return sub.zone ? ICONS.zone[sub.zone] : ICONS.erase; return ICONS[t]; }
 function hintText() {
   const two = ' Two fingers (or right-drag) move the map.';
   switch (tool) {
     case 'look': return 'Look: tap a person, object or room for details. Red labels show rooms that still need something. Drag to move around, pinch or scroll to zoom.';
+    case 'plan': return (sub.plan === 0 ? 'Erase: drag over plan marks and notes to remove them.' : sub.plan === 2 ? 'Door: tap a planned wall where a door should go.' : sub.plan === 20 ? 'Note: tap to pin a reminder on the map.' : sub.plan === 1 || sub.plan === 3 ? `${sub.plan === 1 ? 'Wall' : 'Fence'} line: drag a rectangle (or a straight line) to sketch it.` : 'Area: drag to colour a space — e.g. where each block or yard will go.') + ' Plans are free and nothing gets built until you tap Build plan.' + two;
     case 'tpl': return `${TEMPLATES[sub.tpl].n}: tap where it should go to plan the whole room — walls, floor, door, furniture and room type. Use the Door button to choose which side the door is on.` + two;
     case 'found': return `Building: drag a rectangle to lay a concrete floor with brick walls around it (${fmt(FLOORS[1].c)}/tile + ${fmt(WALLS[1].c)}/wall).` + two;
     case 'wall': return `${WALLS[sub.wall].n}: drag a rectangle for its outline, or a straight line. ${fmt(WALLS[sub.wall].c)} per tile.` + two;
@@ -51,6 +54,7 @@ function renderBar() {
   $('#bar').innerHTML = TOOLS.map(([t, l]) => t === '|' ? '<span class="gap"></span>' : `<button data-tool="${t}" class="${tool === t ? 'on' : ''}"><img src="${toolIcon(t)}" alt="">${l}</button>`).join('');
   const items = {
     wall: [1, 2].map(k => [k, WALLS[k].n, k === 2 ? ICONS.fence : ICONS.wall]),
+    plan: [[1, 'Wall line', ICONS.plan[1]], [3, 'Fence line', ICONS.plan[3]], [2, 'Door', ICONS.plan[2]]].concat(PLAN_AREAS.map(([n], k) => [10 + k, n + ' area', ICONS.plan[10 + k]]), [[20, 'Note', ICONS.plan[20]], [0, 'Erase', ICONS.erase]]),
     tpl: TEMPLATES.map((t, k) => [k, t.n, ICONS.tpl[k]]),
     floor: FLOORS.map((F, k) => F && [k, F.n, ICONS.floor[k]]).filter(Boolean),
     door: DOORS.map((D, k) => D && [k, D.n, ICONS.door[k]]).filter(Boolean),
@@ -59,13 +63,13 @@ function renderBar() {
     zone: [[0, 'Remove room', ICONS.erase]].concat(ROOMS.map((Z, k) => Z && [k, Z.n, ICONS.zone[k]]).filter(Boolean))
   }[tool];
   const sb = $('#subbar');
-  if (items) { sb.innerHTML = (tool === 'tpl' ? `<button data-trot="1" class="turnb"><img src="${ICONS.rotate}" alt="">Door: ${['bottom', 'left', 'top', 'right'][tplRot]}</button><span class="gap"></span>` : '') + (tool === 'obj' ? `<button data-rot="1" class="turnb"><img src="${ICONS.rotate}" alt="">${rot < 0 ? 'Turn: auto' : 'Turn: ' + FACE[rot]}</button><span class="gap"></span>` : '') + items.map(([k, l, ic]) => `<button data-sub="${k}" class="${sub[tool] === k ? 'on' : ''}"><img src="${ic}" alt="">${esc(l)}</button>`).join(''); sb.classList.add('show'); }
+  if (items) { sb.innerHTML = (tool === 'plan' ? `<button data-planbuild="1" class="turnb"><img src="${ICONS.found || ICONS.planTool}" alt="">Build plan</button><button data-planhide="1"><img src="${ICONS.planTool}" alt="">${planHidden ? 'Show plan' : 'Hide plan'}</button><button data-planclear="1"><img src="${ICONS.erase}" alt="">Clear all</button><span class="gap"></span>` : '') + (tool === 'tpl' ? `<button data-trot="1" class="turnb"><img src="${ICONS.rotate}" alt="">Door: ${['bottom', 'left', 'top', 'right'][tplRot]}</button><span class="gap"></span>` : '') + (tool === 'obj' ? `<button data-rot="1" class="turnb"><img src="${ICONS.rotate}" alt="">${rot < 0 ? 'Turn: auto' : 'Turn: ' + FACE[rot]}</button><span class="gap"></span>` : '') + items.map(([k, l, ic]) => `<button data-sub="${k}" class="${sub[tool] === k ? 'on' : ''}"><img src="${ic}" alt="">${esc(l)}</button>`).join(''); sb.classList.add('show'); }
   else sb.classList.remove('show');
   $('#hint').textContent = hintText();
 }
 function bindDock() {
   $('.dock').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
+    const b = e.target.closest('button'); if (!b || b.dataset.planbuild || b.dataset.planhide || b.dataset.planclear) return;
     if (b.dataset.tool) { const t = b.dataset.tool; if (t === 'staff') return openStaff(); if (t === 'regime') return openRegime(); if (t === 'report') return openReport(); if (t === 'inmates') return openRoster(); if (t === 'policy') return openPolicy(); if (t === 'bus') return callBus(false); tool = t; ghost = null; }
     if (b.dataset.sub != null) sub[tool] = +b.dataset.sub;
     if (b.dataset.rot) nextRot();
@@ -113,8 +117,9 @@ function bindInput() {
     clampCam();
   });
 }
-function hover(p) { const t = tileAt(p); if (tool === 'door' || tool === 'obj' || tool === 'tpl') updateGhost(t, t); else ghost = null; }
+function hover(p) { const t = tileAt(p); if (tool === 'door' || tool === 'obj' || tool === 'tpl' || (tool === 'plan' && (sub.plan === 2 || sub.plan === 20))) updateGhost(t, t); else ghost = null; }
 function updateGhost(a, b) {
+  if (tool === 'plan') { if (sub.plan === 2 || sub.plan === 20) { const ok = buildable(b.x, b.y); ghost = { tiles: ok ? [I(b.x, b.y)] : [], bad: !ok, text: sub.plan === 2 ? 'Plan a door · free' : 'Add a note' }; return; } const r = rectOf(a, b); ghost = { tiles: sub.plan === 1 || sub.plan === 3 ? outlineTiles(r) : rectTiles(r), bad: false, text: `${sub.plan ? (sub.plan === 1 ? 'Plan walls' : sub.plan === 3 ? 'Plan fence' : PLAN_AREAS[sub.plan - 10][0] + ' area') : 'Erase plan'} · ${r.w}×${r.h} · free`, cx: (r.x + r.w / 2) * T, cy: r.y * T }; return; }
   if (tool === 'tpl') { const P = tplAt(sub.tpl, b.x, b.y), bad = P.bad || (P.cost > S.money && !S.m.test ? 'Not enough money' : ''); ghost = { tiles: P.cells.map(c => c.i), bad: !!bad, text: bad ? `${P.t.n} — ${bad}` : `${P.t.n} ${fmt(P.cost)}`, objs: bad ? [] : P.cells.filter(c => TPL_OBJ[c.ch]).map(c => ({ i: c.i, o: OK[TPL_OBJ[c.ch]] })), walls: P.cells.filter(c => c.edge).map(c => c.i), cx: (P.ox + P.w / 2) * T, cy: P.oy * T }; return; }
   if (tool === 'door' || tool === 'obj') {
     const ok = buildable(b.x, b.y); const i = ok ? I(b.x, b.y) : 0;
@@ -136,6 +141,7 @@ function updateGhost(a, b) {
 function act(a, b) {
   const r = rectOf(a, b);
   if (tool === 'tpl') { placeTemplate(sub.tpl, b.x, b.y); return; }
+  if (tool === 'plan') { if (!buildable(b.x, b.y)) return; if (sub.plan === 20) return openNote(b.x, b.y); snapshot(); if (sub.plan === 2) { S.plan[I(b.x, b.y)] = 2; dirty(I(b.x, b.y)); markDirty(); } else paintPlan(r, sub.plan); return; }
   if (tool === 'door' || tool === 'obj') { if (!buildable(b.x, b.y)) return; const i = I(b.x, b.y); if (tool === 'obj' && S.objT[i] && S.objT[i] !== OK.tree) { snapshot(); turnObj(i); return; } snapshot(); if (tool === 'door') planDoor(i, sub.door); else planObj(i, sub.obj, rotFor(i)); }
   else if (tool === 'found') { snapshot(); planFoundation(r); }
   else if (tool === 'wall') { snapshot(); planWalls(r, sub.wall); }
