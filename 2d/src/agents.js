@@ -1,6 +1,6 @@
 /* ================= People, vehicles and their behaviour ================= */
 let workers = [], guards = [], inmates = [], truck = null, bus = null, now = 0;
-const agents = () => workers.concat(guards, cooks, doctors, visitors, inmates);
+const agents = () => workers.concat(guards, cooks, doctors, teachers, psychologists, psychiatrists, visitors, inmates);
 function person(kind, x, y) { return { kind, name: pick(FN) + ' ' + pick(LN), x, y, dir: -Math.PI / 2, phase: 0, path: [], skin: pick(SKIN), hair: pick(HAIR), bald: Math.random() < .2, status: '', bubble: null, sleep: false, carry: false, work: 0, st: 'idle', jobs: [] }; }
 const sidewalk = x => I(Math.max(0, Math.min(COLS - 1, x)), BUILD_ROWS);
 const tileOf = a => I(Math.max(0, Math.min(COLS - 1, Math.floor(a.x / T))), Math.max(0, Math.min(ROWS - 1, Math.floor(a.y / T))));
@@ -30,8 +30,9 @@ function astar(start, goal, who) {
   if (!found) return null;
   const path = []; for (let c = goal; c !== start && c >= 0; c = CAME[c]) path.push(c); return path.reverse();
 }
-function goTo(a, goal, jitter) {
-  const p = astar(tileOf(a), goal, a.kind === 'inmate' ? 'inmate' : 'staff'); if (!p) return false;
+function goTo(a, goal, jitter, who) {
+  if (goal == null) return false;
+  const p = astar(tileOf(a), goal, who || (a.kind === 'inmate' ? (a.processed === false ? 'arrival' : 'inmate') : 'staff')); if (!p) return false;
   a.path = p.map(center); if (jitter && a.path.length) { const l = a.path[a.path.length - 1]; l.x += (Math.random() - .5) * 12; l.y += (Math.random() - .5) * 12; }
   return true;
 }
@@ -118,11 +119,6 @@ function drawVehicles(c) { if (truck) drawTruckAt(c, truck.x, truck.y, truck.loa
 
 /* ---------- Inmates ---------- */
 function cellSlots() { return validRooms(R.CELL).flatMap(r => r.beds); }
-function assignCells() {
-  const slots = new Set(cellSlots()), taken = new Set();
-  for (const p of inmates) { if (p.home != null && slots.has(p.home) && !taken.has(p.home)) taken.add(p.home); else if (p.home != null) { p.home = null; p.redo = true; } }
-  for (const p of inmates) if (p.home == null && p.processed !== false) { const free = [...slots].find(s => !taken.has(s)); if (free != null) { p.home = free; taken.add(free); p.redo = true; } }
-}
 const freeCells = () => { const used = new Set(inmates.map(p => p.home)); return cellSlots().filter(s => !used.has(s)).length; };
 function roomsChanged() { if (inmates) assignCells(); }
 const randFree = tiles => { const w = (tiles || []).filter(t => !blocked(t, 'inmate')); return w.length ? pick(w) : null; };
@@ -132,7 +128,7 @@ function updateIntake(p) {
   if (p.intake === 'new' || p.intake === 'outside') {
     const r = pick(rec); const benches = r.tiles.filter(t => S.objT[t] === OK.bench && S.objS[t] === 2 && !inmates.some(o => o !== p && o.seat === t));
     const t = benches.length ? benches[0] : randFree(r.tiles); p.seat = t;
-    if (t != null && goTo(p, t, false)) { p.intake = 'walking'; p.status = 'Walking to reception for intake'; p.bubble = null; } else { p.status = 'Can\'t reach reception'; p.bubble = '?'; }
+    if (t != null && goTo(p, t, false, 'arrival')) { p.intake = 'walking'; p.status = 'Walking to reception for intake'; p.bubble = null; } else { p.status = 'Can\'t reach reception'; p.bubble = '?'; }
     return;
   }
   if (p.intake === 'walking' && !p.path.length) p.intake = 'waiting';
@@ -140,6 +136,9 @@ function updateIntake(p) {
 }
 function updateInmate(p, gm, hourChanged) {
   if (p.processed === false) { if (p.intake !== 'searching') updateIntake(p); return; }
+  if (p.leaving) { if (!p.path.length) removeInmate(p, p.leaving); return; }
+  if (updateIncidentInmate(p, gm)) { updateNeeds(p, gm); return; }
+  if (p.escort) { updateNeeds(p, gm); if (p.escort.walking && !p.path.length) { p.escort = null; p.redo = true; guards.forEach(g => { if (g.target === p) { g.st = 'idle'; g.target = null; } }); } else if (!p.escort.walking) { p.status = guards.length ? 'Waiting for a guard to escort them to solitary' : 'Walking to solitary (no guards)'; if (!guards.length) { p.escort.walking = true; goTo(p, p.sol, false, 'staff'); } } return; }
   updateInmateLife(p, gm, hourChanged);
 }
 
@@ -147,42 +146,36 @@ function updateInmate(p, gm, hourChanged) {
 function callBus(auto) {
   if (bus) { if (!auto) toastFn('The bus is already on its way'); return; }
   if (!validRooms(R.RECEPTION).length) { if (!auto) toastFn('Build a Reception room first (desk, chair and bench) — new arrivals are searched there before going to cells'); return; }
-  const n = Math.min(6, freeCells() - inmates.filter(p => p.processed === false).length);
-  if (n <= 0) { if (!auto) toastFn('No empty cells: finish a cell (walls, door, bed, toilet, marked as a Cell)'); return; }
-  bus = { x: -200, st: 'in', n, t: 0 }; if (!auto) toastFn(`A bus with ${n} inmate${n > 1 ? 's' : ''} is on its way`);
+  const load = pickBusLoad(6), n = load.length;
+  if (n <= 0) { if (!auto) toastFn(freeCells() ? 'No empty cells for the classes you accept — check cell security and intake in Policy' : 'No empty cells: finish a cell (walls, door, bed, toilet, marked as a Cell)'); return; }
+  bus = { x: -200, st: 'in', n, load, t: 0 }; if (!auto) toastFn(`A bus with ${n} inmate${n > 1 ? 's' : ''} is on its way`);
 }
 function updateBus(dt) {
   if (!bus) return; const stopX = Math.floor(COLS / 2) * T - 80;
   if (bus.st === 'in') { bus.x = Math.min(stopX, bus.x + 260 * dt); if (bus.x >= stopX) { bus.st = 'stop'; bus.t = 0; } }
-  else if (bus.st === 'stop') { bus.t += dt; if (bus.n > 0 && bus.t > .5) { bus.t = 0; bus.n--; const p = person('inmate', (Math.floor(COLS / 2) + .5) * T, (BUILD_ROWS + .5) * T); p.home = null; p.processed = false; p.intake = 'new'; p.n = freshNeeds(); inmates.push(p); S.stats.arrivals++; assignCells(); } if (bus.n <= 0 && bus.t > 1) bus.st = 'out'; }
+  else if (bus.st === 'stop') { bus.t += dt; if (bus.n > 0 && bus.t > .5) { bus.t = 0; bus.n--; const p = person('inmate', (Math.floor(COLS / 2) + .5) * T, (BUILD_ROWS + .5) * T); p.home = null; p.processed = false; p.intake = 'new'; p.n = freshNeeds(); makeRecord(p, bus.load[bus.load.length - 1 - bus.n] || 'Medium'); inmates.push(p); S.stats.arrivals++; assignCells(); } if (bus.n <= 0 && bus.t > 1) bus.st = 'out'; }
   else { bus.x += 300 * dt; if (bus.x > WW + 120) bus = null; }
 }
 
 /* ---------- Staff ---------- */
-const STAFF_LIST = k => ({ worker: workers, guard: guards, cook: cooks, doctor: doctors })[k];
-const STAFF_NAME = { worker: 'a construction worker', guard: 'a guard', cook: 'a cook', doctor: 'a doctor' };
+const STAFF_LIST = k => ({ worker: workers, guard: guards, cook: cooks, doctor: doctors, teacher: teachers, psychologist: psychologists, psychiatrist: psychiatrists })[k];
+const STAFF_NAME = { worker: 'a construction worker', guard: 'a guard', cook: 'a cook', doctor: 'a doctor', teacher: 'a teacher', psychologist: 'a psychologist', psychiatrist: 'a psychiatrist' };
 function hire(kind) {
-  if (!spend(HIRE[kind])) return;
+  if (!spend(HIRE[kind], 'Hiring')) return;
   const p = person(kind, .5 * T, (BUILD_ROWS + .5) * T); STAFF_LIST(kind).push(p);
   goTo(p, sidewalk(4 + Math.floor(Math.random() * 6)), true); toastFn(`Hired ${STAFF_NAME[kind]}: ${p.name}`);
 }
-function dismiss(kind) { const list = STAFF_LIST(kind); if (!list.length) return; const p = list.pop(); if (kind === 'worker') releaseJobs(p); toastFn(`${p.name} has left`); }
+function dismiss(kind) { const list = STAFF_LIST(kind); if (!list.length) return; const p = list.pop(); if (kind === 'worker') releaseJobs(p); if (p.session) { sessions = sessions.filter(s => s !== p.session); p.session.seats.forEach(q => { q.session = null; q.redo = true; }); } toastFn(`${p.name} has left`); }
 
 /* ---------- Save / load people ---------- */
-function savePeople() { return { workers: workers.length, guards: guards.length, cooks: cooks.length, doctors: doctors.length, inmates: inmates.map(p => ({ n: p.name, s: p.skin, h: p.hair, b: p.bald, home: p.home, x: Math.round(p.x), y: Math.round(p.y), pr: p.processed !== false, f: p.flagged || null, nd: p.n, sk: !!p.sick })) }; }
+function savePeople() { return { workers: workers.length, guards: guards.length, cooks: cooks.length, doctors: doctors.length, teachers: teachers.length, psychologists: psychologists.length, psychiatrists: psychiatrists.length, inmates: inmates.filter(p => !p.leaving).map(p => ({ n: p.name, s: p.skin, h: p.hair, b: p.bald, home: p.home, x: Math.round(p.x), y: Math.round(p.y), pr: p.processed !== false, f: p.flagged || null, nd: p.n, sk: !!p.sick, r: p.rec, sol: p.sol })) }; }
 function loadPeople(o) {
-  workers = []; guards = []; inmates = []; cooks = []; doctors = []; visitors = []; visits = []; truck = null; bus = null;
+  workers = []; guards = []; inmates = []; cooks = []; doctors = []; teachers = []; psychologists = []; psychiatrists = []; visitors = []; visits = []; sessions = []; shake = null; truck = null; bus = null;
+  for (const [k, list, x] of [['teachers', teachers, 16], ['psychologists', psychologists, 20], ['psychiatrists', psychiatrists, 24]]) for (let n = 0; n < (o[k] || 0); n++) list.push(person(k.slice(0, -1), (x + n * 1.5) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.workers ?? 6); k++) workers.push(person('worker', (2 + k * 1.3) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.guards ?? 3); k++) guards.push(person('guard', (COLS - 6 + k * 2) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.cooks ?? 1); k++) cooks.push(person('cook', (8 + k * 1.5) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.doctors ?? 0); k++) doctors.push(person('doctor', (12 + k * 1.5) * T, (BUILD_ROWS + .5) * T));
-  for (const q of (o.inmates || [])) { const p = person('inmate', q.x, q.y); Object.assign(p, { name: q.n, skin: q.s, hair: q.h, bald: q.b, home: q.home, redo: true, processed: q.pr !== false, intake: q.pr === false ? 'new' : 'done', flagged: q.f || null, n: q.nd || freshNeeds(), sick: !!q.sk }); inmates.push(p); }
+  for (const q of (o.inmates || [])) { const p = person('inmate', q.x, q.y); Object.assign(p, { name: q.n, skin: q.s, hair: q.h, bald: q.b, home: q.home, redo: true, processed: q.pr !== false, intake: q.pr === false ? 'new' : 'done', flagged: q.f || null, n: q.nd || freshNeeds(), sick: !!q.sk, rec: q.r || null, sol: q.sol ?? null }); if (!p.rec) makeRecord(p, 'Medium'); else { p.rec.incDays = p.rec.incDays || []; p.rec.pun = p.rec.pun || []; p.rec.hist = p.rec.hist || []; p.rec.certs = p.rec.certs || []; } inmates.push(p); }
 }
 
-/* ---------- Day cycle & economy ---------- */
-function newDay(day) {
-  const inc = inmates.length * FUNDING, wages = workers.length * WAGE.worker + guards.length * WAGE.guard + cooks.length * WAGE.cook + doctors.length * WAGE.doctor;
-  dailyIllness();
-  S.money += inc - wages;
-  toastFn(`Day ${day}: ${fmt(inc)} funding for ${inmates.length} inmate${inmates.length === 1 ? '' : 's'}, ${fmt(wages)} wages`);
-}

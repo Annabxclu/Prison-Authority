@@ -42,7 +42,7 @@ button,input,select{font:inherit;color:inherit}
 .sub{display:none}.sub.show{display:flex}
 .hintbox{align-self:center;background:rgba(14,18,22,.88);color:#e7edf3;border-radius:10px;padding:5px 12px;font-size:13px;max-width:min(760px,100%);text-align:center}
 .info{position:absolute;left:10px;top:64px;width:min(300px,calc(100% - 20px));background:rgba(14,18,22,.94);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;font-size:14px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.35)}
-.info.show{display:block}.info h3{margin:0 0 2px;font-size:16px}
+.info{max-height:min(62vh,560px);overflow:auto}.info.show{display:block}.info h3{margin:0 0 2px;font-size:16px}
 .x{position:absolute;right:6px;top:4px;background:none;border:0;color:#aab6c2;font-size:22px;cursor:pointer;width:40px;height:40px}
 .mut{color:#9aa7b4}.small{font-size:13px}.ok{color:#8fe0a0}.bad{color:#ff9b9b}
 .toast{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:#2b1d10;color:#ffd7b0;border:1px solid var(--acc);border-radius:10px;padding:7px 14px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center;z-index:5}
@@ -92,6 +92,32 @@ input[type=text],input[type=email],input[type=password]{width:100%;min-height:44
 @media (max-width:700px){.rgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:700px){.pill.small#saveText,#counts{display:none}.toast{top:auto;bottom:220px}.top .pill{min-height:36px;padding:4px 10px}#counts{font-size:12px;gap:8px}.bar button{min-width:58px;height:56px}.bar button img{width:26px;height:26px}.info{top:auto;bottom:150px}}
 
+/* stage 3 */
+.ctag{display:inline-block;font:600 10px 'IBM Plex Mono',monospace;padding:1px 5px;border-radius:5px;vertical-align:1px}
+.kv{margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.kv em{font-style:normal;font-family:'IBM Plex Mono',monospace;font-size:12px}
+.mbar{display:inline-block;width:110px;height:7px;background:#0d1114;border-radius:4px;overflow:hidden}.mbar b{display:block;height:100%}
+.hist{display:block;line-height:1.35}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{min-height:36px;padding:0 10px;border:1px solid #36424e;border-radius:18px;background:#20272e;color:#dfe6ec;cursor:pointer;font-size:13px}
+.chip.on{background:#3a2a17;border-color:#a8692a;color:#ffcf9e}.chip.bad{color:#ffb0b0;border-color:#5a2a2a;background:#2a1717;min-height:26px;display:inline-flex;align-items:center}.chip.good{color:#a9f0c9;border-color:#2a5a3f}
+.tabs{display:flex;gap:4px;margin:0 0 12px;overflow-x:auto;border-bottom:1px solid #2a343e}
+.tabs button{min-height:40px;padding:0 12px;border:0;background:none;color:#aab6c2;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}.tabs button.on{color:#ffcf9e;border-bottom-color:#e8913a}
+.roster{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.rrow{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:8px 10px;border:1px solid #2a343e;border-radius:10px;background:#1b2229;color:inherit;cursor:pointer}.rrow:hover{border-color:#4a5866}.right{text-align:right}
+.prow{padding:10px 0;border-bottom:1px solid #2a343e}.prow select,.prow input{min-height:40px;background:#0d1114;color:#dfe6ec;border:1px solid #36424e;border-radius:8px;padding:0 8px}.prow input{width:70px}
+.mono{font-family:'IBM Plex Mono',monospace}.wnum{min-width:44px;text-align:center}
+.log .lrow,.lrow{padding:7px 0;border-bottom:1px solid #222b33}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media (max-width:560px){.two{grid-template-columns:1fr}}
+.card{background:#1b2229;border:1px solid #2a343e;border-radius:10px;padding:10px}
+.spread{display:flex;justify-content:space-between;gap:8px}
+.mchart{display:flex;align-items:flex-end;gap:8px;height:110px;margin:8px 0 6px;padding:0 4px}
+.mcol{flex:1;display:flex;align-items:flex-end;gap:2px;height:100%;position:relative;padding-bottom:16px}.mcol i{flex:1;display:block;border-radius:3px 3px 0 0;min-height:2px}.mcol i.in{background:#4cc38a}.mcol i.out{background:#e5484d}.mcol span{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:10px;color:#8a96a2}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th,.tbl td{text-align:right;padding:5px 6px;border-bottom:1px solid #222b33}.tbl th:first-child,.tbl td:first-child{text-align:left}.tbl th{color:#8a96a2;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.stats div{background:#1b2229;border:1px solid #2a343e;border-radius:10px;padding:8px;text-align:center}.stats b{display:block;font-size:20px}.stats span{font-size:12px;color:#8a96a2}
+.ok{color:#6fe0a6}.bad{color:#ff8f8f}
+#money.test{color:#b9a7ff}
+.prow .row{flex-wrap:nowrap;align-items:center;gap:6px;margin-top:6px}.prow select{flex:1;min-width:0;width:auto}.prow input{width:72px!important;flex:none}.prow .btn{flex:none}
+
 </style>
 </head>
 <body>
@@ -105,13 +131,13 @@ input[type=text],input[type=email],input[type=password]{width:100%;min-height:44
     <div class="pill small" id="saveText"></div>
   </div>
   <canvas id="mini" width="200" height="140" aria-label="Map overview — tap to jump"></canvas>
-  <div class="info" id="info"><button class="x" id="infoClose" aria-label="Close">×</button><div id="infoBody"></div></div>
+  <div class="info" id="info"><button class="x" id="infoClose" aria-label="Close">×</button><div id="infoBody"></div><div id="infoAct"></div></div>
   <div class="toast" id="toast"></div>
   <div class="dock"><div class="hintbox" id="hint"></div><div class="bar sub" id="subbar"></div><div class="bar" id="bar"></div></div>
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · early version (stage 2: prison life)</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · stage 3: running the prison</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -132,7 +158,8 @@ const DOORS = [null,
   { n: 'Door', c: 200, inmates: true, d: 'Anyone can use it' },
   { n: 'Jail door', c: 350, inmates: true, d: 'Barred door for cells' },
   { n: 'Staff door', c: 250, inmates: false, d: 'Inmates can\'t pass' },
-  { n: 'Gate', c: 150, inmates: true, d: 'For fences' }
+  { n: 'Gate', c: 150, inmates: true, d: 'For fences' },
+  { n: 'Staff gate', c: 250, inmates: false, d: 'Fence gate inmates can\'t pass' }
 ];
 const OBJ = [null,
   { k: 'bed', n: 'Bed', c: 150, walk: true },
@@ -176,11 +203,11 @@ const ROOMS = [null,
   { n: 'Deliveries', col: '#c8c8c8', outdoor: true, min: 4 },
   { n: 'Reception', col: '#ff9f6b', need: [['desk', 1], ['chair', 1], ['bench', 1]] }
 ];
-const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, INFIRMARY: 10, VISITATION: 11, COMMON: 15, DELIVERIES: 16, RECEPTION: 17 };
+const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, WORKSHOP: 8, CLASSROOM: 9, INFIRMARY: 10, VISITATION: 11, SOLITARY: 12, STAFFROOM: 13, OFFICE: 14, COMMON: 15, DELIVERIES: 16, RECEPTION: 17 };
 const SEARCH_TIME = 6; // seconds at 1x for a guard to search a new arrival
 const CONTRABAND = ['a homemade knife', 'a phone', 'drugs hidden in a shoe', 'a lighter', 'cash sewn into a jacket', 'a lock pick'];
 const WORK_TIME = { floor: .45, wall: .8, door: 1.2, obj: .8 };
-const FUNDING = 75, WAGE = { worker: 40, guard: 60, cook: 50, doctor: 90 }, HIRE = { worker: 500, guard: 800, cook: 600, doctor: 1200 };
+const FUNDING = 75, WAGE = { worker: 40, guard: 60, cook: 50, doctor: 90, teacher: 55, psychologist: 75, psychiatrist: 110 }, HIRE = { worker: 500, guard: 800, cook: 600, doctor: 1200, teacher: 700, psychologist: 1000, psychiatrist: 1500 };
 const SKIN = ['#f1c7a1', '#d9a47a', '#b97a52', '#8d5a3b', '#5e3b26'], HAIR = ['#2a1d14', '#5a3a1e', '#a46a2c', '#d8b26a', '#1a1a1a', '#7b7b7b'];
 const FN = ['Marcus', 'Tyrone', 'Luis', 'Omar', 'Derek', 'Kevin', 'Andre', 'Carlos', 'Shane', 'Victor', 'Malik', 'Travis', 'Ruben', 'Leon', 'Calvin', 'Sean', 'Rashad', 'Wesley', 'Hector', 'Jamal', 'Ivan', 'Dale', 'Frank', 'Hank', 'Pete', 'Rosa', 'Tina', 'Gwen', 'Nadia', 'Joyce'];
 const LN = ['Hayes', 'Stewart', 'Jimenez', 'Lee', 'Price', 'Ward', 'Brooks', 'Reyes', 'Foster', 'Bennett', 'Coleman', 'Ortiz', 'Palmer', 'Hunt', 'Gray', 'Mendoza', 'Russell', 'Butler', 'Webb', 'Kowalski', 'Nash', 'Dunn', 'Pike'];
@@ -192,7 +219,7 @@ const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(
 /* ================= World state ================= */
 let S = null;                  // the saved game
 let COLS = 0, ROWS = 0, N = 0, BUILD_ROWS = 0, WW = 0, WH = 0;
-const ARR = ['floorT', 'floorS', 'wallT', 'wallS', 'doorT', 'doorS', 'objT', 'objS', 'objR', 'zone', 'locked'];
+const ARR = ['floorT', 'floorS', 'wallT', 'wallS', 'doorT', 'doorS', 'objT', 'objS', 'objR', 'zone', 'locked', 'sec'];
 const I = (x, y) => y * COLS + x;
 const inb = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
 const buildable = (x, y) => inb(x, y) && y < BUILD_ROWS;
@@ -203,7 +230,7 @@ function setDims(cols, rows) { COLS = cols; ROWS = rows; N = cols * rows; BUILD_
 function newWorld(cfg) {
   const size = cfg.size === 'Large' ? [110, 80] : [72, 52];
   setDims(size[0], size[1]);
-  S = { v: 1, id: uid(), name: cfg.name, cols: COLS, rows: ROWS, money: cfg.money, tmin: 7 * 60, created: Date.now(), jobs: [], seq: 1, pallets: [], stats: { built: 0, deliveries: 0, arrivals: 0 }, regime: defaultRegime(), servings: {} };
+  S = { v: 1, id: uid(), name: cfg.name, cols: COLS, rows: ROWS, money: cfg.money, tmin: 7 * 60, created: Date.now(), jobs: [], seq: 1, pallets: [], stats: { built: 0, deliveries: 0, arrivals: 0 }, regime: defaultRegime(), servings: {}, m: newManage(cfg.test) };
   ARR.forEach(k => S[k] = new Uint8Array(N));
   // scatter some trees on the site
   for (let k = 0; k < N / 60; k++) { const x = Math.floor(Math.random() * COLS), y = Math.floor(Math.random() * (BUILD_ROWS - 2)); const i = I(x, y); S.objT[i] = OK.tree; S.objS[i] = 2; S.objR[i] = Math.floor(Math.random() * 4); }
@@ -214,7 +241,7 @@ function newWorld(cfg) {
 // who: 'inmate', 'visitor' or 'staff' (staff have keys to every door)
 function blocked(i, who) {
   if (S.doorS[i] === 1 && who === 'staff') return false; // planned doorway: staff can step through the gap
-  if (S.doorS[i] === 2) return who !== 'staff' && (!DOORS[S.doorT[i]].inmates || (who === 'inmate' && S.locked[i] >= 1));
+  if (S.doorS[i] === 2) return who !== 'staff' && ((!DOORS[S.doorT[i]].inmates && who !== 'arrival') || ((who === 'inmate' || who === 'arrival') && S.locked[i] >= 1));
   if (S.wallS[i] === 2) return true;
   if (S.objS[i] === 2 && !OBJ[S.objT[i]].walk) return true;
   return false;
@@ -226,7 +253,7 @@ function addJob(k, i, extra) { const j = Object.assign({ id: S.seq++, k, i, prog
 function jobAt(i, k) { return S.jobs.find(j => j.i === i && (!k || j.k === k)); }
 function rectTiles(r) { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (buildable(x, y)) out.push(I(x, y)); return out; }
 function outlineTiles(r) { if (r.w === 1 || r.h === 1) return rectTiles(r); return rectTiles(r).filter(i => { const x = i % COLS, y = (i - x) / COLS; return x === r.x || y === r.y || x === r.x + r.w - 1 || y === r.y + r.h - 1; }); }
-function spend(c) { if (S.money < c) { toastFn('Not enough money'); return false; } S.money -= c; return true; }
+function spend(c, cat) { if (!(S.m && S.m.test) && S.money < c) { toastFn('Not enough money'); return false; } money(-c, cat || 'Construction'); return true; }
 function clearTree(i) { if (S.objT[i] === OK.tree && S.objS[i] === 2) { S.objT[i] = S.objS[i] = 0; dirty(i); } }
 
 function planFloor(r, type) {
@@ -257,8 +284,8 @@ function planFoundation(r) {
   if (r.w < 3 || r.h < 3) { toastFn('A building needs to be at least 3×3'); return 0; }
   const tiles = rectTiles(r);
   const cost = tiles.filter(i => !S.floorS[i]).length * FLOORS[1].c + outlineTiles(r).filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[1].c;
-  if (cost > S.money) { toastFn(`Not enough money — this needs ${fmt(cost)}`); return 0; }
-  for (const i of tiles) if (!S.floorS[i]) { clearTree(i); S.money -= FLOORS[1].c; S.floorT[i] = 1; S.floorS[i] = 1; addJob('floor', i, { t: 1 }); dirty(i); }
+  if (cost > S.money && !S.m.test) { toastFn(`Not enough money — this needs ${fmt(cost)}`); return 0; }
+  for (const i of tiles) if (!S.floorS[i]) { clearTree(i); money(-FLOORS[1].c, 'Construction'); S.floorT[i] = 1; S.floorS[i] = 1; addJob('floor', i, { t: 1 }); dirty(i); }
   return planWalls(r, 1) + tiles.length;
 }
 function planDoor(i, type) {
@@ -286,7 +313,7 @@ function demolish(r) {
     if (S.floorT[i]) { refund += FLOORS[S.floorT[i]].c * half(S.floorS[i]); S.floorT[i] = S.floorS[i] = 0; }
     S.zone[i] = 0; S.jobs = S.jobs.filter(j => j.i !== i); dirty(i);
   }
-  S.money += refund; recomputeRooms(); return refund;
+  if (refund) money(refund, 'Demolition refunds'); recomputeRooms(); return refund;
 }
 const jobReady = j => j.k === 'door' ? S.wallS[j.i] === 2 : j.k === 'obj' ? (OBJ[S.objT[j.i]].out || S.floorS[j.i] >= 2) : true;
 function completeJob(j) {
@@ -367,7 +394,7 @@ function undo() {
 function b64(a) { let s = ''; for (let k = 0; k < a.length; k += 8192) s += String.fromCharCode.apply(null, a.subarray(k, k + 8192)); return btoa(s); }
 function unb64(s) { const b = atob(s), a = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) a[k] = b.charCodeAt(k); return a; }
 function serialize() {
-  const o = { v: 1, id: S.id, name: S.name, cols: S.cols, rows: S.rows, money: S.money, tmin: S.tmin, seq: S.seq, created: S.created, stats: S.stats, pallets: S.pallets, regime: S.regime,
+  const o = { v: 1, id: S.id, name: S.name, cols: S.cols, rows: S.rows, money: S.money, tmin: S.tmin, seq: S.seq, created: S.created, stats: S.stats, pallets: S.pallets, regime: S.regime, m: S.m,
     jobs: S.jobs.map(j => ({ id: j.id, k: j.k, i: j.i, t: j.t })), people: savePeople() };
   ARR.forEach(k => o[k] = b64(S[k]));
   return JSON.stringify(o);
@@ -375,7 +402,7 @@ function serialize() {
 function deserialize(json) {
   const o = JSON.parse(json); setDims(o.cols, o.rows);
   S = { v: 1, id: o.id, name: o.name, cols: o.cols, rows: o.rows, money: o.money, tmin: o.tmin, seq: o.seq, created: o.created, stats: o.stats || { built: 0, deliveries: 0, arrivals: 0 }, pallets: o.pallets || [], regime: o.regime || defaultRegime(), servings: {},
-    jobs: (o.jobs || []).map(j => Object.assign({ prog: 0, by: null, wait: 0 }, j)) };
+    jobs: (o.jobs || []).map(j => Object.assign({ prog: 0, by: null, wait: 0 }, j)), m: o.m }; ensureManage();
   ARR.forEach(k => S[k] = o[k] ? unb64(o[k]) : new Uint8Array(N));
   loadPeople(o.people || {});
   return S;
@@ -425,7 +452,7 @@ function drawDoor(c, i, x, y, open) {
   const t = S.doorT[i], st = S.doorS[i], h = doorHoriz(i);
   if (st === 1) { c.fillStyle = 'rgba(80,160,255,.45)'; c.fillRect(x + 2, y + 2, T - 4, T - 4); c.strokeStyle = '#cfe6ff'; c.lineWidth = 2; c.strokeRect(x + 7, y + 7, T - 14, T - 14); return; }
   c.save(); c.translate(x + 16, y + 16); if (!h) c.rotate(Math.PI / 2);
-  if (t === 4) { c.fillStyle = '#6b737a'; c.fillRect(-16, -3, 4, 6); c.fillRect(12, -3, 4, 6); c.strokeStyle = '#c9d0d6'; c.lineWidth = 1.2; const L = open ? 5 : 24; c.strokeRect(-12, -3, L, 6); c.beginPath(); for (let k = -12; k < -12 + L; k += 3) { c.moveTo(k, -3); c.lineTo(k + 3, 3); } c.stroke(); c.restore(); return; }
+  if (t === 4 || t === 5) { c.fillStyle = t === 5 ? '#c9a21a' : '#6b737a'; c.fillRect(-16, -3, 4, 6); c.fillRect(12, -3, 4, 6); c.strokeStyle = '#c9d0d6'; c.lineWidth = 1.2; const L = open ? 5 : 24; c.strokeRect(-12, -3, L, 6); c.beginPath(); for (let k = -12; k < -12 + L; k += 3) { c.moveTo(k, -3); c.lineTo(k + 3, 3); } c.stroke(); c.restore(); return; }
   c.fillStyle = '#3a3e43'; c.fillRect(-16, -7, 4, 14); c.fillRect(12, -7, 4, 14);
   const L = open ? 6 : 24, col = t === 2 ? '#8a949c' : t === 3 ? '#4f6f96' : '#9a7048';
   c.fillStyle = col; c.fillRect(-12, -4, L, 8);
@@ -470,26 +497,31 @@ function drawPerson(c, a, now) {
   c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(0, 5, 10, 6, 0, 0, 7); c.fill();
   if (a.sleep) {
     c.fillStyle = a.skin; c.beginPath(); c.arc(0, -8, 5, 0, 7); c.fill(); if (!a.bald) { c.fillStyle = a.hair; c.beginPath(); c.arc(0, -9.5, 5, Math.PI, 0); c.fill(); }
-    c.fillStyle = '#e87a1e'; rr(c, -7, -3, 14, 13, 3); c.fill(); c.restore();
+    c.fillStyle = a.rec ? UNI[a.rec.cls][0] : '#e87a1e'; rr(c, -7, -3, 14, 13, 3); c.fill(); c.restore();
     c.fillStyle = 'rgba(255,255,255,.85)'; c.font = "600 10px 'IBM Plex Sans',sans-serif"; c.fillText('z', a.x + 8, a.y - 14 - (now / 300 % 6)); return;
   }
   c.rotate(a.dir);
   const s = a.moving ? Math.sin(a.phase) : 0;
-  const body = { inmate: '#e87a1e', guard: '#2c4f8a', worker: '#f2c230', cook: '#f4f4f2', doctor: '#7fc4d8' }[a.kind] || a.shirt || '#888';
-  const dark = { inmate: '#b85a10', guard: '#1d3760', worker: '#c79a12', cook: '#c6c6c0', doctor: '#4a93a8' }[a.kind] || 'rgba(0,0,0,.35)';
+  const uni = a.kind === 'inmate' && a.rec ? UNI[a.rec.cls] : null;
+  const body = uni ? uni[0] : { inmate: '#e87a1e', guard: '#2c4f8a', worker: '#f2c230', cook: '#f4f4f2', doctor: '#7fc4d8', teacher: '#6b8e4e', psychologist: '#7b68a6', psychiatrist: '#e8edf0' }[a.kind] || a.shirt || '#888';
+  const dark = uni ? uni[1] : { inmate: '#b85a10', guard: '#1d3760', worker: '#c79a12', cook: '#c6c6c0', doctor: '#4a93a8', teacher: '#4a6636', psychologist: '#58497d', psychiatrist: '#9aa4ac' }[a.kind] || 'rgba(0,0,0,.35)';
   c.fillStyle = '#2a2a2a'; c.beginPath(); c.ellipse(3 * s, -4, 3.4, 2.3, 0, 0, 7); c.ellipse(-3 * s, 4, 3.4, 2.3, 0, 0, 7); c.fill();
-  const working = (a.kind === 'worker' && a.st === 'work') || (a.kind === 'cook' && a.st === 'cook'), frisk = (a.kind === 'guard' && (a.st === 'search' || a.st === 'keys')) || (a.kind === 'doctor' && a.st === 'treat');
+  const working = (a.kind === 'worker' && a.st === 'work') || (a.kind === 'cook' && a.st === 'cook'), frisk = (a.kind === 'guard' && (a.st === 'search' || a.st === 'keys' || a.st === 'shake')) || (a.kind === 'doctor' && a.st === 'treat') || a.teaching;
+  const brawl = a.brawl && a.fight;
   if (a.handsUp) { // arms raised out to the sides while being searched
     c.fillStyle = dark; c.beginPath(); c.ellipse(1, -12, 3, 4.5, 0, 0, 7); c.ellipse(1, 12, 3, 4.5, 0, 0, 7); c.fill();
     c.fillStyle = a.skin; c.beginPath(); c.arc(1, -16.5, 2.4, 0, 7); c.arc(1, 16.5, 2.4, 0, 7); c.fill();
   } else {
-  const armF = working ? Math.sin(a.work) * 3 + 6 : frisk ? 6 + Math.sin(now / 120) * 3 : -4 * s, armB = (a.kind === 'worker' && (a.carry || working)) ? 6 : frisk ? 6 - Math.sin(now / 120) * 3 : 4 * s;
+  const armF = brawl ? 7 + Math.sin(now / 70) * 6 : working ? Math.sin(a.work) * 3 + 6 : frisk ? 6 + Math.sin(now / 120) * 3 : -4 * s, armB = brawl ? 7 - Math.sin(now / 70) * 6 : (a.kind === 'worker' && (a.carry || working)) ? 6 : frisk ? 6 - Math.sin(now / 120) * 3 : 4 * s;
   c.fillStyle = dark; c.beginPath(); c.ellipse(armF, -8.5, 4, 3, 0, 0, 7); c.ellipse(armB, 8.5, 4, 3, 0, 0, 7); c.fill();
   c.fillStyle = a.skin; c.beginPath(); c.arc(armF + 3.5, -8.5, 2.2, 0, 7); c.arc(armB + 3.5, 8.5, 2.2, 0, 7); c.fill();
   }
   c.fillStyle = body; c.beginPath(); c.ellipse(0, 0, 6.5, 9.5, 0, 0, 7); c.fill(); c.strokeStyle = dark; c.lineWidth = 1.2; c.stroke();
   if (a.kind === 'worker') { c.strokeStyle = '#e6e9ec'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-2, -8.5); c.lineTo(-2, 8.5); c.stroke(); }
   if (a.kind === 'guard') { c.fillStyle = '#f2c230'; c.fillRect(1, -5, 2, 2); }
+  if (a.kind === 'teacher') { c.fillStyle = '#c0392b'; c.fillRect(-1, -1.2, 6, 2.4); }
+  if (a.kind === 'psychiatrist' || a.kind === 'psychologist') { c.fillStyle = a.kind === 'psychiatrist' ? '#2f8f8f' : '#e8e1f5'; c.fillRect(-3, -6, 5, 2); }
+  if (a.kind === 'inmate' && a.rec && a.rec.cls === 'Insane') { c.strokeStyle = '#2d6a2b'; c.lineWidth = 1; c.beginPath(); c.moveTo(-6, 0); c.lineTo(6, 0); c.stroke(); }
   if (a.hasTray) { c.fillStyle = '#c9d1d6'; c.fillRect(7, -6, 9, 12); c.fillStyle = '#d9a441'; c.fillRect(9, -4, 3, 3); c.fillStyle = '#7cb342'; c.fillRect(12, 0, 3, 3); }
   if (a.kind === 'cook' && a.carry) { c.fillStyle = '#c9d1d6'; c.fillRect(7, -7, 10, 14); c.fillStyle = '#9aa4ac'; c.fillRect(7, -3, 10, 1.5); c.fillRect(7, 2, 10, 1.5); }
   if (a.kind === 'worker' && a.carry && !working) { c.fillStyle = a.carryCol || '#9a7048'; c.fillRect(7, -7, 9, 14); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.strokeRect(7, -7, 9, 14); c.beginPath(); c.moveTo(7, 0); c.lineTo(16, 0); c.stroke(); }
@@ -514,6 +546,7 @@ function drawBubble(c, a) {
   else if (a.bubble === 'ball') { c.fillStyle = '#e07b39'; c.beginPath(); c.arc(x, y, 5.5, 0, 7); c.fill(); c.strokeStyle = '#7a3c12'; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 5.5, y); c.lineTo(x + 5.5, y); c.moveTo(x, y - 5.5); c.lineTo(x, y + 5.5); c.stroke(); }
   else if (a.bubble === 'heart') { c.fillStyle = '#e5484d'; c.beginPath(); c.moveTo(x, y + 5); c.bezierCurveTo(x - 9, y - 2, x - 3, y - 8, x, y - 3); c.bezierCurveTo(x + 3, y - 8, x + 9, y - 2, x, y + 5); c.fill(); }
   else if (a.bubble === 'cross') { c.fillStyle = '#e5484d'; c.fillRect(x - 1.8, y - 6, 3.6, 12); c.fillRect(x - 6, y - 1.8, 12, 3.6); }
+  else if (a.bubble === '!') { c.fillStyle = '#e5484d'; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = "800 13px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('!', x, y + 1); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
   else if (a.bubble === 'box') { c.fillStyle = '#9a7048'; c.fillRect(x - 5, y - 5, 10, 9); c.strokeStyle = '#6d4c2c'; c.strokeRect(x - 5, y - 5, 10, 9); }
   else { c.font = "700 13px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', x, y + 1); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
 }
@@ -652,7 +685,7 @@ function drawMini() {
 
 /* ================= People, vehicles and their behaviour ================= */
 let workers = [], guards = [], inmates = [], truck = null, bus = null, now = 0;
-const agents = () => workers.concat(guards, cooks, doctors, visitors, inmates);
+const agents = () => workers.concat(guards, cooks, doctors, teachers, psychologists, psychiatrists, visitors, inmates);
 function person(kind, x, y) { return { kind, name: pick(FN) + ' ' + pick(LN), x, y, dir: -Math.PI / 2, phase: 0, path: [], skin: pick(SKIN), hair: pick(HAIR), bald: Math.random() < .2, status: '', bubble: null, sleep: false, carry: false, work: 0, st: 'idle', jobs: [] }; }
 const sidewalk = x => I(Math.max(0, Math.min(COLS - 1, x)), BUILD_ROWS);
 const tileOf = a => I(Math.max(0, Math.min(COLS - 1, Math.floor(a.x / T))), Math.max(0, Math.min(ROWS - 1, Math.floor(a.y / T))));
@@ -682,8 +715,9 @@ function astar(start, goal, who) {
   if (!found) return null;
   const path = []; for (let c = goal; c !== start && c >= 0; c = CAME[c]) path.push(c); return path.reverse();
 }
-function goTo(a, goal, jitter) {
-  const p = astar(tileOf(a), goal, a.kind === 'inmate' ? 'inmate' : 'staff'); if (!p) return false;
+function goTo(a, goal, jitter, who) {
+  if (goal == null) return false;
+  const p = astar(tileOf(a), goal, who || (a.kind === 'inmate' ? (a.processed === false ? 'arrival' : 'inmate') : 'staff')); if (!p) return false;
   a.path = p.map(center); if (jitter && a.path.length) { const l = a.path[a.path.length - 1]; l.x += (Math.random() - .5) * 12; l.y += (Math.random() - .5) * 12; }
   return true;
 }
@@ -770,11 +804,6 @@ function drawVehicles(c) { if (truck) drawTruckAt(c, truck.x, truck.y, truck.loa
 
 /* ---------- Inmates ---------- */
 function cellSlots() { return validRooms(R.CELL).flatMap(r => r.beds); }
-function assignCells() {
-  const slots = new Set(cellSlots()), taken = new Set();
-  for (const p of inmates) { if (p.home != null && slots.has(p.home) && !taken.has(p.home)) taken.add(p.home); else if (p.home != null) { p.home = null; p.redo = true; } }
-  for (const p of inmates) if (p.home == null && p.processed !== false) { const free = [...slots].find(s => !taken.has(s)); if (free != null) { p.home = free; taken.add(free); p.redo = true; } }
-}
 const freeCells = () => { const used = new Set(inmates.map(p => p.home)); return cellSlots().filter(s => !used.has(s)).length; };
 function roomsChanged() { if (inmates) assignCells(); }
 const randFree = tiles => { const w = (tiles || []).filter(t => !blocked(t, 'inmate')); return w.length ? pick(w) : null; };
@@ -784,7 +813,7 @@ function updateIntake(p) {
   if (p.intake === 'new' || p.intake === 'outside') {
     const r = pick(rec); const benches = r.tiles.filter(t => S.objT[t] === OK.bench && S.objS[t] === 2 && !inmates.some(o => o !== p && o.seat === t));
     const t = benches.length ? benches[0] : randFree(r.tiles); p.seat = t;
-    if (t != null && goTo(p, t, false)) { p.intake = 'walking'; p.status = 'Walking to reception for intake'; p.bubble = null; } else { p.status = 'Can\'t reach reception'; p.bubble = '?'; }
+    if (t != null && goTo(p, t, false, 'arrival')) { p.intake = 'walking'; p.status = 'Walking to reception for intake'; p.bubble = null; } else { p.status = 'Can\'t reach reception'; p.bubble = '?'; }
     return;
   }
   if (p.intake === 'walking' && !p.path.length) p.intake = 'waiting';
@@ -792,6 +821,9 @@ function updateIntake(p) {
 }
 function updateInmate(p, gm, hourChanged) {
   if (p.processed === false) { if (p.intake !== 'searching') updateIntake(p); return; }
+  if (p.leaving) { if (!p.path.length) removeInmate(p, p.leaving); return; }
+  if (updateIncidentInmate(p, gm)) { updateNeeds(p, gm); return; }
+  if (p.escort) { updateNeeds(p, gm); if (p.escort.walking && !p.path.length) { p.escort = null; p.redo = true; guards.forEach(g => { if (g.target === p) { g.st = 'idle'; g.target = null; } }); } else if (!p.escort.walking) { p.status = guards.length ? 'Waiting for a guard to escort them to solitary' : 'Walking to solitary (no guards)'; if (!guards.length) { p.escort.walking = true; goTo(p, p.sol, false, 'staff'); } } return; }
   updateInmateLife(p, gm, hourChanged);
 }
 
@@ -799,51 +831,45 @@ function updateInmate(p, gm, hourChanged) {
 function callBus(auto) {
   if (bus) { if (!auto) toastFn('The bus is already on its way'); return; }
   if (!validRooms(R.RECEPTION).length) { if (!auto) toastFn('Build a Reception room first (desk, chair and bench) — new arrivals are searched there before going to cells'); return; }
-  const n = Math.min(6, freeCells() - inmates.filter(p => p.processed === false).length);
-  if (n <= 0) { if (!auto) toastFn('No empty cells: finish a cell (walls, door, bed, toilet, marked as a Cell)'); return; }
-  bus = { x: -200, st: 'in', n, t: 0 }; if (!auto) toastFn(`A bus with ${n} inmate${n > 1 ? 's' : ''} is on its way`);
+  const load = pickBusLoad(6), n = load.length;
+  if (n <= 0) { if (!auto) toastFn(freeCells() ? 'No empty cells for the classes you accept — check cell security and intake in Policy' : 'No empty cells: finish a cell (walls, door, bed, toilet, marked as a Cell)'); return; }
+  bus = { x: -200, st: 'in', n, load, t: 0 }; if (!auto) toastFn(`A bus with ${n} inmate${n > 1 ? 's' : ''} is on its way`);
 }
 function updateBus(dt) {
   if (!bus) return; const stopX = Math.floor(COLS / 2) * T - 80;
   if (bus.st === 'in') { bus.x = Math.min(stopX, bus.x + 260 * dt); if (bus.x >= stopX) { bus.st = 'stop'; bus.t = 0; } }
-  else if (bus.st === 'stop') { bus.t += dt; if (bus.n > 0 && bus.t > .5) { bus.t = 0; bus.n--; const p = person('inmate', (Math.floor(COLS / 2) + .5) * T, (BUILD_ROWS + .5) * T); p.home = null; p.processed = false; p.intake = 'new'; p.n = freshNeeds(); inmates.push(p); S.stats.arrivals++; assignCells(); } if (bus.n <= 0 && bus.t > 1) bus.st = 'out'; }
+  else if (bus.st === 'stop') { bus.t += dt; if (bus.n > 0 && bus.t > .5) { bus.t = 0; bus.n--; const p = person('inmate', (Math.floor(COLS / 2) + .5) * T, (BUILD_ROWS + .5) * T); p.home = null; p.processed = false; p.intake = 'new'; p.n = freshNeeds(); makeRecord(p, bus.load[bus.load.length - 1 - bus.n] || 'Medium'); inmates.push(p); S.stats.arrivals++; assignCells(); } if (bus.n <= 0 && bus.t > 1) bus.st = 'out'; }
   else { bus.x += 300 * dt; if (bus.x > WW + 120) bus = null; }
 }
 
 /* ---------- Staff ---------- */
-const STAFF_LIST = k => ({ worker: workers, guard: guards, cook: cooks, doctor: doctors })[k];
-const STAFF_NAME = { worker: 'a construction worker', guard: 'a guard', cook: 'a cook', doctor: 'a doctor' };
+const STAFF_LIST = k => ({ worker: workers, guard: guards, cook: cooks, doctor: doctors, teacher: teachers, psychologist: psychologists, psychiatrist: psychiatrists })[k];
+const STAFF_NAME = { worker: 'a construction worker', guard: 'a guard', cook: 'a cook', doctor: 'a doctor', teacher: 'a teacher', psychologist: 'a psychologist', psychiatrist: 'a psychiatrist' };
 function hire(kind) {
-  if (!spend(HIRE[kind])) return;
+  if (!spend(HIRE[kind], 'Hiring')) return;
   const p = person(kind, .5 * T, (BUILD_ROWS + .5) * T); STAFF_LIST(kind).push(p);
   goTo(p, sidewalk(4 + Math.floor(Math.random() * 6)), true); toastFn(`Hired ${STAFF_NAME[kind]}: ${p.name}`);
 }
-function dismiss(kind) { const list = STAFF_LIST(kind); if (!list.length) return; const p = list.pop(); if (kind === 'worker') releaseJobs(p); toastFn(`${p.name} has left`); }
+function dismiss(kind) { const list = STAFF_LIST(kind); if (!list.length) return; const p = list.pop(); if (kind === 'worker') releaseJobs(p); if (p.session) { sessions = sessions.filter(s => s !== p.session); p.session.seats.forEach(q => { q.session = null; q.redo = true; }); } toastFn(`${p.name} has left`); }
 
 /* ---------- Save / load people ---------- */
-function savePeople() { return { workers: workers.length, guards: guards.length, cooks: cooks.length, doctors: doctors.length, inmates: inmates.map(p => ({ n: p.name, s: p.skin, h: p.hair, b: p.bald, home: p.home, x: Math.round(p.x), y: Math.round(p.y), pr: p.processed !== false, f: p.flagged || null, nd: p.n, sk: !!p.sick })) }; }
+function savePeople() { return { workers: workers.length, guards: guards.length, cooks: cooks.length, doctors: doctors.length, teachers: teachers.length, psychologists: psychologists.length, psychiatrists: psychiatrists.length, inmates: inmates.filter(p => !p.leaving).map(p => ({ n: p.name, s: p.skin, h: p.hair, b: p.bald, home: p.home, x: Math.round(p.x), y: Math.round(p.y), pr: p.processed !== false, f: p.flagged || null, nd: p.n, sk: !!p.sick, r: p.rec, sol: p.sol })) }; }
 function loadPeople(o) {
-  workers = []; guards = []; inmates = []; cooks = []; doctors = []; visitors = []; visits = []; truck = null; bus = null;
+  workers = []; guards = []; inmates = []; cooks = []; doctors = []; teachers = []; psychologists = []; psychiatrists = []; visitors = []; visits = []; sessions = []; shake = null; truck = null; bus = null;
+  for (const [k, list, x] of [['teachers', teachers, 16], ['psychologists', psychologists, 20], ['psychiatrists', psychiatrists, 24]]) for (let n = 0; n < (o[k] || 0); n++) list.push(person(k.slice(0, -1), (x + n * 1.5) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.workers ?? 6); k++) workers.push(person('worker', (2 + k * 1.3) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.guards ?? 3); k++) guards.push(person('guard', (COLS - 6 + k * 2) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.cooks ?? 1); k++) cooks.push(person('cook', (8 + k * 1.5) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.doctors ?? 0); k++) doctors.push(person('doctor', (12 + k * 1.5) * T, (BUILD_ROWS + .5) * T));
-  for (const q of (o.inmates || [])) { const p = person('inmate', q.x, q.y); Object.assign(p, { name: q.n, skin: q.s, hair: q.h, bald: q.b, home: q.home, redo: true, processed: q.pr !== false, intake: q.pr === false ? 'new' : 'done', flagged: q.f || null, n: q.nd || freshNeeds(), sick: !!q.sk }); inmates.push(p); }
+  for (const q of (o.inmates || [])) { const p = person('inmate', q.x, q.y); Object.assign(p, { name: q.n, skin: q.s, hair: q.h, bald: q.b, home: q.home, redo: true, processed: q.pr !== false, intake: q.pr === false ? 'new' : 'done', flagged: q.f || null, n: q.nd || freshNeeds(), sick: !!q.sk, rec: q.r || null, sol: q.sol ?? null }); if (!p.rec) makeRecord(p, 'Medium'); else { p.rec.incDays = p.rec.incDays || []; p.rec.pun = p.rec.pun || []; p.rec.hist = p.rec.hist || []; p.rec.certs = p.rec.certs || []; } inmates.push(p); }
 }
 
-/* ---------- Day cycle & economy ---------- */
-function newDay(day) {
-  const inc = inmates.length * FUNDING, wages = workers.length * WAGE.worker + guards.length * WAGE.guard + cooks.length * WAGE.cook + doctors.length * WAGE.doctor;
-  dailyIllness();
-  S.money += inc - wages;
-  toastFn(`Day ${day}: ${fmt(inc)} funding for ${inmates.length} inmate${inmates.length === 1 ? '' : 's'}, ${fmt(wages)} wages`);
-}
 
 /* ================= Prison life: regime, needs, guards, cooks, doctors, visits ================= */
-const ACTS = ['Sleep', 'Lockup', 'Eat', 'Shower', 'Yard', 'Free', 'Visits'];
-const ACT_COL = { Sleep: '#3b4a7a', Lockup: '#8a3b3b', Eat: '#3f9b5f', Shower: '#2f9fa8', Yard: '#7aa84a', Free: '#b08a52', Visits: '#a868a8' };
-const ACT_TXT = { Sleep: 'Sleep in cells', Lockup: 'Locked in cells', Eat: 'Meal in the canteen', Shower: 'Shower time', Yard: 'Yard time', Free: 'Free time', Visits: 'Family visits' };
-function defaultRegime() { const r = Array(24).fill('Free'); [0, 1, 2, 3, 4, 5, 6, 22, 23].forEach(h => r[h] = 'Sleep'); r[7] = r[12] = r[17] = 'Eat'; r[8] = r[9] = r[13] = r[14] = r[19] = 'Yard'; r[11] = 'Shower'; r[15] = 'Visits'; r[21] = 'Lockup'; return r; }
+const ACTS = ['Sleep', 'Lockup', 'Eat', 'Shower', 'Yard', 'Free', 'Visits', 'Programs'];
+const ACT_COL = { Sleep: '#3b4a7a', Lockup: '#8a3b3b', Eat: '#3f9b5f', Shower: '#2f9fa8', Yard: '#7aa84a', Free: '#b08a52', Visits: '#a868a8', Programs: '#7d62c4' };
+const ACT_TXT = { Sleep: 'Sleep in cells', Lockup: 'Locked in cells', Eat: 'Meal in the canteen', Shower: 'Shower time', Yard: 'Yard time', Free: 'Free time', Visits: 'Family visits', Programs: 'Programs and classes' };
+function defaultRegime() { const r = Array(24).fill('Free'); [0, 1, 2, 3, 4, 5, 6, 22, 23].forEach(h => r[h] = 'Sleep'); r[7] = r[12] = r[17] = 'Eat'; r[8] = r[9] = r[13] = r[14] = r[19] = 'Yard'; r[11] = 'Shower'; r[15] = 'Visits'; r[10] = r[16] = 'Programs'; r[21] = 'Lockup'; return r; }
 const NEEDS = [['hunger', 'Hunger', 'food'], ['sleep', 'Sleep', 'sleep'], ['hygiene', 'Hygiene', 'shower'], ['bladder', 'Bladder', 'toilet'], ['rec', 'Recreation', 'ball'], ['family', 'Family', 'heart'], ['health', 'Health', 'cross']];
 const freshNeeds = () => ({ hunger: 55 + Math.random() * 30, sleep: 60 + Math.random() * 30, hygiene: 40 + Math.random() * 40, bladder: 50 + Math.random() * 40, rec: 40 + Math.random() * 40, family: 30 + Math.random() * 50, health: 100 });
 const hourNow = () => Math.floor((S.tmin % 1440) / 60);
@@ -871,15 +897,29 @@ function updateNeeds(p, gm) {
 /* ---------- Choosing what to do ---------- */
 function setTask(p, t) {
   p.sleep = false; p.forcedBubble = false; t.phase = 'go'; p.task = t; p.status = t.label;
+  const solRoom = (roomAt(tileOf(p)) || {}).zone === R.SOLITARY && !punActive(p, 'Solitary');
+  if (solRoom && t.tile != null) { if (goTo(p, t.tile, !!t.jitter, 'staff')) return true; }
   if (t.tile != null && !goTo(p, t.tile, !!t.jitter)) { const keyPath = astar(tileOf(p), t.tile, 'inmateKey');
-    if (keyPath) { for (const i of keyPath) if (S.locked[i]) unlockReq.set(i, S.tmin + 30); p.task = { kind: 'stuck', until: S.tmin + 2 }; p.status = 'Waiting for a guard to unlock a door'; }
+    if (keyPath) { for (const i of keyPath) if (S.locked[i]) unlockReq.set(i, S.tmin + 30); p.task = { kind: 'stuck', until: S.tmin + 2 }; p.status = 'Waiting for a guard to unlock a door'; p.bubble = null; return true; }
     else { p.task = { kind: 'stuck', until: S.tmin + 8 }; p.status = 'Can\'t find a way there — check doors and walls'; } p.bubble = '?'; p.forcedBubble = true; return false; }
   return true;
 }
 function idle(p, tiles, label, dur) { const t = tiles && tiles.length ? randFree(tiles) : null; return setTask(p, { kind: 'idle', tile: t ?? inCell(p), label, dur: dur || 20, jitter: true }); }
 function decide(p) {
   const act = actNow(); p.act = act; p.hasTray = false;
-  if (p.home == null) { p.task = null; p.status = 'Waiting for a cell'; p.bubble = '?'; p.forcedBubble = true; return goTo(p, sidewalk(Math.floor(COLS / 2) - 3 + Math.floor(Math.random() * 6)), true); }
+  if (p.sol != null && punActive(p, 'Solitary')) {
+    const r = roomAt(tileOf(p));
+    if (r && r.tiles.includes(p.sol)) { if (act === 'Eat' && p.n.hunger < 80) { p.n.hunger = 95; } p.n.bladder = Math.max(p.n.bladder, 60); return setTask(p, { kind: act === 'Sleep' ? 'sleep' : 'idle', tile: act === 'Sleep' ? tileOf(p) : (randFree(r.tiles) ?? tileOf(p)), label: 'In solitary confinement', dur: 30, jitter: act !== 'Sleep' }); }
+    p.task = null; p.path = []; p.escort = { walking: false }; p.status = 'Waiting for a guard to escort them to solitary'; return;
+  }
+  if (p.home == null) { p.task = null; const hold = validRooms(R.RECEPTION).concat(validRooms(2)); p.status = `Waiting for a ${CLS_L[p.rec.cls].toLowerCase()} bed`; p.bubble = '?'; p.forcedBubble = true; const t = hold.length ? randFree(hold[0].tiles) : null; return t != null && goTo(p, t, true); }
+  const dr = p.rec.cls === 'DeathRow';
+  if (act !== 'Sleep' && (confined(p) || (dr && !['Yard', 'Shower', 'Visits'].includes(act) && !(act === 'Programs' && p.session)))) {
+    if (act === 'Eat' && p.n.hunger < 80) p.n.hunger = 92;
+    if (p.n.bladder < 50) return toilet(p);
+    return idle(p, homeRoom(p)?.tiles, confined(p) ? (punActive(p, 'Psychiatric observation') ? 'Under psychiatric observation in their cell' : 'Confined to their cell (punishment)') : 'In their death row cell', 30);
+  }
+  if (act === 'Programs') { if (p.session) return classTask(p); return free(p); }
   if (p.sick && act !== 'Sleep') {
     const inf = validRooms(R.INFIRMARY), beds = objTiles(inf, 'medbed').filter(t => !taken(t, p));
     if (inf.length && doctors.length && beds.length) return setTask(p, { kind: 'doctor', tile: beds[0], label: 'Waiting for the doctor' });
@@ -888,8 +928,8 @@ function decide(p) {
   if (act === 'Sleep') return setTask(p, { kind: 'sleep', tile: p.home, label: 'Sleeping' });
   if (act === 'Lockup') { if (p.n.bladder < 50) return toilet(p); return idle(p, homeRoom(p)?.tiles, 'Locked in their cell', 30); }
   if (act === 'Eat') return eat(p);
-  if (act === 'Shower') { if (p.n.hygiene < 85 && shower(p)) return; return free(p); }
-  if (act === 'Yard') { if (yard(p)) return; p.bubble = 'ball'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, 'Stuck inside — no yard', 30); }
+  if (act === 'Shower') { if (p.n.hygiene < 85 && shower(p)) return; if (dr) return idle(p, homeRoom(p)?.tiles, 'In their death row cell', 30); return free(p); }
+  if (act === 'Yard') { if (punActive(p, 'No yard')) return free(p); if (yard(p)) return; p.bubble = 'ball'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, 'Stuck inside — no yard', 30); }
   if (act === 'Visits' && p.visit) return;
   return free(p);
 }
@@ -914,11 +954,11 @@ function free(p) {
   if (n.bladder < 45) return toilet(p);
   if (n.hygiene < 40 && shower(p)) return;
   const reach = validRooms(R.YARD).concat(validRooms(R.COMMON), validRooms(R.CANTEEN));
-  if (n.family < 55) { const ph = objTiles(reach, 'phone').flatMap(t => freeNear(t, 'inmate', p).slice(0, 1)); if (ph.length) return setTask(p, { kind: 'phone', tile: pick(ph), label: 'On the phone to family', dur: 10 }); }
+  if (n.family < 55 && !punActive(p, 'No phone')) { const ph = objTiles(reach, 'phone').flatMap(t => freeNear(t, 'inmate', p).slice(0, 1)); if (ph.length) return setTask(p, { kind: 'phone', tile: pick(ph), label: 'On the phone to family', dur: 10 }); }
   if (n.rec < 70) {
     const com = validRooms(R.COMMON); const tv = objTiles(com, 'chair').filter(t => !taken(t, p));
     if (tv.length) return setTask(p, { kind: 'rec', tile: pick(tv), label: 'Watching TV in the common room', dur: 25, rate: 1.4 });
-    if (yard(p)) return;
+    if (!punActive(p, 'No yard') && yard(p)) return;
   }
   const places = reach.flatMap(r => r.tiles).concat(homeRoom(p)?.tiles || []);
   return idle(p, places, 'Free time');
@@ -928,15 +968,17 @@ function free(p) {
 let decideBudget = 0;
 function updateInmateLife(p, gm, hourChanged) {
   updateNeeds(p, gm);
+  if (p.alarmUntil > S.tmin) { p.bubble = '!'; p.forcedBubble = true; } else if (p.alarmUntil) { p.alarmUntil = 0; p.forcedBubble = false; }
   if (p.visit) { p.status = p.visit.on ? 'Visit from family' : 'Waiting for their visitor'; return; }
   const act = actNow();
   if (!p.task || (hourChanged && act !== p.act) || p.redo) { if (decideBudget-- > 0) { p.redo = false; decide(p); } else p.redo = true; return; }
   const t = p.task;
   if (t.kind === 'stuck') { if (S.tmin >= t.until) p.redo = true; return; }
   if (p.path.length) return;
-  if (t.phase === 'go') { t.phase = 'use'; t.left = t.dur || 0; if (t.kind === 'sleep') { p.sleep = true; const c = center(p.home); p.x = c.x; p.y = c.y + 2; } }
+  if (t.phase === 'go') { t.phase = 'use'; t.left = t.dur || 0; if (t.kind === 'sleep') { p.sleep = true; const c = center(t.tile); p.x = c.x; p.y = c.y + 2; } }
   switch (t.kind) {
-    case 'sleep': p.sleep = tileOf(p) === p.home; break;
+    case 'sleep': p.sleep = tileOf(p) === t.tile; break;
+    case 'class': updateClass(p, gm); break;
     case 'idle': if ((t.left -= gm) <= 0) p.redo = true; break;
     case 'toilet': if ((t.left -= gm) <= 0) { p.n.bladder = 100; p.redo = true; } break;
     case 'shower': p.n.hygiene += 10 * gm; if (Math.random() < gm * .6) dust.push({ x: p.x + (Math.random() - .5) * 14, y: p.y - 6, r: 3, life: .5, steam: true }); if ((t.left -= gm) <= 0) { p.n.hygiene = 100; p.redo = true; } break;
@@ -958,28 +1000,39 @@ function scanDoors() {
   const act = actNow(), lockTime = act === 'Sleep' || act === 'Lockup'; doorWant = new Map();
   for (const r of validRooms(R.CELL)) {
     const occ = inmates.filter(p => p.processed !== false && r.beds.includes(p.home));
+    const want = lockTime || occ.some(p => confined(p) || (p.rec.cls === 'DeathRow' && !['Yard', 'Shower', 'Visits', 'Programs'].includes(act)));
     for (const d of r.doors) {
       if (S.doorT[d] !== 2) continue;
       const allIn = occ.length > 0 && occ.every(p => r.tiles.includes(tileOf(p)) && !p.path.length);
-      const lock = lockTime && allIn;
+      const lock = want && allIn;
       if (lock && !S.locked[d]) doorWant.set(d, 'lock');
-      else if (!lock && S.locked[d] && (!lockTime || !allIn)) doorWant.set(d, 'unlock');
+      else if (!lock && S.locked[d]) doorWant.set(d, 'unlock');
     }
+  }
+  for (const r of validRooms(R.SOLITARY)) {
+    const inside = inmates.some(p => p.sol != null && r.tiles.includes(p.sol) && punActive(p, 'Solitary') && r.tiles.includes(tileOf(p)) && !p.path.length && !p.escort);
+    for (const d of r.doors) { if (inside && !S.locked[d]) doorWant.set(d, 'lock'); else if (!inside && S.locked[d]) doorWant.set(d, 'unlock'); }
   }
   for (const [d, until] of unlockReq) { if (S.tmin > until || !S.locked[d]) unlockReq.delete(d); else doorWant.set(d, 'unlock'); }
 }
 function updateGuard(g, dt) {
+  if (g.hurt) { if (S.tmin > g.hurt) g.hurt = null; else { g.status = 'Injured — recovering'; g.path = []; return; } }
+  if (g.st === 'respond') return updateResponder(g, dt);
+  if (g.st === 'escort') return updateEscort(g, dt);
+  if ((g.st === 'toShake' || g.st === 'shake') && updateShakeGuard(g, dt)) return;
   if (g.st === 'toSearch' || g.st === 'search') return guardSearch(g, dt);
   if (g.st === 'toDoor') { if (doorWant.get(g.door) !== g.doorAct) { g.st = 'idle'; g.door = null; return; } if (!g.path.length) { g.st = 'keys'; g.t = 1; g.dir = Math.atan2(center(g.door).y - g.y, center(g.door).x - g.x); g.status = `${g.doorAct === 'lock' ? 'Locking' : 'Unlocking'} a cell door`; } return; }
   if (g.st === 'keys') { g.t -= dt; if (g.t <= 0) { S.locked[g.door] = g.doorAct === 'lock' ? 1 : 0; doorWant.delete(g.door); g.st = 'idle'; g.door = null; markDirty(); } return; }
   const waiting = inmates.find(p => p.processed === false && p.intake === 'waiting' && !p.path.length && !guards.some(o => o.target === p));
   if (waiting) { for (const n of nbrs(tileOf(waiting))) if (!blocked(n, 'staff') && goTo(g, n)) { g.st = 'toSearch'; g.target = waiting; g.status = `Going to search ${waiting.name}`; return; } }
+  const esc = needEscort(); if (esc) { g.st = 'escort'; g.target = esc; g.repath = 0; g.status = `Going to escort ${esc.name}`; return; }
   for (const [d, a] of doorWant) {
     if (guards.some(o => o.door === d)) continue;
     const cell = rooms.find(r => r.doors.has(d) && r.zone === R.CELL);
     const spots = nbrs(d).filter(n => !blocked(n, 'staff')).sort((x, y) => (cell && cell.tiles.includes(x) ? 1 : 0) - (cell && cell.tiles.includes(y) ? 1 : 0));
     for (const s of spots) if (goTo(g, s)) { g.st = 'toDoor'; g.door = d; g.doorAct = a; g.status = `Heading to ${a} a cell door`; return; }
   }
+  if (shake && shake.queue.length && updateShakeGuard(g, dt)) return;
   if (g.path.length || now < (g.next || 0)) return;
   const pool = []; for (let k = 0; k < 40; k++) { const i = Math.floor(Math.random() * N); if (S.floorS[i] >= 2 && !blocked(i, 'staff')) pool.push(i); }
   goTo(g, pool.length ? pick(pool) : sidewalk(20 + Math.floor(Math.random() * 20)), true); g.next = now + 3000 + Math.random() * 6000; g.status = 'On patrol';
@@ -990,7 +1043,9 @@ function guardSearch(g, dt) {
   g.t -= dt; p.searchProg = 1 - g.t / SEARCH_TIME;
   if (g.t <= 0) {
     p.handsUp = false; p.searchProg = 0; p.processed = true; p.intake = 'done'; p.redo = true; g.st = 'idle'; g.target = null; g.next = now + 800;
-    if (Math.random() < .15) { const item = pick(CONTRABAND); S.stats.contraband = (S.stats.contraband || 0) + 1; toastFn(`Intake search: ${g.name} found ${item} on ${p.name}`); p.flagged = item; }
+    if (Math.random() < .15) { const item = pick(CONTRABAND); S.stats.contraband = (S.stats.contraband || 0) + 1; toastFn(`Intake search: ${g.name} found ${item} on ${p.name}`); p.flagged = item; logIncident('Contraband', p, [], `${g.name} found ${item} during the intake search`); }
+    else if (Math.random() < .12) p.rec.hidden = pick(CONTRABAND);
+    chooseProgram(p);
     assignCells(); markDirty();
   }
 }
@@ -1045,11 +1100,11 @@ const SHIRTS = ['#c0392b', '#2e86c1', '#27ae60', '#8e44ad', '#d35400', '#566573'
 function startVisits() {
   for (const r of validRooms(R.VISITATION)) for (const tb of objTiles([r], 'table')) {
     const sides = nbrs(tb).filter(t => r.tiles.includes(t) && !blocked(t, 'inmate')); if (sides.length < 2) continue;
-    const p = inmates.filter(x => x.processed !== false && !x.visit && !x.sick && x.home != null).sort((a, b) => a.n.family - b.n.family)[0];
+    const p = inmates.filter(x => housed(x) && !x.visit && !x.sick && x.home != null && !punActive(x, 'No visits') && !x.sol && !confined(x) && !busyInmate(x)).sort((a, b) => a.n.family - b.n.family)[0];
     if (!p || p.n.family > 85) return;
     const v = person('visitor', (Math.random() < .5 ? 1 : COLS - 2) * T, (BUILD_ROWS + .5) * T); v.shirt = pick(SHIRTS);
     if (!goTo(v, sides[0], false)) continue;
-    const vis = { p, v, left: 25, on: false }; p.visit = vis; v.visit = vis; visitors.push(v); visits.push(vis);
+    const vis = { p, v, left: 25, on: false }; p.visit = vis; p.visitedToday = true; v.visit = vis; visitors.push(v); visits.push(vis);
     p.task = { kind: 'visit', tile: sides[1], phase: 'go' }; if (!goTo(p, sides[1], false)) { endVisit(vis); continue; }
   }
 }
@@ -1071,13 +1126,534 @@ function onHour(h) {
   const prev = S.regime[(h + 23) % 24], act = S.regime[h];
   if (prev === 'Eat' && act !== 'Eat') S.servings = {};
   if (act === 'Visits' && prev !== 'Visits') startVisits();
+  onHourManage(h);
+}
+
+/* ================= Stage 3: records, classes, incidents, discipline, parole, death row, programs, money ================= */
+const CLS = ['Minimum', 'Medium', 'Maximum', 'Protective', 'DeathRow', 'Insane'];
+const CLS_L = { Minimum: 'Minimum security', Medium: 'Medium security', Maximum: 'Maximum security', Protective: 'Protective custody', DeathRow: 'Death row', Insane: 'Criminally insane' };
+const CLS_S = { Minimum: 'MIN', Medium: 'MED', Maximum: 'MAX', Protective: 'PC', DeathRow: 'DR', Insane: 'CI' };
+const UNI = { Minimum: ['#4f8fd6', '#335f94'], Medium: ['#e87a1e', '#b85a10'], Maximum: ['#d64545', '#962c2c'], Protective: ['#e3c02e', '#a88a14'], DeathRow: ['#eceff1', '#a9b0b5'], Insane: ['#6cc06a', '#3f8a3d'] };
+const FUND_RATE = { Minimum: 60, Medium: 75, Maximum: 110, Protective: 105, DeathRow: 230, Insane: 200 };
+const CLS_MULT = { Minimum: .7, Medium: 1, Maximum: 1.4, Protective: .5, DeathRow: 1.2, Insane: 1.6 };
+const DEFAULT_INTAKE = { Minimum: 5, Medium: 10, Maximum: 4, Protective: 1, DeathRow: .4, Insane: .6 };
+const SEC_OPTS = [[0, 'General', 'Minimum, medium and maximum'], [1, 'Minimum', 'Minimum security only'], [2, 'Medium', 'Medium security only'], [3, 'Maximum', 'Maximum security only'], [4, 'Protective', 'Protective custody'], [5, 'Death row', 'Death row'], [6, 'Insane', 'Criminally insane']];
+const secAccepts = (sec, cls) => !sec ? (cls === 'Minimum' || cls === 'Medium' || cls === 'Maximum') : CLS[sec - 1] === cls;
+const roomSec = r => S.sec[r.tiles[0]] || 0;
+const PAROLE_AT = { Minimum: .5, Medium: .6, Maximum: .7, Protective: .6, DeathRow: null, Insane: .75 };
+const SEV_RANGE = { Minimum: [1, 2], Medium: [2, 3], Maximum: [3, 4], Protective: [1, 4], DeathRow: [5, 5], Insane: [2, 5] };
+const SENT = { 1: [3, 7], 2: [5, 12], 3: [9, 20], 4: [16, 35], 5: [28, 60] };
+const CHARGES = {
+  1: ['Petty theft', 'Trespassing', 'Vandalism', 'Drug possession', 'Shoplifting', 'Disorderly conduct'],
+  2: ['Burglary', 'Fraud', 'Possession with intent to supply', 'Receiving stolen property', 'Forgery', 'Vehicle theft'],
+  3: ['Robbery', 'Aggravated assault', 'Drug trafficking', 'Arson', 'Extortion'],
+  4: ['Armed robbery', 'Kidnapping', 'Manslaughter', 'Organized crime', 'Weapons trafficking'],
+  5: ['Murder', 'Attempted murder', 'Serial armed robbery', 'Criminal enterprise leadership']
+};
+const CAPITAL = ['Capital murder', 'Murder with special circumstances', 'Multiple homicide', 'Murder of a law enforcement officer'];
+const INSANE_DX = ['Paranoid schizophrenia', 'Schizoaffective disorder', 'Bipolar disorder with psychotic features', 'Delusional disorder', 'Severe psychotic depression'];
+const PC_REASONS = ['Former police officer', 'Former corrections officer', 'Informant / cooperating witness', 'Gang dropout', 'High-profile case', 'Vulnerable (age or health)', 'Testified against co-defendants'];
+const TRAITS = { Cooperative: { inc: .5, beh: 10 }, Aggressive: { inc: 2.1, beh: -12 }, Calm: { inc: .6, beh: 8 }, Rebellious: { inc: 1.7, beh: -10 }, Manipulative: { inc: 1.35, beh: -6 }, Anxious: { inc: 1.1, beh: 0 }, Hardworking: { inc: .8, beh: 6 }, Introverted: { inc: .85, beh: 2 } };
+const APPEAL_STAGES = ['Direct appeal', 'State post-conviction review', 'Federal habeas corpus', 'Clemency petition'];
+const INC_TYPES = ['Argument', 'Refusal to follow instructions', 'Fight', 'Property damage', 'Contraband', 'Assault on staff', 'Attempted escape', 'Assault on protective custody', 'Psychotic episode'];
+const INC_BEH = { 'Argument': 2, 'Refusal to follow instructions': 3, 'Fight': 8, 'Property damage': 5, 'Contraband': 6, 'Assault on staff': 14, 'Attempted escape': 15, 'Assault on protective custody': 12, 'Psychotic episode': 0 };
+const PUN = {
+  'Warning': { u: null, d: 0, t: 'A recorded warning' },
+  'Cell lockdown': { u: 'h', d: 12, t: 'Confined to their own cell, meals brought in' },
+  'Solitary': { u: 'h', d: 24, t: 'Escorted to a solitary room and locked in' },
+  'Psychiatric observation': { u: 'h', d: 12, t: 'Kept in their cell under observation' },
+  'No yard': { u: 'd', d: 2, t: 'No yard time' },
+  'No visits': { u: 'd', d: 3, t: 'No family visits' },
+  'No phone': { u: 'd', d: 2, t: 'No phone calls' }
+};
+const PUN_NAMES = Object.keys(PUN);
+function defaultPolicy() {
+  return {
+    'Argument': [['Warning', 0]], 'Refusal to follow instructions': [['No yard', 1]], 'Fight': [['Solitary', 24]], 'Property damage': [['No phone', 2], ['No yard', 1]],
+    'Contraband': [['Cell lockdown', 12], ['No visits', 3]], 'Assault on staff': [['Solitary', 48], ['No visits', 5]], 'Attempted escape': [['Solitary', 48], ['Cell lockdown', 24]],
+    'Assault on protective custody': [['Solitary', 48]], 'Psychotic episode': [['Psychiatric observation', 12]]
+  };
+}
+const PROGS = {
+  'Education': { staff: 'teacher', room: 9, hrs: 8, cert: 'GED certificate', beh: 8, par: 10, elig: ['Minimum', 'Medium', 'Maximum', 'Protective'] },
+  'Vocational training': { staff: 'teacher', room: 8, hrs: 10, cert: 'Trade certificate', beh: 6, par: 14, elig: ['Minimum', 'Medium', 'Protective'] },
+  'Life skills': { staff: 'teacher', room: 9, hrs: 4, cert: 'Life skills certificate', beh: 6, par: 6, elig: ['Minimum', 'Medium', 'Maximum', 'Protective', 'Insane'] },
+  'Anger management': { staff: 'psychologist', room: 9, hrs: 5, cert: 'Anger management completion', beh: 12, par: 10, elig: CLS },
+  'Substance recovery': { staff: 'psychologist', room: 9, hrs: 6, cert: 'Recovery program completion', beh: 8, par: 12, elig: ['Minimum', 'Medium', 'Maximum', 'Protective', 'Insane'] },
+  'Psychiatric treatment': { staff: 'psychiatrist', room: 9, hrs: 4, cert: 'Psychiatric treatment course', beh: 6, par: 6, elig: ['DeathRow', 'Insane'], repeat: true }
+};
+const PROG_NAMES = Object.keys(PROGS);
+const STAFF_ROOM_NAME = { 9: 'classroom', 8: 'workshop' };
+let teachers = [], psychologists = [], psychiatrists = [], sessions = [], shake = null;
+
+/* ---------- small helpers ---------- */
+const curDay = () => Math.floor(S.tmin / 1440) + 1;
+const ri = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
+const clamp = (v, a = 0, b = 100) => v < a ? a : v > b ? b : v;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const wpick = items => { let t = items.reduce((s, x) => s + x[1], 0), r = Math.random() * t; for (const [v, w] of items) if ((r -= w) <= 0) return v; return items[items.length - 1][0]; };
+function newManage(test) { return { v: 1, seq: 1, incSeq: 1, test: !!test, intake: Object.assign({}, DEFAULT_INTAKE), policy: defaultPolicy(), shake: 'every3', day: { inc: {}, exp: {} }, hist: [], inc: [], parole: [], released: [], stats: { escapes: 0, paroled: 0, served: 0, executions: 0, commuted: 0, certs: 0, incidents: 0 }, lastShake: 0 }; }
+function ensureManage() { if (!S.m) S.m = newManage(false); const m = S.m; m.policy = Object.assign(defaultPolicy(), m.policy || {}); m.intake = Object.assign({}, DEFAULT_INTAKE, m.intake || {}); m.stats = Object.assign(newManage().stats, m.stats || {}); ['inc', 'parole', 'released', 'hist'].forEach(k => m[k] = m[k] || []); m.day = m.day || { inc: {}, exp: {} }; }
+function money(a, cat) {
+  const b = a >= 0 ? S.m.day.inc : S.m.day.exp; b[cat] = (b[cat] || 0) + Math.abs(a);
+  if (S.m.test && a < 0) return; S.money += a;
+}
+function hist(p, x) { const r = p.rec; r.hist.unshift({ d: curDay(), x }); if (r.hist.length > 30) r.hist.length = 30; }
+const housed = p => p.processed !== false && p.rec && !p.leaving;
+const punActive = (p, s) => !!(p.rec && p.rec.pun.some(x => x.s === s && x.from <= S.tmin && x.until > S.tmin));
+const confined = p => punActive(p, 'Cell lockdown') || punActive(p, 'Psychiatric observation');
+const busyInmate = p => p.fight || p.escape || p.episode || p.escort || p.leaving || p.visit;
+
+/* ---------- Records ---------- */
+function makeRecord(p, cls) {
+  const [a, b] = SEV_RANGE[cls], sev = ri(a, b), day = curDay();
+  const traits = shuffle(Object.keys(TRAITS)).slice(0, ri(1, 2));
+  const sent = cls === 'DeathRow' ? 0 : ri(SENT[sev][0], SENT[sev][1]);
+  const r = { id: 'P-' + String(S.m.seq++).padStart(4, '0'), cls, sev, charge: cls === 'DeathRow' ? pick(CAPITAL) : pick(CHARGES[sev]), sent, start: day, release: cls === 'DeathRow' ? 0 : day + sent, traits,
+    beh: clamp(Math.round(55 + traits.reduce((s, t) => s + TRAITS[t].beh, 0) + ri(-8, 8))), certs: [], prog: null, progH: 0, progRetry: 0, inc: 0, incDays: [], pun: [], hist: [], parole: PAROLE_AT[cls] ? day + Math.max(1, Math.ceil(sent * PAROLE_AT[cls])) : 0, hearings: 0, hidden: null };
+  if (cls === 'DeathRow') r.appeal = { stage: 0, next: day + ri(3, 6), legal: 0, support: false, log: [] };
+  if (cls === 'Insane') { r.dx = pick(INSANE_DX); r.psych = ri(30, 60); }
+  if (cls === 'Protective') r.pcr = pick(PC_REASONS);
+  p.rec = r; hist(p, `Admitted for ${r.charge.toLowerCase()} (${CLS_L[cls]}).`);
+}
+function sentenceText(r) {
+  if (r.cls === 'DeathRow') return 'Death sentence';
+  if (r.life) return 'Life (commuted)';
+  const left = Math.max(0, r.release - curDay());
+  return `${r.sent} days · ${left} left`;
+}
+
+/* ---------- Intake classes ---------- */
+function freeSlotsByClass() {
+  const out = {}; CLS.forEach(c => out[c] = 0);
+  const used = new Set(inmates.map(p => p.home));
+  for (const r of validRooms(R.CELL)) { const sec = roomSec(r); for (const b of r.beds) if (!used.has(b)) for (const c of CLS) if (secAccepts(sec, c)) out[c]++; }
+  // a general cell counts for three classes, so share them out using the beds themselves
+  return out;
+}
+function pickBusLoad(max) {
+  // simulate filling free beds one arrival at a time so general cells are not counted three times
+  const used = new Set(inmates.map(p => p.home)), pending = inmates.filter(p => p.processed === false).map(p => p.rec.cls);
+  const beds = []; for (const r of validRooms(R.CELL)) { const sec = roomSec(r); for (const b of r.beds) if (!used.has(b)) beds.push(sec); }
+  const take = cls => { const k = beds.findIndex(s => secAccepts(s, cls) && s !== 0) >= 0 ? beds.findIndex(s => secAccepts(s, cls) && s !== 0) : beds.findIndex(s => secAccepts(s, cls)); if (k < 0) return false; beds.splice(k, 1); return true; };
+  pending.forEach(take);
+  const load = [];
+  for (let n = 0; n < max; n++) {
+    const opts = CLS.filter(c => S.m.intake[c] > 0 && beds.some(s => secAccepts(s, c))).map(c => [c, S.m.intake[c]]);
+    if (!opts.length) break; const c = wpick(opts); take(c); load.push(c);
+  }
+  return load;
+}
+function assignCells() {
+  const slot = new Map(); for (const r of validRooms(R.CELL)) { const sec = roomSec(r); for (const b of r.beds) slot.set(b, sec); }
+  const taken = new Set();
+  for (const p of inmates) {
+    if (p.home == null) continue;
+    if (slot.has(p.home) && !taken.has(p.home) && p.rec && secAccepts(slot.get(p.home), p.rec.cls) && !p.leaving) taken.add(p.home);
+    else { p.home = null; p.redo = true; }
+  }
+  for (const p of inmates) if (p.home == null && p.processed !== false && p.rec && !p.leaving) {
+    for (const [s, sec] of slot) if (!taken.has(s) && secAccepts(sec, p.rec.cls)) { p.home = s; taken.add(s); p.redo = true; break; }
+  }
+}
+
+/* ---------- Discipline ---------- */
+function punish(p, s, n, why) {
+  const P = PUN[s], r = p.rec; if (!P) return '';
+  if (!P.u) { hist(p, `Warning${why ? ' for ' + why.toLowerCase() : ''}.`); return 'Warning'; }
+  let from = S.tmin;
+  if (s === 'Cell lockdown' || s === 'Psychiatric observation') { const sol = r.pun.filter(x => x.s === 'Solitary' && x.until > S.tmin); if (sol.length) from = Math.max(...sol.map(x => x.until)); }
+  if (s === 'Solitary') {
+    const room = freeSolitary(p);
+    if (!room) { toastFn(`No free solitary room for ${p.name} — confined to their cell instead`); return punish(p, 'Cell lockdown', Math.max(12, n), why) + ' (no solitary room free)'; }
+    p.sol = room;
+  }
+  const until = from + n * (P.u === 'h' ? 60 : 1440);
+  const old = r.pun.find(x => x.s === s && x.until > S.tmin);
+  if (old) old.until = Math.max(old.until, until); else r.pun.push({ s, from, until, n });
+  p.redo = true;
+  const label = `${s} ${n}${P.u === 'h' ? 'h' : n > 1 ? ' days' : ' day'}`;
+  hist(p, `${label}${why ? ' for ' + why.toLowerCase() : ''}.`);
+  return label;
+}
+function applyPolicy(p, type) { return (S.m.policy[type] || []).map(([s, n]) => punish(p, s, n, type)).filter(Boolean); }
+function liftPunishment(p, s) { p.rec.pun = p.rec.pun.filter(x => x.s !== s); if (s === 'Solitary') p.sol = null; hist(p, `${s} lifted by the warden.`); p.redo = true; }
+function tidyPunishments() {
+  for (const p of inmates) {
+    if (!p.rec) continue; const before = p.rec.pun.length;
+    p.rec.pun = p.rec.pun.filter(x => x.until > S.tmin);
+    if (p.sol != null && !punActive(p, 'Solitary') && !p.rec.pun.some(x => x.s === 'Solitary')) { p.sol = null; p.redo = true; }
+    if (p.rec.pun.length !== before) p.redo = true;
+  }
+}
+
+/* ---------- Solitary ---------- */
+function freeSolitary(p) {
+  for (const r of validRooms(R.SOLITARY)) {
+    if (inmates.some(o => o !== p && o.sol != null && r.tiles.includes(o.sol))) continue;
+    const t = r.tiles.filter(t => !blocked(t, 'inmate')); if (t.length) return t[Math.floor(t.length / 2)];
+  }
+  return null;
+}
+const inSolitaryNow = p => p.sol != null && punActive(p, 'Solitary') && (roomAt(tileOf(p)) || {}).tiles?.includes(p.sol);
+
+/* ---------- Incidents ---------- */
+function logIncident(type, p, others, desc, punishOthers) {
+  const m = S.m, all = [p].concat(others || []), puns = [];
+  for (const q of all) {
+    if (q !== p && !punishOthers) continue;
+    q.rec.inc++; q.rec.incDays.push(curDay()); q.rec.beh = clamp(q.rec.beh - (INC_BEH[type] || 3));
+    const pu = applyPolicy(q, type); puns.push(`${q.name}: ${pu.join(', ') || 'none'}`);
+  }
+  const e = { id: m.incSeq++, t: S.tmin, type, who: all.map(q => q.name), ids: all.map(q => q.rec.id), desc, pun: puns.join(' · ') };
+  m.inc.unshift(e); if (m.inc.length > 200) m.inc.length = 200; m.stats.incidents++;
+  m.day.incN = (m.day.incN || 0) + 1;
+  for (const q of all) hist(q, `${type}: ${desc}.`);
+  return e;
+}
+function eligibleInc(p) { return housed(p) && p.home != null && !busyInmate(p) && !p.sol && !p.sick && !(p.task && p.task.kind === 'sleep'); }
+function rollIncidents() {
+  if (actNow() === 'Sleep') return;
+  for (const p of inmates) {
+    if (!eligibleInc(p)) continue; const r = p.rec;
+    let rate = .004 * CLS_MULT[r.cls] * r.traits.reduce((m, t) => m * TRAITS[t].inc, 1) * ((p.mood || 60) < 30 ? 3 : (p.mood || 60) < 50 ? 1.6 : .7) * (r.beh < 40 ? 1.5 : 1);
+    if (r.cls === 'Insane' && r.psych < 45) rate += .035 * (45 - r.psych) / 45;
+    if (confined(p)) rate *= .4;
+    if (Math.random() < rate) startIncident(p);
+  }
+}
+function startIncident(p, force) {
+  const r = p.rec, room = roomAt(tileOf(p)), cf = confined(p);
+  const near = cf ? [] : inmates.filter(o => o !== p && eligibleInc(o) && room && roomAt(tileOf(o)) === room && Math.hypot(o.x - p.x, o.y - p.y) < 8 * T);
+  let opts = [['Argument', 30], ['Property damage', 12], ['Refusal to follow instructions', 10]];
+  if (near.length && r.cls !== 'Protective') opts.push(['Fight', 28]);
+  if (!cf && guards.some(g => !g.hurt && room && roomAt(tileOf(g)) === room)) opts.push(['Assault on staff', 5]);
+  if (!cf && (p.mood || 60) < 40 && (r.cls === 'Medium' || r.cls === 'Maximum')) opts.push(['Attempted escape', 7]);
+  if (r.cls === 'Insane' && r.psych < 45) opts.push(['Psychotic episode', 45]);
+  const type = force || wpick(opts);
+  if (type === 'Fight') { const o = near.length ? pick(near) : null; if (!o) return startIncident(p, 'Argument'); return startFight(p, o); }
+  if (type === 'Attempted escape') return startEscape(p);
+  if (type === 'Psychotic episode') return startEpisode(p);
+  if (type === 'Assault on staff') {
+    const g = guards.filter(g => !g.hurt).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (!g) return startIncident(p, 'Argument');
+    g.hurt = S.tmin + 60; g.st = 'idle'; g.path = []; g.status = 'Injured — recovering'; g.target = null; g.door = null;
+    logIncident(type, p, [], `attacked guard ${g.name}`); toastFn(`${p.name} attacked guard ${g.name}`); alarm(p); return;
+  }
+  if (type === 'Property damage') { money(-250, 'Repairs'); logIncident(type, p, [], `damaged prison property ($250 repairs)`); alarm(p); return; }
+  if (type === 'Refusal to follow instructions') { logIncident(type, p, [], 'refused to follow an officer\'s instructions'); alarm(p); return; }
+  const o = near.length ? pick(near) : null;
+  logIncident('Argument', p, o ? [o] : [], o ? `argued loudly with ${o.name}` : 'shouted at staff');
+  alarm(p); if (o) alarm(o);
+}
+function alarm(p) { p.alarmUntil = S.tmin + 6; }
+function startFight(a, b) {
+  for (const [x, y] of [[a, b], [b, a]]) { x.fight = { o: y, t: S.tmin, agg: x === a }; x.task = null; x.path = []; x.status = `Fighting ${y.name}`; x.visit && endVisit(x.visit); }
+  goTo(a, tileOf(b)); dispatchGuards(a, 2);
+  toastFn(`Fight! ${a.name} and ${b.name}${guards.length ? ' — guards are on their way' : ' — you have no guards to stop it'}`);
+}
+function startEscape(p) {
+  const tx = Math.floor(p.x / T); let path = null;
+  for (const dx of [0, -8, 8, -16, 16, -26, 26]) { const goal = sidewalk(tx + dx); path = astar(tileOf(p), goal, 'inmate'); if (path) break; }
+  if (!path) { logIncident('Attempted escape', p, [], 'looked for a way out but the perimeter held'); toastFn(`${p.name} tried to escape but couldn't find a way out`); alarm(p); return; }
+  p.task = null; p.escape = { t: S.tmin }; p.path = path.map(center); p.status = 'Escaping!';
+  dispatchGuards(p, 3); toastFn(`Escape attempt! ${p.name} is making a run for it`);
+}
+function startEpisode(p) {
+  p.task = null; p.path = []; p.episode = { t: S.tmin, next: 0 }; p.status = 'Having a psychotic episode';
+  dispatchGuards(p, 1); toastFn(`${p.name} is having a psychotic episode`);
+}
+function dispatchGuards(p, n) {
+  const free = guards.filter(g => !g.hurt && g.st !== 'respond' && g.st !== 'search' && g.st !== 'keys').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, n);
+  for (const g of free) { if (g.target && g.st === 'toSearch') continue; g.st = 'respond'; g.target = p; g.door = null; g.repath = 0; g.status = p.escape ? `Chasing ${p.name}` : `Responding to ${p.name}`; }
+}
+function updateIncidentInmate(p, gm) {
+  if (p.fight) {
+    const f = p.fight, o = f.o;
+    if (!inmates.includes(o) || !o.fight) { p.fight = null; p.redo = true; return true; }
+    const d = Math.hypot(o.x - p.x, o.y - p.y);
+    if (d > T * 1.1 && !p.path.length) goTo(p, tileOf(o));
+    if (d <= T * 1.1) { p.path = []; p.dir = Math.atan2(o.y - p.y, o.x - p.x); p.brawl = true; p.n.health = Math.max(5, p.n.health - .9 * gm); }
+    p.bubble = '!'; p.forcedBubble = true;
+    if (f.agg && S.tmin - f.t > 25) endFight(p, null);
+    return true;
+  }
+  if (p.escape) {
+    p.bubble = null; p.status = 'Escaping!';
+    if (Math.floor(p.y / T) >= BUILD_ROWS || !p.path.length) {
+      if (Math.floor(p.y / T) >= BUILD_ROWS - 1) return escaped(p), true;
+      p.escape = null; logIncident('Attempted escape', p, [], 'ran but was cornered'); p.redo = true;
+    }
+    return true;
+  }
+  if (p.episode) {
+    const e = p.episode; p.bubble = '!'; p.forcedBubble = true;
+    if (!p.path.length && now > e.next) { const r = roomAt(tileOf(p)); const t = r ? randFree(r.tiles) : null; if (t != null) goTo(p, t, true); e.next = now + 1500; }
+    for (const o of inmates) if (o !== p && o.n && Math.hypot(o.x - p.x, o.y - p.y) < 4 * T) o.n.rec = Math.max(0, o.n.rec - .3 * gm);
+    if (S.tmin - e.t > 30) endEpisode(p, null);
+    return true;
+  }
+  return false;
+}
+function endFight(p, g) {
+  const o = p.fight && p.fight.o; const a = p.fight && p.fight.agg ? p : o, b = a === p ? o : p;
+  for (const x of [p, o]) if (x) { x.fight = null; x.brawl = false; x.redo = true; x.forcedBubble = false; if (x.n.health < 60 && !x.sick) { x.sick = true; } }
+  if (!a || !b) return;
+  const pc = b.rec.cls === 'Protective';
+  logIncident(pc ? 'Assault on protective custody' : 'Fight', a, [b], `${a.name} ${pc ? 'attacked' : 'fought'} ${b.name}${g ? `; broken up by ${g.name}` : '; it ended on its own with injuries'}`, !pc);
+  guards.forEach(x => { if (x.target === p || x.target === o) { x.st = 'idle'; x.target = null; } });
+}
+function endEpisode(p, g) {
+  p.episode = null; p.redo = true; p.forcedBubble = false;
+  if (p.rec.psych != null && psychiatrists.length) p.rec.psych = clamp(p.rec.psych + 5);
+  logIncident('Psychotic episode', p, [], g ? `calmed down by ${g.name}` : 'the episode passed on its own');
+  guards.forEach(x => { if (x.target === p) { x.st = 'idle'; x.target = null; } });
+}
+function caught(p, g) {
+  p.escape = null; p.path = []; p.redo = true;
+  logIncident('Attempted escape', p, [], `ran for the fence and was caught by ${g.name}`); toastFn(`${g.name} caught ${p.name}`);
+  guards.forEach(x => { if (x.target === p) { x.st = 'idle'; x.target = null; } });
+}
+function escaped(p) {
+  logIncident('Attempted escape', p, [], 'got out of the prison'); S.m.stats.escapes++; money(-5000, 'Penalties');
+  removeInmate(p, 'Escaped'); toastFn(`${p.name} escaped! $5,000 penalty — build a perimeter wall or fence`);
+  guards.forEach(x => { if (x.target === p) { x.st = 'idle'; x.target = null; } });
+}
+function removeInmate(p, why) {
+  const r = p.rec; inmates = inmates.filter(x => x !== p);
+  S.m.released.unshift({ id: r.id, name: p.name, cls: r.cls, d: curDay(), why, certs: r.certs.length, inc: r.inc }); if (S.m.released.length > 150) S.m.released.length = 150;
+  if (selected === p) { selected = null; showInfo(); }
+  if (p.visit) endVisit(p.visit); assignCells();
+}
+/* guards responding to fights, escapes and episodes */
+function updateResponder(g, dt) {
+  const p = g.target; if (!p || !inmates.includes(p) || !(p.fight || p.escape || p.episode)) { g.st = 'idle'; g.target = null; return; }
+  const d = Math.hypot(p.x - g.x, p.y - g.y);
+  if (d < T * 1.2) { g.path = []; if (p.fight) endFight(p, g); else if (p.escape) caught(p, g); else endEpisode(p, g); return; }
+  if (now > (g.repath || 0)) { g.repath = now + (p.escape ? 400 : 900); if (!goTo(g, tileOf(p))) { const n = nbrs(tileOf(p)).find(t => !blocked(t, 'staff')); if (n != null) goTo(g, n); } }
+}
+
+/* ---------- Escorts to solitary ---------- */
+function updateEscort(g, dt) {
+  const p = g.target; if (!p || !inmates.includes(p) || !p.escort) { g.st = 'idle'; g.target = null; return; }
+  if (p.escort.walking) {
+    if (now > (g.repath || 0)) { g.repath = now + 600; const n = tileOf(p); if (Math.hypot(p.x - g.x, p.y - g.y) > T * 1.5) goTo(g, n); }
+    g.status = `Escorting ${p.name} to solitary`; return;
+  }
+  if (Math.hypot(p.x - g.x, p.y - g.y) < T * 1.6) {
+    g.path = []; p.escort.walking = true;
+    if (!goTo(p, p.sol, false, 'staff')) { p.escort = null; g.st = 'idle'; g.target = null; p.sol = null; liftPunishment(p, 'Solitary'); punish(p, 'Cell lockdown', 24, 'no way to reach solitary'); return; }
+    p.status = `Being escorted to solitary by ${g.name}`;
+  } else if (now > (g.repath || 0)) { g.repath = now + 900; goTo(g, tileOf(p)) || (() => { const n = nbrs(tileOf(p)).find(t => !blocked(t, 'staff')); if (n != null) goTo(g, n); })(); }
+}
+function needEscort() { return inmates.find(p => p.escort && !p.escort.walking && !guards.some(g => g.target === p && g.st === 'escort')); }
+
+/* ---------- Shakedowns ---------- */
+function startShakedown(manual) {
+  const cells = validRooms(R.CELL).filter(r => inmates.some(p => r.beds.includes(p.home)));
+  if (!cells.length) { if (manual) toastFn('No occupied cells to search'); return; }
+  if (!guards.filter(g => !g.hurt).length) { if (manual) toastFn('You need guards to search cells'); return; }
+  shake = { queue: cells.map(r => ({ beds: r.beds.slice(), tile: randFree(r.tiles) ?? r.tiles[0] })), total: cells.length, done: 0, found: 0 };
+  S.m.lastShake = curDay(); toastFn(`Guards are searching ${cells.length} cell${cells.length > 1 ? 's' : ''} for contraband`);
+}
+function updateShakeGuard(g, dt) {
+  if (g.st === 'toShake') { if (!g.path.length) { g.st = 'shake'; g.t = 3; g.status = 'Searching a cell'; } return true; }
+  if (g.st === 'shake') {
+    g.t -= dt; if (g.t > 0) return true;
+    const job = g.shakeJob; g.st = 'idle'; g.shakeJob = null; shake && shake.done++;
+    for (const p of inmates.filter(p => job.beds.includes(p.home) && p.rec && p.rec.hidden)) {
+      const item = p.rec.hidden; p.rec.hidden = null; if (shake) shake.found++;
+      logIncident('Contraband', p, [], `${g.name} found ${item} in their cell`);
+    }
+    if (shake && shake.done >= shake.total) { toastFn(`Cell search complete: ${shake.total} cell${shake.total > 1 ? 's' : ''} searched, ${shake.found} item${shake.found === 1 ? '' : 's'} of contraband found`); shake = null; }
+    return true;
+  }
+  if (shake && shake.queue.length) {
+    const job = shake.queue.shift();
+    if (goTo(g, job.tile)) { g.st = 'toShake'; g.shakeJob = job; g.status = 'Going to search a cell'; return true; }
+    shake.done++; if (shake.done >= shake.total) { toastFn(`Cell search complete: ${shake.found} item${shake.found === 1 ? '' : 's'} found`); shake = null; }
+  }
+  return false;
+}
+
+/* ---------- Programs ---------- */
+function chooseProgram(p) {
+  const r = p.rec; if (r.prog || curDay() < (r.progRetry || 0)) return;
+  const opts = PROG_NAMES.filter(n => PROGS[n].elig.includes(r.cls) && (PROGS[n].repeat || !r.certs.includes(PROGS[n].cert))).map(n => {
+    let w = 1; if (n === 'Anger management' && r.traits.includes('Aggressive')) w = 4; if (n === 'Psychiatric treatment') w = 6; if (n === 'Vocational training' && r.traits.includes('Hardworking')) w = 3; if (n === 'Education' && r.traits.includes('Introverted')) w = 2; return [n, w];
+  });
+  if (!opts.length) return;
+  if (Math.random() < (r.traits.includes('Rebellious') ? .5 : .2) && r.cls !== 'Insane') { r.progRetry = curDay() + 2; hist(p, 'Not interested in any program right now.'); return; }
+  r.prog = wpick(opts); r.progH = 0; hist(p, `Signed up for ${r.prog}.`);
+}
+function seatsIn(r) {
+  if (r.zone === 9) return objTiles([r], 'chair').filter(t => !blocked(t, 'inmate'));
+  return objTiles([r], 'workbench').flatMap(t => nbrs(t).filter(n => r.tiles.includes(n) && !blocked(n, 'inmate')).slice(0, 1));
+}
+function startSessions() {
+  endSessions();
+  const pool = { teacher: teachers.slice(), psychologist: psychologists.slice(), psychiatrist: psychiatrists.slice() };
+  const want = inmates.filter(p => housed(p) && p.home != null && p.rec.prog && !p.sol && !confined(p) && !busyInmate(p) && !p.sick);
+  for (const room of validRooms(9).concat(validRooms(8))) {
+    const seats = seatsIn(room); if (!seats.length) continue;
+    const counts = {}; for (const p of want) if (!p.session && PROGS[p.rec.prog].room === room.zone) counts[p.rec.prog] = (counts[p.rec.prog] || 0) + 1;
+    const prog = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).find(n => pool[PROGS[n].staff].length);
+    if (!prog) continue;
+    const st = pool[PROGS[prog].staff].shift(); const desk = objTiles([room], room.zone === 9 ? 'desk' : 'workbench')[0];
+    const spot = desk != null ? nbrs(desk).find(t => room.tiles.includes(t) && !blocked(t, 'staff') && !seats.includes(t)) : null;
+    const s = { room, prog, staff: st, seats: [] }; st.session = s; goTo(st, spot ?? randFree(room.tiles) ?? tileOf(st), false); st.status = `Heading to teach ${prog}`;
+    for (const p of want.filter(p => !p.session && p.rec.prog === prog).slice(0, seats.length)) { p.session = s; s.seats.push(p); p.redo = true; }
+    sessions.push(s);
+  }
+}
+function endSessions() { for (const s of sessions) { s.staff.session = null; s.seats.forEach(p => { p.session = null; }); } sessions = []; }
+function classTask(p) { const s = p.session, k = s.seats.indexOf(p), seats = seatsIn(s.room).concat(objTiles([s.room], 'chair')); const t = seats[k % Math.max(1, seats.length)] ?? randFree(s.room.tiles); return setTask(p, { kind: 'class', tile: t, label: `Going to ${p.rec.prog}` }); }
+function updateClass(p, gm) {
+  const s = p.session; if (!s || !sessions.includes(s)) { p.redo = true; return; }
+  const st = s.staff, here = !st.path.length && s.room.tiles.includes(tileOf(st));
+  const P = PROGS[p.rec.prog];
+  if (!here) { p.status = `Waiting for the ${st.kind} — ${p.rec.prog}`; return; }
+  p.rec.progH += gm / 60; p.n.rec = Math.min(100, p.n.rec + .2 * gm);
+  if (p.rec.cls === 'Insane' || p.rec.prog === 'Psychiatric treatment') p.rec.psych = clamp((p.rec.psych ?? 50) + gm / 60 * 4);
+  p.status = `In class: ${p.rec.prog} (${p.rec.progH.toFixed(1)} of ${P.hrs} h)`;
+  if (p.rec.progH >= P.hrs) {
+    const r = p.rec; r.certs.push(P.cert); r.beh = clamp(r.beh + P.beh); r.paroleBonus = (r.paroleBonus || 0) + P.par;
+    if (r.prog === 'Psychiatric treatment' && r.psych != null) r.psych = clamp(r.psych + 15);
+    hist(p, `Completed ${r.prog} — earned a ${P.cert}.`); toastFn(`${p.name} completed ${r.prog}! $500 rehabilitation grant`);
+    money(500, 'Grants'); S.m.stats.certs++; r.prog = null; r.progH = 0; r.progRetry = curDay() + 1;
+    s.seats = s.seats.filter(x => x !== p); p.session = null; p.redo = true;
+  }
+}
+function updateTeacher(t, dt) {
+  if (t.session) {
+    const s = t.session; if (!sessions.includes(s)) { t.session = null; return; }
+    t.teaching = !t.path.length; t.status = t.teaching ? `Teaching ${s.prog} (${s.seats.length} inmate${s.seats.length === 1 ? '' : 's'})` : `Heading to teach ${s.prog}`; return;
+  }
+  t.teaching = false;
+  const role = { teacher: 'Waiting for the next class', psychologist: 'Waiting for the next session', psychiatrist: 'Seeing patients between sessions' }[t.kind];
+  const room = validRooms(13)[0] || validRooms(14)[0] || validRooms(9)[0];
+  t.status = room ? role : `${role} — no staff room or office`;
+  if (!t.path.length && Math.random() < dt * .15) goTo(t, room ? (randFree(room.tiles) ?? tileOf(t)) : sidewalk(10 + Math.floor(Math.random() * 10)), true);
+}
+
+/* ---------- Parole, release and death row ---------- */
+function paroleScore(p) {
+  const r = p.rec, recent = r.incDays.filter(d => d > curDay() - 7).length;
+  let s = 40 + (r.beh - 50) * .6 + (r.paroleBonus || 0) - recent * 12 - r.sev * 4 + ((p.mood || 60) - 50) * .2;
+  if (r.pun.some(x => x.until > S.tmin && x.s !== 'Warning')) s -= 10;
+  if (r.cls === 'Insane') s += ((r.psych ?? 50) - 55) * .5;
+  return Math.round(clamp(s));
+}
+function holdHearings(force) {
+  const day = curDay(), due = inmates.filter(p => housed(p) && p.rec.parole && !p.rec.life && day >= p.rec.parole);
+  if (!due.length) { if (force) toastFn('No inmates are due a parole hearing'); return; }
+  if (!validRooms(14).length) { toastFn(`${due.length} inmate${due.length > 1 ? 's are' : ' is'} due a parole hearing — build an Office (desk + filing cabinet) for the parole board`); return; }
+  let a = 0, c = 0, dn = 0;
+  for (const p of due) {
+    const r = p.rec, s = paroleScore(p); r.hearings++;
+    let out = s >= 60 ? 'Approved' : s >= 45 ? 'Continued' : 'Denied';
+    if (out === 'Continued' && Math.random() < .3) out = s >= 52 ? 'Approved' : 'Denied';
+    if (r.cls === 'Insane' && (r.psych ?? 0) < 55 && out === 'Approved') out = 'Continued';
+    S.m.parole.unshift({ d: day, id: r.id, name: p.name, cls: r.cls, score: s, out }); if (S.m.parole.length > 150) S.m.parole.length = 150;
+    if (out === 'Approved') { a++; S.m.stats.paroled++; hist(p, `Parole board: approved (score ${s}).`); money(800, 'Grants'); release(p, 'Paroled'); }
+    else if (out === 'Continued') { c++; r.parole = day + 3; hist(p, `Parole board: continued for review in 3 days (score ${s}).`); }
+    else { dn++; r.parole = day + 7; hist(p, `Parole board: denied (score ${s}). Next hearing in 7 days.`); }
+  }
+  toastFn(`Parole board: ${a} approved, ${c} continued, ${dn} denied${a ? ` · $${a * 800} early-release savings` : ''}`);
+}
+function release(p, why) {
+  p.leaving = why; p.home = null; p.task = null; p.session = null; p.sol = null; p.rec.pun = []; p.status = why === 'Paroled' ? 'Paroled — walking out' : 'Sentence served — walking out';
+  if (p.visit) endVisit(p.visit);
+  goTo(p, sidewalk(Math.floor(COLS / 2) + 6), false, 'staff') || (p.path = []);
+  if (why === 'Sentence served') S.m.stats.served++;
+  hist(p, why === 'Paroled' ? 'Released on parole.' : 'Released after serving the sentence.');
+  assignCells();
+}
+function dailyRecords(day) {
+  for (const p of inmates.slice()) {
+    if (!housed(p)) continue; const r = p.rec;
+    if (r.cls !== 'DeathRow' && !r.life && r.release && day >= r.release) { toastFn(`${p.name} has served their sentence and is being released`); release(p, 'Sentence served'); continue; }
+    if (r.cls === 'Insane') r.psych = clamp((r.psych ?? 50) - 4 + psychiatrists.length * 2 + (confined(p) ? 4 : 0));
+    if (r.cls === 'DeathRow') processAppeal(p, day);
+    if (!r.prog) chooseProgram(p);
+    if (!r.hidden && p.visitedToday && Math.random() < .08) r.hidden = pick(CONTRABAND);
+    p.visitedToday = false;
+    if (!r.incDays.some(d => d > day - 3)) r.beh = clamp(r.beh + 1);
+  }
+}
+function appealOdds(p) {
+  const r = p.rec, a = r.appeal; let pr = [.1, .07, .06, .04][a.stage] || .04;
+  pr += a.legal * .05; if (a.stage === 3 && a.support) pr += .1; if (r.beh > 70) pr += .03; if (r.certs.includes(PROGS['Psychiatric treatment'].cert)) pr += .03; if (r.inc > 3) pr -= .03;
+  return clamp(pr, .01, .6);
+}
+function processAppeal(p, day) {
+  const r = p.rec, a = r.appeal; if (!a) return;
+  if (a.exec) {
+    if (day < a.exec) return;
+    if (Math.random() < .05 + a.legal * .02) { a.exec = null; a.stage = 2; a.next = day + ri(5, 9); a.log.unshift({ d: day, x: 'Last-minute stay granted by the court. New federal review scheduled.' }); hist(p, 'Execution stayed by the court.'); toastFn(`The court stayed the execution of ${p.name}`); return; }
+    a.log.unshift({ d: day, x: 'Sentence carried out.' }); hist(p, 'Death sentence carried out.'); S.m.stats.executions++;
+    inmates.forEach(o => { if (o !== p && o.n && o.rec && o.rec.cls === 'DeathRow') o.n.family = Math.max(0, o.n.family - 15); });
+    toastFn(`Death sentence carried out: ${p.name} (${r.id})`); removeInmate(p, 'Executed'); return;
+  }
+  if (day < a.next) return;
+  const stage = APPEAL_STAGES[a.stage];
+  if (Math.random() < appealOdds(p)) {
+    a.log.unshift({ d: day, x: `${stage}: granted. Sentence commuted to life imprisonment.` }); hist(p, `${stage} granted — sentence commuted to life.`);
+    r.cls = 'Maximum'; r.life = true; r.parole = 0; r.appeal.done = true; S.m.stats.commuted++; p.redo = true; assignCells();
+    toastFn(`${p.name}'s death sentence was commuted to life — they move to a maximum security cell${p.home == null ? ' (none free: mark a cell as Maximum or General)' : ''}`);
+    r.appeal = null; return;
+  }
+  a.log.unshift({ d: day, x: `${stage}: denied.` }); hist(p, `${stage} denied.`);
+  if (a.stage < 3) { a.stage++; a.next = day + ri(4, 7); toastFn(`${p.name}: ${stage.toLowerCase()} denied — next: ${APPEAL_STAGES[a.stage].toLowerCase()}`); }
+  else { a.exec = day + 3; toastFn(`${p.name}: clemency denied. Execution date set for day ${a.exec}`); }
+}
+
+/* ---------- Day end: money and records ---------- */
+function newDay(day) {
+  const m = S.m;
+  let fund = 0; for (const p of inmates) if (p.rec && !p.leaving) fund += FUND_RATE[p.rec.cls] || 75;
+  const wageList = [[workers, WAGE.worker], [guards, WAGE.guard], [cooks, WAGE.cook], [doctors, WAGE.doctor], [teachers, WAGE.teacher], [psychologists, WAGE.psychologist], [psychiatrists, WAGE.psychiatrist]];
+  const wages = wageList.reduce((s, [l, w]) => s + l.length * w, 0);
+  money(fund, 'Government funding'); money(-wages, 'Wages');
+  m.hist.unshift({ d: day - 1, inc: m.day.inc, exp: m.day.exp, incN: m.day.incN || 0, bal: Math.round(S.money), pop: inmates.length });
+  if (m.hist.length > 30) m.hist.length = 30;
+  m.day = { inc: {}, exp: {} };
+  dailyIllness(); dailyRecords(day);
+  if (m.shake === 'daily' || (m.shake === 'every3' && day - (m.lastShake || 0) >= 3)) m.wantShake = true;
+  toastFn(`Day ${day}: ${fmt(fund)} funding, ${fmt(wages)} wages`);
+}
+function onHourManage(h) {
+  rollIncidents();
+  const act = S.regime[h], prev = S.regime[(h + 23) % 24];
+  if (act === 'Programs' && prev !== 'Programs') startSessions();
+  else if (act === 'Programs' && sessions.length === 0) startSessions();
+  if (act !== 'Programs' && sessions.length) endSessions();
+  if (h === 10) holdHearings(false);
+  if (h === 14 && S.m.wantShake) { S.m.wantShake = false; startShakedown(false); }
+}
+
+/* ---------- Test mode tools ---------- */
+function testSpawn(cls, n) {
+  for (let k = 0; k < n; k++) { const p = person('inmate', (Math.floor(COLS / 2) + .5 + k) * T, (BUILD_ROWS + .5) * T); p.home = null; p.processed = false; p.intake = 'new'; p.n = freshNeeds(); makeRecord(p, cls); inmates.push(p); }
+  toastFn(`${n} ${CLS_L[cls].toLowerCase()} inmate${n > 1 ? 's' : ''} arrived at the gate`);
+}
+function testBuildAll() { let n = 0; for (let pass = 0; pass < 4; pass++) for (const j of S.jobs.slice()) if (jobReady(j)) { completeJob(j); n++; } releaseAllJobs(); S.pallets = []; toastFn(`Built ${n} pieces instantly`); }
+function testIncident(type) {
+  const c = inmates.filter(eligibleInc); if (!c.length) { toastFn('No inmates free to start an incident'); return; }
+  let p = pick(c); if (type === 'Psychotic episode') { const ci = c.filter(x => x.rec.cls === 'Insane'); if (ci.length) p = pick(ci); }
+  if (type === 'Fight') { const room = roomAt(tileOf(p)); const o = c.find(x => x !== p && roomAt(tileOf(x)) === room) || c.find(x => x !== p); if (!o) { toastFn('Need two inmates for a fight'); return; } return startFight(p, o); }
+  startIncident(p, type);
+}
+function testSkip(mins) {
+  const before = curDay(); S.tmin += mins; const after = curDay();
+  for (let d = before + 1; d <= after; d++) newDay(d);
+  lastDay = after; inmates.forEach(p => p.redo = true);
 }
 
 /* ================= Tools, toolbar and input ================= */
 const $ = s => document.querySelector(s);
 let tool = 'look', sub = { wall: 1, floor: 1, door: 1, obj: OK.bed, zone: 1 }, rot = 0;
 const TOOLS = [
-  ['look', 'Look'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['bulldoze', 'Demolish'], ['|'], ['regime', 'Regime'], ['report', 'Report'], ['staff', 'Staff'], ['bus', 'Bus']
+  ['look', 'Look'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['bulldoze', 'Demolish'], ['|'], ['regime', 'Regime'], ['inmates', 'Inmates'], ['policy', 'Policy'], ['report', 'Report'], ['staff', 'Staff'], ['bus', 'Bus']
 ];
 let ICONS = null;
 function makeIcons() {
@@ -1089,10 +1665,10 @@ function makeIcons() {
     wall: thumb(g => { g.fillStyle = '#3a3e43'; g.fillRect(2, 9, 28, 14); g.fillStyle = '#6c737a'; g.fillRect(3, 10, 26, 10); g.strokeStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.moveTo(3, 15); g.lineTo(29, 15); g.moveTo(12, 10); g.lineTo(12, 15); g.moveTo(21, 15); g.lineTo(21, 20); g.stroke(); }),
     fence: thumb(g => { g.strokeStyle = '#c9d0d6'; g.setLineDash([2, 2]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(2, 16); g.lineTo(30, 16); g.stroke(); g.setLineDash([]); g.fillStyle = '#6b737a'; [6, 16, 26].forEach(x => { g.beginPath(); g.arc(x, 16, 3, 0, 7); g.fill(); }); }),
     bulldoze: thumb(g => { g.fillStyle = '#f2c230'; g.fillRect(6, 12, 16, 10); g.fillStyle = '#3a3e43'; g.fillRect(4, 22, 20, 5); g.fillStyle = '#8f9aa5'; g.fillRect(22, 10, 6, 14); }),
-    staff: P('worker'), regime: thumb(g => { g.fillStyle = '#e7edf3'; g.beginPath(); g.arc(16, 16, 12, 0, 7); g.fill(); g.strokeStyle = '#1d2329'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(16, 16); g.lineTo(16, 8); g.moveTo(16, 16); g.lineTo(22, 19); g.stroke(); }), report: thumb(g => { g.fillStyle = '#c9a46a'; g.fillRect(7, 4, 18, 24); g.fillStyle = '#f4efe6'; g.fillRect(9, 8, 14, 18); g.fillStyle = '#5a6a7a'; for (let k = 0; k < 4; k++) g.fillRect(11, 11 + k * 4, 10 - (k % 2) * 3, 2); }), bus: thumb(g => drawBusAt(g, -40, 6)), rotate: thumb(g => { g.strokeStyle = '#dfe6ec'; g.lineWidth = 3; g.beginPath(); g.arc(16, 16, 9, -1.2, 4); g.stroke(); g.fillStyle = '#dfe6ec'; g.beginPath(); g.moveTo(20, 2); g.lineTo(26, 8); g.lineTo(18, 10); g.fill(); })
+    staff: P('worker'), regime: thumb(g => { g.fillStyle = '#e7edf3'; g.beginPath(); g.arc(16, 16, 12, 0, 7); g.fill(); g.strokeStyle = '#1d2329'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(16, 16); g.lineTo(16, 8); g.moveTo(16, 16); g.lineTo(22, 19); g.stroke(); }), report: thumb(g => { g.fillStyle = '#c9a46a'; g.fillRect(7, 4, 18, 24); g.fillStyle = '#f4efe6'; g.fillRect(9, 8, 14, 18); g.fillStyle = '#5a6a7a'; for (let k = 0; k < 4; k++) g.fillRect(11, 11 + k * 4, 10 - (k % 2) * 3, 2); }), bus: thumb(g => drawBusAt(g, -40, 6)), inmates: thumb(g => drawPerson(g, Object.assign(person('inmate', 16, 17), { dir: Math.PI / 2, skin: '#b97a52', hair: '#2a1d14', bald: false, rec: { cls: 'Medium' } }), 0)), policy: thumb(g => { g.fillStyle = '#d9dee3'; g.fillRect(8, 4, 16, 22); g.fillStyle = '#8a949c'; g.fillRect(12, 2, 8, 5); g.fillStyle = '#e5484d'; g.fillRect(11, 10, 3, 3); g.fillRect(11, 16, 3, 3); g.fillStyle = '#5a6a7a'; g.fillRect(16, 11, 6, 1.5); g.fillRect(16, 17, 6, 1.5); }), rotate: thumb(g => { g.strokeStyle = '#dfe6ec'; g.lineWidth = 3; g.beginPath(); g.arc(16, 16, 9, -1.2, 4); g.stroke(); g.fillStyle = '#dfe6ec'; g.beginPath(); g.moveTo(20, 2); g.lineTo(26, 8); g.lineTo(18, 10); g.fill(); })
   };
   ICONS.floor = FLOORS.map((F, k) => F && thumb(g => { g.fillStyle = F.col; g.fillRect(3, 3, 26, 26); g.strokeStyle = 'rgba(0,0,0,.2)'; g.strokeRect(3.5, 3.5, 25, 25); if (F.grid) { g.beginPath(); g.moveTo(16, 3); g.lineTo(16, 29); g.moveTo(3, 16); g.lineTo(29, 16); g.stroke(); } if (F.plank) { g.beginPath(); for (let y = 9; y < 29; y += 6) { g.moveTo(3, y); g.lineTo(29, y); } g.stroke(); } }));
-  ICONS.door = DOORS.map((D, k) => D && thumb(g => { g.save(); g.translate(16, 16); if (k === 4) { g.fillStyle = '#6b737a'; g.fillRect(-16, -3, 4, 6); g.fillRect(12, -3, 4, 6); g.strokeStyle = '#c9d0d6'; g.strokeRect(-12, -3, 24, 6); } else { g.fillStyle = '#3a3e43'; g.fillRect(-16, -7, 4, 14); g.fillRect(12, -7, 4, 14); g.fillStyle = k === 2 ? '#8a949c' : k === 3 ? '#4f6f96' : '#9a7048'; g.fillRect(-12, -4, 24, 8); if (k === 2) { g.fillStyle = '#5c656d'; for (let x = -9; x < 12; x += 5) g.fillRect(x, -4, 1.6, 8); } if (k === 3) { g.fillStyle = '#f2c230'; g.fillRect(-12, -1, 24, 2); } } g.restore(); }));
+  ICONS.door = DOORS.map((D, k) => D && thumb(g => { g.save(); g.translate(16, 16); if (k === 4 || k === 5) { g.fillStyle = k === 5 ? '#c9a21a' : '#6b737a'; g.fillRect(-16, -3, 4, 6); g.fillRect(12, -3, 4, 6); g.strokeStyle = '#c9d0d6'; g.strokeRect(-12, -3, 24, 6); } else { g.fillStyle = '#3a3e43'; g.fillRect(-16, -7, 4, 14); g.fillRect(12, -7, 4, 14); g.fillStyle = k === 2 ? '#8a949c' : k === 3 ? '#4f6f96' : '#9a7048'; g.fillRect(-12, -4, 24, 8); if (k === 2) { g.fillStyle = '#5c656d'; for (let x = -9; x < 12; x += 5) g.fillRect(x, -4, 1.6, 8); } if (k === 3) { g.fillStyle = '#f2c230'; g.fillRect(-12, -1, 24, 2); } } g.restore(); }));
   ICONS.obj = OBJ.map((O, k) => O && thumb(g => drawObj(g, k, 0, 0, 0, false)));
   ICONS.zone = ROOMS.map(Z => Z && thumb(g => { g.fillStyle = Z.col + '66'; g.fillRect(3, 3, 26, 26); g.strokeStyle = Z.col; g.lineWidth = 2.5; g.strokeRect(3, 3, 26, 26); }));
   ICONS.erase = thumb(g => { g.strokeStyle = '#e5484d'; g.lineWidth = 4; g.beginPath(); g.moveTo(8, 8); g.lineTo(24, 24); g.moveTo(24, 8); g.lineTo(8, 24); g.stroke(); });
@@ -1130,7 +1706,7 @@ function renderBar() {
 function bindDock() {
   $('.dock').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.tool) { const t = b.dataset.tool; if (t === 'staff') return openStaff(); if (t === 'regime') return openRegime(); if (t === 'report') return openReport(); if (t === 'bus') return callBus(false); tool = t; ghost = null; }
+    if (b.dataset.tool) { const t = b.dataset.tool; if (t === 'staff') return openStaff(); if (t === 'regime') return openRegime(); if (t === 'report') return openReport(); if (t === 'inmates') return openRoster(); if (t === 'policy') return openPolicy(); if (t === 'bus') return callBus(false); tool = t; ghost = null; }
     if (b.dataset.sub != null) sub[tool] = +b.dataset.sub;
     if (b.dataset.rot) rot = (rot + 1) % 4;
     renderBar();
@@ -1210,6 +1786,7 @@ function selectAt(p) {
   if (!best) { const t = tileAt(p); if (inb(t.x, t.y)) best = roomAt(I(t.x, t.y)) || null; }
   selected = best; showInfo();
 }
+let infoHtml = '', infoKey = '';
 function showInfo() {
   const el = $('#info'); if (!selected) { el.classList.remove('show'); return; }
   const a = selected; let h;
@@ -1219,13 +1796,17 @@ function showInfo() {
     if (Z) h += `<div style="margin-top:6px">${a.valid ? '<span class="ok">✓ Working room</span>' : `<span class="bad">Needs ${esc(a.need.join(', '))}</span>`}</div>`;
     else h += `<div style="margin-top:6px" class="mut">Use Rooms to mark what this space is for.</div>`;
     const objs = Object.entries(a.obj); if (objs.length) h += `<div class="mut" style="margin-top:4px">${objs.map(([k, n]) => `${n} ${esc(OBJ[OK[k]].n.toLowerCase())}${n > 1 ? 's' : ''}`).join(' · ')}</div>`;
-    if (a.zone === R.CELL && a.valid) { const who = inmates.filter(p => a.beds.includes(p.home)); h += `<div style="margin-top:4px">${who.length ? 'Occupied by ' + who.map(p => esc(p.name)).join(', ') : 'Empty'}</div>`; }
+    if (a.zone === R.CELL && a.valid) { const who = inmates.filter(p => a.beds.includes(p.home)); h += `<div style="margin-top:4px">${who.length ? 'Occupied by ' + who.map(p => (p.rec ? tag(p.rec.cls) + ' ' : '') + esc(p.name)).join(', ') : 'Empty'} · ${SEC_OPTS[S.sec[a.tiles[0]] || 0][1]}</div>`; }
+    if (a.zone === R.SOLITARY && a.valid) { const who = inmates.find(p => p.sol != null && a.tiles.includes(p.sol)); h += `<div style="margin-top:4px">${who ? 'Holding ' + esc(who.name) : 'Empty'}</div>`; }
   } else {
-    const roleName = { inmate: 'Inmate', guard: 'Guard', worker: 'Construction worker', cook: 'Cook', doctor: 'Doctor', visitor: 'Visitor' }[a.kind];
+    const roleName = { inmate: 'Inmate', guard: 'Guard', worker: 'Construction worker', cook: 'Cook', doctor: 'Doctor', visitor: 'Visitor', teacher: 'Teacher', psychologist: 'Psychologist', psychiatrist: 'Psychiatrist' }[a.kind];
     h = `<h3>${esc(a.name)}</h3><div class="mut">${roleName}${a.sick ? ' · <span class="bad">sick</span>' : ''}${a.flagged ? ` · <span class="bad">had ${esc(a.flagged)} at intake</span>` : ''}</div><div style="margin-top:4px">${esc(a.status)}</div>`;
     if (a.kind === 'inmate' && a.n) h += `<div class="needs">${NEEDS.map(([k, l]) => { const v = Math.round(a.n[k]); return `<span>${l}</span><i><b style="width:${v}%;background:${v < 30 ? '#e5484d' : v < 55 ? '#e8b931' : '#4cc38a'}"></b></i>`; }).join('')}<span>Mood</span><i><b style="width:${Math.round(a.mood || 0)}%;background:#7fb3ff"></b></i></div>`;
+    if (a.kind === 'inmate') h += inmateDetails(a);
   }
-  $('#infoBody').innerHTML = h; el.classList.add('show');
+  if (h !== infoHtml) { $('#infoBody').innerHTML = h; infoHtml = h; }
+  const act = infoActions(a); if (act !== infoKey) { $('#infoAct').innerHTML = act; infoKey = act; }
+  el.classList.add('show');
 }
 
 /* ---------- Sheets: staff and menu ---------- */
@@ -1233,8 +1814,8 @@ function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').classLi
 function closeSheet() { $('#sheet').classList.remove('show'); }
 function openStaff() {
   const row = (kind, label, list, desc) => `<div class="srow"><div><b>${label}</b> <span class="mut">× ${list.length}</span><div class="mut small">${desc}</div></div><div class="row"><button class="btn" data-dismiss="${kind}" ${list.length ? '' : 'disabled'}>Dismiss</button><button class="btn pri" data-hire="${kind}">Hire ${fmt(HIRE[kind])}</button></div></div>`;
-  openSheet(`<h2>Staff</h2>${row('worker', 'Construction workers', workers, `Fetch materials and build everything you plan. ${fmt(WAGE.worker)}/day each.`)}${row('guard', 'Guards', guards, `Search new arrivals, lock and unlock cell doors, patrol. ${fmt(WAGE.guard)}/day each.`)}${row('cook', 'Cooks', cooks, `Cook in the kitchen and fill the serving tables before meals. ${fmt(WAGE.cook)}/day each.`)}${row('doctor', 'Doctors', doctors, `Treat sick inmates in the infirmary. ${fmt(WAGE.doctor)}/day each.`)}
-    <p class="mut small">Each inmate brings ${fmt(FUNDING)} a day in government funding, paid at midnight along with wages.</p>`);
+  openSheet(`<h2>Staff</h2>${row('worker', 'Construction workers', workers, `Fetch materials and build everything you plan. ${fmt(WAGE.worker)}/day each.`)}${row('guard', 'Guards', guards, `Search new arrivals, lock and unlock cell doors, patrol. ${fmt(WAGE.guard)}/day each.`)}${row('cook', 'Cooks', cooks, `Cook in the kitchen and fill the serving tables before meals. ${fmt(WAGE.cook)}/day each.`)}${row('doctor', 'Doctors', doctors, `Treat sick and injured inmates in the infirmary. ${fmt(WAGE.doctor)}/day each.`)}${row('teacher', 'Teachers', teachers, `Teach Education, Life skills and Vocational training (classroom or workshop). ${fmt(WAGE.teacher)}/day each.`)}${row('psychologist', 'Psychologists', psychologists, `Run Anger management and Substance recovery. ${fmt(WAGE.psychologist)}/day each.`)}${row('psychiatrist', 'Psychiatrists', psychiatrists, `Treat death row and criminally insane inmates; keep them stable. ${fmt(WAGE.psychiatrist)}/day each.`)}
+    <p class="mut small">Each inmate brings ${fmt(FUND_RATE.Minimum)}–${fmt(FUND_RATE.DeathRow)} a day in government funding depending on their class, paid at midnight along with wages.</p>`);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-hire],[data-dismiss],[data-menu],#sheetClose,#infoClose'); if (!b) return;
@@ -1253,8 +1834,128 @@ function openRegime() {
     <div class="legend">${ACTS.map(a => `<span><i style="background:${ACT_COL[a]}"></i>${a}: ${ACT_TXT[a]}</span>`).join('')}</div>
     <div class="row" style="margin-top:10px"><button class="btn" data-rgreset="1">Reset to default</button></div>`);
 }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rg],[data-rgreset]'); if (!b) return;
+  if (b.dataset.rgreset) S.regime = defaultRegime(); else { const h = +b.dataset.rg; S.regime[h] = ACTS[(ACTS.indexOf(S.regime[h]) + 1) % ACTS.length]; }
+  inmates.forEach(p => p.redo = true); markDirty(); openRegime();
+});
+
+/* ================= Stage 3 screens: inmates, policy, reports, money, test tools ================= */
+let rosterF = 'All', ptab = 'intake', rtab = 'overview';
+const tag = cls => `<span class="ctag" style="background:${UNI[cls][0]};color:${cls === 'DeathRow' || cls === 'Protective' ? '#222' : '#fff'}">${CLS_S[cls]}</span>`;
+const bar = (v, col) => `<i class="mbar"><b style="width:${Math.round(clamp(v))}%;background:${col || (v < 30 ? '#e5484d' : v < 55 ? '#e8b931' : '#4cc38a')}"></b></i>`;
+const tabs = (cur, list, key) => `<div class="tabs">${list.map(([k, l]) => `<button data-${key}="${k}" class="${cur === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+const dayTime = t => { const m = t % 1440; return `Day ${Math.floor(t / 1440) + 1} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`; };
+const punLabel = x => `${x.s} · ${x.from > S.tmin ? 'starts ' + dayTime(x.from) : 'until ' + dayTime(x.until)}`;
+
+/* ---------- Inmate details in the info panel ---------- */
+function inmateDetails(a) {
+  const r = a.rec; if (!r) return '';
+  let h = `<div class="kv"><b>${r.id}</b> ${tag(r.cls)} <span class="mut">${CLS_L[r.cls]}</span></div>`;
+  h += `<div class="kv mut">${esc(r.charge)} · ${esc(sentenceText(r))}</div>`;
+  if (r.parole && !r.life && !a.leaving) h += `<div class="kv mut">Parole hearing ${r.parole <= curDay() ? 'due now' : 'on day ' + r.parole} · score ${paroleScore(a)}</div>`;
+  h += `<div class="kv"><span class="mut">Behaviour</span> ${bar(r.beh)} <em>${Math.round(r.beh)}</em></div>`;
+  if (r.cls === 'Insane') h += `<div class="kv"><span class="mut">Stability</span> ${bar(r.psych ?? 50)} <em>${Math.round(r.psych ?? 50)}</em></div><div class="kv mut small">${esc(r.dx)}</div>`;
+  if (r.pcr) h += `<div class="kv mut small">Protective custody: ${esc(r.pcr)}</div>`;
+  h += `<div class="kv mut small">Traits: ${r.traits.join(', ')}</div>`;
+  h += `<div class="kv small">${r.prog ? `Program: <b>${esc(r.prog)}</b> ${r.progH.toFixed(1)}/${PROGS[r.prog].hrs} h` : '<span class="mut">No program — they choose one themselves</span>'}${r.certs.length ? ` · ${r.certs.length} certificate${r.certs.length > 1 ? 's' : ''}` : ''}</div>`;
+  if (r.appeal) { const ap = r.appeal; h += `<div class="kv small ${ap.exec ? 'bad' : ''}">${ap.exec ? `Execution set for day ${ap.exec}` : `${APPEAL_STAGES[ap.stage]} · ruling on day ${ap.next}`} · odds ${Math.round(appealOdds(a) * 100)}%${ap.legal ? ` · legal team ×${ap.legal}` : ''}</div>`; }
+  const pun = r.pun.filter(x => x.until > S.tmin);
+  if (pun.length) h += `<div class="kv small">${pun.map(x => `<span class="chip bad">${esc(punLabel(x))}</span>`).join(' ')}</div>`;
+  if (r.hist.length) h += `<div class="kv mut small hist">${r.hist.slice(0, 3).map(x => `D${x.d}: ${esc(x.x)}`).join('<br>')}</div>`;
+  return h;
+}
+function infoActions(a) {
+  if (!a) return '';
+  if (a.tiles && a.zone === R.CELL) { const sec = S.sec[a.tiles[0]] || 0; return `<div class="mut small" style="margin-top:6px">Who can live here</div><div class="chips">${SEC_OPTS.map(([v, l, d]) => `<button class="chip ${sec === v ? 'on' : ''}" data-sec="${v}" title="${esc(d)}">${l}</button>`).join('')}</div>`; }
+  if (a.kind !== 'inmate' || !a.rec || a.processed === false || a.leaving) return '';
+  const r = a.rec; let h = `<div class="chips" style="margin-top:6px">`;
+  for (const [s, n] of [['Solitary', 24], ['Cell lockdown', 12], ['No yard', 2], ['No visits', 3], ['Warning', 0]]) h += `<button class="chip" data-pun="${s}|${n}">${s}${n ? ' ' + n + (PUN[s].u === 'h' ? 'h' : 'd') : ''}</button>`;
+  for (const x of r.pun.filter(x => x.until > S.tmin)) h += `<button class="chip good" data-lift="${x.s}">Lift ${x.s.toLowerCase()}</button>`;
+  if (r.appeal && !r.appeal.exec && r.appeal.legal < 3) h += `<button class="chip" data-legal="1">Fund legal team $3,000</button>`;
+  if (r.appeal && r.appeal.stage === 3 && !r.appeal.exec) h += `<button class="chip ${r.appeal.support ? 'on' : ''}" data-clem="1">${r.appeal.support ? 'Supporting clemency' : 'Support clemency'}</button>`;
+  return h + '</div>';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-sec],[data-pun],[data-lift],[data-legal],[data-clem]'); if (!b || !selected) return;
+  const a = selected;
+  if (b.dataset.sec != null) { a.tiles.forEach(t => S.sec[t] = +b.dataset.sec); assignCells(); toastFn(`Cell set to ${SEC_OPTS[+b.dataset.sec][2].toLowerCase()}`); }
+  if (b.dataset.pun) { const [s, n] = b.dataset.pun.split('|'); const l = punish(a, s, +n, 'the warden\'s orders'); toastFn(`${a.name}: ${l}`); }
+  if (b.dataset.lift) liftPunishment(a, b.dataset.lift);
+  if (b.dataset.legal) { if (spend(3000, 'Legal')) { a.rec.appeal.legal++; hist(a, 'The prison funded a legal team for the appeal.'); toastFn(`Legal team funded for ${a.name} — appeal odds now ${Math.round(appealOdds(a) * 100)}%`); } }
+  if (b.dataset.clem) { a.rec.appeal.support = !a.rec.appeal.support; hist(a, a.rec.appeal.support ? 'The warden supports the clemency petition.' : 'The warden withdrew support for clemency.'); }
+  markDirty(); infoKey = ''; showInfo();
+});
+
+/* ---------- Inmates roster ---------- */
+function openRoster() {
+  const list = inmates.filter(p => p.rec && !p.leaving), counts = {}; list.forEach(p => counts[p.rec.cls] = (counts[p.rec.cls] || 0) + 1);
+  const shown = list.filter(p => rosterF === 'All' || p.rec.cls === rosterF).sort((a, b) => CLS.indexOf(a.rec.cls) - CLS.indexOf(b.rec.cls) || a.name.localeCompare(b.name));
+  openSheet(`<h2>Inmates <span class="mut">(${list.length})</span></h2>
+    <div class="chips">${[['All', 'All ' + list.length]].concat(CLS.filter(c => counts[c]).map(c => [c, `${CLS_S[c]} ${counts[c]}`])).map(([k, l]) => `<button class="chip ${rosterF === k ? 'on' : ''}" data-rf="${k}">${l}</button>`).join('')}</div>
+    <div class="roster">${shown.length ? shown.map(p => { const r = p.rec, pun = r.pun.filter(x => x.until > S.tmin); return `<button class="rrow" data-goto="${esc(r.id)}"><div>${tag(r.cls)} <b>${esc(p.name)}</b> <span class="mut small">${r.id}</span><div class="mut small">${esc(p.processed === false ? 'In intake' : p.status || '')}</div></div><div class="small right">${esc(sentenceText(r))}<div class="mut">Behaviour ${Math.round(r.beh)}${r.prog ? ' · ' + esc(r.prog) : ''}${pun.length ? ' · <span class="bad">' + pun.map(x => x.s).join(', ') + '</span>' : ''}</div></div></button>`; }).join('') : '<p class="mut">No inmates yet. Call the bus when cells are ready.</p>'}</div>`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rf],[data-goto]'); if (!b) return;
+  if (b.dataset.rf) { rosterF = b.dataset.rf; return openRoster(); }
+  const p = inmates.find(x => x.rec && x.rec.id === b.dataset.goto); if (!p) return;
+  closeSheet(); selected = p; infoKey = ''; lookAt(p.x, p.y); showInfo();
+});
+
+/* ---------- Policy: intake, discipline, searches ---------- */
+function openPolicy() {
+  let body = '';
+  if (ptab === 'intake') {
+    const beds = {}; CLS.forEach(c => beds[c] = 0); const used = new Set(inmates.map(p => p.home));
+    for (const r of validRooms(R.CELL)) { const sec = roomSec(r); for (const b of r.beds) if (!used.has(b)) CLS.forEach(c => { if (secAccepts(sec, c)) beds[c]++; }); }
+    body = `<p class="mut small">How often each class arrives on the bus. A class only arrives when a cell that accepts it is free — tap a cell to set who can live there (General cells take minimum, medium and maximum).</p>` +
+      CLS.map(c => `<div class="srow"><div>${tag(c)} <b>${CLS_L[c]}</b><div class="mut small">${fmt(FUND_RATE[c])}/day funding · ${beds[c]} free bed${beds[c] === 1 ? '' : 's'}</div></div><div class="row"><button class="btn" data-iw="${c}|-1">−</button><span class="mono wnum">${S.m.intake[c] ? S.m.intake[c].toFixed(S.m.intake[c] < 1 ? 1 : 0) : 'Off'}</span><button class="btn" data-iw="${c}|1">+</button></div></div>`).join('');
+  } else if (ptab === 'disc') {
+    body = `<p class="mut small">What happens automatically after each kind of incident. Punishments stack: a cell lockdown starts after any solitary time ends. Solitary needs a Solitary room (walls and a door); without a free one the inmate is confined to their cell instead.</p>` +
+      INC_TYPES.map((t, k) => `<div class="prow"><b>${t}</b><div class="chips">${(S.m.policy[t] || []).map(([s, n], j) => `<button class="chip" data-pdel="${k}|${j}">${s}${PUN[s].u ? ` ${n}${PUN[s].u === 'h' ? 'h' : 'd'}` : ''} ×</button>`).join('') || '<span class="mut small">No action</span>'}</div>
+        <div class="row"><select id="pp${k}">${PUN_NAMES.map(s => `<option>${s}</option>`).join('')}</select><input id="pn${k}" type="number" min="0" max="240" value="24" aria-label="Length"><span class="mut small">h / days</span><button class="btn" data-padd="${k}">Add</button></div></div>`).join('') +
+      `<div class="row" style="margin-top:10px"><button class="btn" data-preset="1">Reset to default</button></div>`;
+  } else {
+    body = `<p class="mut small">Guards walk through occupied cells and look for hidden contraband (inmates sometimes smuggle things in or get them from visitors). Anything found is logged and punished under your discipline policy.</p>
+      <label class="f">Routine cell searches</label><div class="seg">${[['off', 'Off'], ['daily', 'Daily'], ['every3', 'Every 3 days']].map(([v, l]) => `<button data-shk="${v}" class="${S.m.shake === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="row" style="margin-top:12px"><button class="btn pri" data-shnow="1" ${shake ? 'disabled' : ''}>${shake ? `Searching… ${shake.done}/${shake.total}` : 'Search all cells now'}</button></div>`;
+  }
+  openSheet(`<h2>Policy</h2>${tabs(ptab, [['intake', 'Intake'], ['disc', 'Discipline'], ['search', 'Searches']], 'ptab')}${body}`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ptab],[data-iw],[data-pdel],[data-padd],[data-preset],[data-shk],[data-shnow]'); if (!b) return;
+  if (b.dataset.ptab) ptab = b.dataset.ptab;
+  if (b.dataset.iw) { const [c, d] = b.dataset.iw.split('|'); const v = S.m.intake[c], steps = [0, .2, .5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15]; let k = steps.findIndex(x => x >= v - 1e-6); if (k < 0) k = steps.length - 1; S.m.intake[c] = steps[clamp(k + +d, 0, steps.length - 1)]; }
+  if (b.dataset.pdel) { const [k, j] = b.dataset.pdel.split('|').map(Number); S.m.policy[INC_TYPES[k]].splice(j, 1); }
+  if (b.dataset.padd) { const k = +b.dataset.padd, s = $('#pp' + k).value, n = Math.max(0, Math.min(240, Math.round(+$('#pn' + k).value || 0))); const L = S.m.policy[INC_TYPES[k]] || (S.m.policy[INC_TYPES[k]] = []); if (L.some(x => x[0] === s)) toastFn(`${s} is already on the list`); else L.push([s, PUN[s].u ? Math.max(1, n) : 0]); }
+  if (b.dataset.preset) S.m.policy = defaultPolicy();
+  if (b.dataset.shk) S.m.shake = b.dataset.shk;
+  if (b.dataset.shnow) startShakedown(true);
+  markDirty(); openPolicy();
+});
+
+/* ---------- Report: overview, incidents, parole, money, released ---------- */
 function openReport() {
-  const live = inmates.filter(p => p.processed !== false && p.n);
+  let body = '';
+  if (rtab === 'overview') body = reportOverview();
+  else if (rtab === 'inc') body = S.m.inc.length ? `<div class="log">${S.m.inc.slice(0, 60).map(e => `<div class="lrow"><div><b>${esc(e.type)}</b> <span class="mut small">${dayTime(e.t)}</span></div><div class="small">${esc(e.who.join(' & '))}: ${esc(e.desc)}</div><div class="mut small">Punishment — ${esc(e.pun || 'none')}</div></div>`).join('')}</div>` : '<p class="mut">No incidents yet.</p>';
+  else if (rtab === 'parole') {
+    const due = inmates.filter(p => housed(p) && p.rec.parole && !p.rec.life).sort((a, b) => a.rec.parole - b.rec.parole).slice(0, 12);
+    body = `<p class="mut small">The parole board sits at 10:00 each day in an Office (desk + filing cabinet). It approves at a score of 60+, and reviews again later at 45–59. Behaviour, completed programs and a clean recent record raise the score.</p>
+      <h3>Coming up</h3>${due.length ? due.map(p => `<div class="lrow small">${tag(p.rec.cls)} <b>${esc(p.name)}</b> · day ${p.rec.parole} · score now ${paroleScore(p)}</div>`).join('') : '<p class="mut small">Nobody yet.</p>'}
+      <h3>Recent decisions</h3>${S.m.parole.length ? S.m.parole.slice(0, 30).map(x => `<div class="lrow small">Day ${x.d} · ${tag(x.cls)} <b>${esc(x.name)}</b> · score ${x.score} · <span class="${x.out === 'Approved' ? 'ok' : x.out === 'Denied' ? 'bad' : ''}">${x.out}</span></div>`).join('') : '<p class="mut small">No hearings yet.</p>'}`;
+  }
+  else if (rtab === 'money') body = reportMoney();
+  else {
+    const st = S.m.stats;
+    body = `<div class="stats">${[['Paroled', st.paroled], ['Served their time', st.served], ['Escaped', st.escapes], ['Certificates', st.certs], ['Commuted to life', st.commuted], ['Executions', st.executions]].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      ${S.m.released.length ? S.m.released.slice(0, 40).map(x => `<div class="lrow small">Day ${x.d} · ${tag(x.cls)} <b>${esc(x.name)}</b> <span class="mut">${x.id}</span> · ${esc(x.why)} · ${x.certs} cert · ${x.inc} incidents</div>`).join('') : '<p class="mut">Nobody has left yet.</p>'}`;
+  }
+  openSheet(`<h2>Prison report</h2>${tabs(rtab, [['overview', 'Overview'], ['inc', 'Incidents'], ['parole', 'Parole'], ['money', 'Money'], ['out', 'Released']], 'rtab')}${body}`);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-rtab]'); if (!b) return; rtab = b.dataset.rtab; openReport(); });
+function reportOverview() {
+  const live = inmates.filter(p => housed(p) && p.n);
   const avg = k => live.length ? live.reduce((s, p) => s + p.n[k], 0) / live.length : 0;
   const warn = [], has = z => validRooms(z).length > 0;
   if (!has(R.CANTEEN)) warn.push('No working canteen (needs walls, a door, tables and a serving table).');
@@ -1262,19 +1963,57 @@ function openReport() {
   if (!cooks.length) warn.push('No cooks — nobody will serve meals. Hire one in Staff.');
   if (!has(R.SHOWERS)) warn.push('No shower room — hygiene will drop.');
   if (!has(R.YARD)) warn.push('No yard — recreation will suffer.');
-  if (!guards.length) warn.push('No guards — nobody can search arrivals or unlock cell doors.');
-  if (inmates.some(p => p.sick) && (!doctors.length || !has(R.INFIRMARY))) warn.push('Sick inmates need a doctor and an infirmary (medical bed).');
+  if (!guards.length) warn.push('No guards — nobody can search arrivals, lock doors or stop fights.');
+  else if (live.length / guards.length > 8) warn.push(`Only ${guards.length} guards for ${live.length} inmates — fights and escapes take longer to stop. Aim for one guard per 8 inmates.`);
+  if (inmates.some(p => p.sick) && (!doctors.length || !has(R.INFIRMARY))) warn.push('Sick or injured inmates need a doctor and an infirmary (medical bed).');
   if (!has(R.VISITATION)) warn.push('No visitation room — families can\'t visit (needs a table and 2 chairs).');
-  if (!objTiles(rooms.filter(r => r.valid), 'phone').length) warn.push('No phone booths — another way for inmates to keep in touch with family.');
-  const sick = inmates.filter(p => p.sick).length, waiting = inmates.filter(p => p.processed === false).length;
-  openSheet(`<h2>Prison report</h2><p class="mut small">${live.length} inmates housed · ${waiting} in intake · ${sick} sick · now: ${ACT_TXT[actNow()]}</p>
+  if (!has(R.SOLITARY)) warn.push('No solitary room — solitary punishments become cell lockdowns. Mark a small walled room with a door as Solitary.');
+  if (!has(R.OFFICE)) warn.push('No office — the parole board needs one (desk + filing cabinet).');
+  if (live.some(p => p.rec.prog) && !has(R.CLASSROOM)) warn.push('Inmates want programs but there is no classroom (desk + 2 chairs).');
+  if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'teacher') && !teachers.length) warn.push('Inmates signed up for classes — hire a teacher.');
+  if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'psychologist') && !psychologists.length) warn.push('Inmates signed up for therapy — hire a psychologist.');
+  if (live.some(p => p.rec.cls === 'Insane' || p.rec.cls === 'DeathRow') && !psychiatrists.length) warn.push('Death row and criminally insane inmates need a psychiatrist.');
+  if (!S.regime.includes('Programs') && live.some(p => p.rec.prog)) warn.push('Your regime has no Programs hours, so classes never run.');
+  if (inmates.some(p => p.home == null && housed(p))) warn.push(`${inmates.filter(p => p.home == null && housed(p)).length} inmate(s) have no bed that accepts their class — check cell security.`);
+  const sick = inmates.filter(p => p.sick).length, waiting = inmates.filter(p => p.processed === false).length, today = S.m.day.incN || 0;
+  return `<p class="mut small">${live.length} inmates housed · ${waiting} in intake · ${sick} sick · ${today} incident${today === 1 ? '' : 's'} today · now: ${ACT_TXT[actNow()]}</p>
     ${live.length ? `<div class="needs big">${NEEDS.map(([k, l]) => { const v = Math.round(avg(k)); return `<span>${l}</span><i><b style="width:${v}%;background:${v < 30 ? '#e5484d' : v < 55 ? '#e8b931' : '#4cc38a'}"></b></i><em>${v}</em>`; }).join('')}</div>` : '<p class="mut">No inmates yet.</p>'}
-    <h3 style="margin-top:14px">To fix</h3>${warn.length ? warn.map(w => `<div class="warn">${esc(w)}</div>`).join('') : '<div class="warn good">Everything inmates need is in place.</div>'}`);
+    <h3 style="margin-top:14px">To fix</h3>${warn.length ? warn.map(w => `<div class="warn">${esc(w)}</div>`).join('') : '<div class="warn good">Everything inmates need is in place.</div>'}`;
+}
+function reportMoney() {
+  const m = S.m, sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
+  const lines = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="spread small"><span>${esc(k)}</span><span class="mono">${fmt(v)}</span></div>`).join('') || '<div class="mut small">Nothing yet</div>';
+  const fund = inmates.filter(p => p.rec && !p.leaving).reduce((s, p) => s + FUND_RATE[p.rec.cls], 0);
+  const wages = [[workers, 'worker'], [guards, 'guard'], [cooks, 'cook'], [doctors, 'doctor'], [teachers, 'teacher'], [psychologists, 'psychologist'], [psychiatrists, 'psychiatrist']].reduce((s, [l, k]) => s + l.length * WAGE[k], 0);
+  const h = m.hist.slice(0, 7), mx = Math.max(1, ...h.map(d => Math.max(sum(d.inc), sum(d.exp))));
+  return `${m.test ? '<div class="warn">Test mode — spending is free, so expenses are recorded but not charged.</div>' : ''}
+    <div class="two"><div class="card"><h3>Today so far</h3><div class="mut small">Income</div>${lines(m.day.inc)}<div class="mut small" style="margin-top:6px">Spending</div>${lines(m.day.exp)}</div>
+    <div class="card"><h3>Tonight at midnight</h3><div class="spread small"><span>Government funding</span><span class="mono ok">+${fmt(fund)}</span></div><div class="spread small"><span>Wages</span><span class="mono bad">−${fmt(wages)}</span></div><div class="spread"><b>Net</b><b class="mono ${fund - wages < 0 ? 'bad' : 'ok'}">${fmt(fund - wages)}</b></div>
+    <div class="mut small" style="margin-top:6px">${CLS.map(c => `${CLS_S[c]} ${fmt(FUND_RATE[c])}`).join(' · ')} per inmate per day</div></div></div>
+    <h3>Last ${h.length || 0} day${h.length === 1 ? '' : 's'}</h3>${h.length ? `<div class="mchart">${h.slice().reverse().map(d => `<div class="mcol" title="Day ${d.d}"><i style="height:${sum(d.inc) / mx * 100}%" class="in"></i><i style="height:${sum(d.exp) / mx * 100}%" class="out"></i><span>D${d.d}</span></div>`).join('')}</div>
+    <table class="tbl"><tr><th>Day</th><th>Income</th><th>Spending</th><th>Net</th><th>Balance</th></tr>${h.map(d => `<tr><td>${d.d}</td><td>${fmt(sum(d.inc))}</td><td>${fmt(sum(d.exp))}</td><td class="${sum(d.inc) - sum(d.exp) < 0 ? 'bad' : 'ok'}">${fmt(sum(d.inc) - sum(d.exp))}</td><td>${fmt(d.bal)}</td></tr>`).join('')}</table>` : '<p class="mut small">The first full day appears here after midnight.</p>'}`;
+}
+
+/* ---------- Test tools ---------- */
+function openTest() {
+  openSheet(`<h2>Test tools</h2><p class="mut small">Test mode: building and hiring are free. Use these to try every system quickly.</p>
+    <h3>Send inmates to the gate</h3><div class="chips">${CLS.map(c => `<button class="chip" data-tsp="${c}|1">${tag(c)} ×1</button><button class="chip" data-tsp="${c}|5">×5</button>`).join('')}</div>
+    <h3>Start an incident</h3><div class="chips">${['Fight', 'Attempted escape', 'Psychotic episode', 'Argument', 'Property damage', 'Assault on staff'].map(t => `<button class="chip" data-tinc="${t}">${t}</button>`).join('')}</div>
+    <h3>Time and systems</h3><div class="chips"><button class="chip" data-tt="build">Finish all building now</button><button class="chip" data-tt="hour">Skip 1 hour</button><button class="chip" data-tt="day">Skip 1 day</button><button class="chip" data-tt="parole">Parole hearings now</button><button class="chip" data-tt="appeal">Death row rulings now</button><button class="chip" data-tt="shake">Search cells now</button><button class="chip" data-tt="prog">Start classes now</button><button class="chip" data-tt="sick">Make someone sick</button></div>`);
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-rg],[data-rgreset]'); if (!b) return;
-  if (b.dataset.rgreset) S.regime = defaultRegime(); else { const h = +b.dataset.rg; S.regime[h] = ACTS[(ACTS.indexOf(S.regime[h]) + 1) % ACTS.length]; }
-  inmates.forEach(p => p.redo = true); markDirty(); openRegime();
+  const b = e.target.closest('[data-tsp],[data-tinc],[data-tt]'); if (!b) return;
+  if (b.dataset.tsp) { const [c, n] = b.dataset.tsp.split('|'); testSpawn(c, +n); }
+  if (b.dataset.tinc) { closeSheet(); testIncident(b.dataset.tinc); }
+  const t = b.dataset.tt;
+  if (t === 'build') testBuildAll();
+  if (t === 'hour') testSkip(60); if (t === 'day') testSkip(1440);
+  if (t === 'parole') { inmates.forEach(p => { if (housed(p) && p.rec.parole) p.rec.parole = curDay(); }); holdHearings(true); }
+  if (t === 'appeal') { const dr = inmates.filter(p => housed(p) && p.rec.appeal); if (!dr.length) toastFn('No death row inmates'); dr.forEach(p => { if (p.rec.appeal.exec) p.rec.appeal.exec = curDay(); else p.rec.appeal.next = curDay(); processAppeal(p, curDay()); }); }
+  if (t === 'shake') { inmates.forEach(p => { if (housed(p) && Math.random() < .3) p.rec.hidden = pick(CONTRABAND); }); startShakedown(true); }
+  if (t === 'prog') { inmates.forEach(p => { if (housed(p) && !p.rec.prog) { p.rec.progRetry = 0; chooseProgram(p); } }); startSessions(); inmates.forEach(p => p.redo = true); toastFn(sessions.length ? `${sessions.length} class${sessions.length > 1 ? 'es' : ''} started` : 'No class could start — needs a classroom, staff and enrolled inmates'); }
+  if (t === 'sick') { const c = inmates.filter(p => housed(p) && !p.sick); if (c.length) { const p = pick(c); p.sick = true; p.n.health = 55; p.redo = true; toastFn(`${p.name} is sick`); } }
+  markDirty();
 });
 
 /* ================= Saving: Claude account, Firebase account, or this browser ================= */
@@ -1361,7 +2100,7 @@ const Store = {
 function setSaveText(t) { const el = document.getElementById('saveText'); if (el) el.textContent = t; }
 
 /* ================= Game loop, title screen and menu ================= */
-let speed = 1, lastT = performance.now(), frameN = 0, needSave = false, lastDay = 0, lastAutoSave = 0;
+let speed = 1, lastT = performance.now(), frameN = 0, needSave = false, lastDay = 0, lastAutoSave = 0, lastTidy = 0;
 function markDirty() { needSave = true; }
 function setSpeed(v) { speed = v; document.querySelectorAll('#spd button').forEach(b => b.classList.toggle('on', +b.dataset.s === v)); }
 function frame(t) {
@@ -1376,10 +2115,12 @@ function frame(t) {
     const hourChanged = h !== lastHourSeen; if (hourChanged) { if (lastHourSeen >= 0) onHour(h); lastHourSeen = h; }
     decideBudget = 10; if (now > doorScan) { scanDoors(); doorScan = now + 1200; }
     for (const w of workers) { updateWorker(w, dt); move(w, dt, 3.4); }
-    for (const g of guards) { updateGuard(g, dt); move(g, dt, 2.1); }
+    if (S.tmin - lastTidy >= 10 || S.tmin < lastTidy) { lastTidy = S.tmin; tidyPunishments(); }
+    for (const g of guards) { updateGuard(g, dt); move(g, dt, g.st === 'respond' ? 3.3 : 2.1); }
     for (const c of cooks) { updateCook(c, dt); move(c, dt, 2.6); }
     for (const d of doctors) { updateDoctor(d, dt); move(d, dt, 2.4); }
-    for (const p of inmates) { updateInmate(p, dt, hourChanged); move(p, dt, p.sleep ? 0 : 2.3); }
+    for (const t of teachers.concat(psychologists, psychiatrists)) { updateTeacher(t, dt); move(t, dt, 2.3); }
+    for (const p of inmates) { updateInmate(p, dt, hourChanged); move(p, dt, p.sleep ? 0 : p.escape ? 2.7 : p.leaving ? 2.6 : 2.3); }
     updateVisits(dt); for (const v of visitors) move(v, dt, 2.2);
     updateDeliveries(dt); updateBus(dt); needSave = true;
   }
@@ -1391,11 +2132,11 @@ function frame(t) {
 }
 function hud() {
   const day = Math.floor(S.tmin / 1440) + 1, m = S.tmin % 1440;
-  $('#money').textContent = fmt(S.money); $('#money').classList.toggle('neg', S.money < 0);
+  $('#money').textContent = S.m.test ? 'Test mode' : fmt(S.money); $('#money').classList.toggle('neg', S.money < 0 && !S.m.test); $('#money').classList.toggle('test', !!S.m.test);
   $('#clock').innerHTML = `Day ${day} <b>${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}</b>`;
   const busy = workers.filter(w => w.st !== 'idle').length, pal = S.pallets.reduce((s, p) => s + p.u, 0);
   const moodAvg = inmates.length ? Math.round(inmates.reduce((s, p) => s + (p.mood || 60), 0) / inmates.length) : null;
-  $('#counts').innerHTML = `<span style="color:${ACT_COL[actNow()]};filter:brightness(1.6)">${ACT_TXT[actNow()]}</span>${moodAvg != null ? `<span>Mood ${moodAvg}%</span>` : ''}<span>${S.jobs.length} jobs</span><span>${busy}/${workers.length} workers busy</span><span>${pal} materials</span><span>${inmates.length} inmates</span><span>${freeCells()} empty beds</span>`;
+  $('#counts').innerHTML = `<span style="color:${ACT_COL[actNow()]};filter:brightness(1.6)">${ACT_TXT[actNow()]}</span>${moodAvg != null ? `<span>Mood ${moodAvg}%</span>` : ''}<span>${S.jobs.length} jobs</span><span>${busy}/${workers.length} workers busy</span><span>${pal} materials</span><span>${inmates.length} inmates</span>${S.m.day.incN ? `<span>${S.m.day.incN} incident${S.m.day.incN > 1 ? 's' : ''} today</span>` : ''}<span>${freeCells()} empty beds</span>`;
   if (selected) showInfo();
 }
 
@@ -1419,12 +2160,25 @@ function starterBuilding() {
   paintZone({ x: ox + 20, y: oy + 1, w: 10, h: 10 }, R.YARD);
   for (let k = 0; k < 6; k++) { planObj(I(ox + 21 + k % 3 * 3, oy + 2 + Math.floor(k / 3) * 6), k < 3 ? OK.weights : OK.bench, 0); }
   planObj(I(ox + 29, oy + 5), OK.phone, 3);
-  paintZone({ x: 2, y: BUILD_ROWS - 3, w: 7, h: 3 }, R.DELIVERIES);
+  // admin block: classroom, office (parole board), staff room and two solitary rooms
+  const ax = ox - 14, ay = oy;
+  paintZone({ x: ax, y: BUILD_ROWS - 4, w: 7, h: 3 }, R.DELIVERIES);
+  planFoundation({ x: ax, y: ay, w: 12, h: 11 });
+  planWalls({ x: ax + 6, y: ay, w: 1, h: 11 }, 1); planWalls({ x: ax, y: ay + 7, w: 12, h: 1 }, 1); planWalls({ x: ax + 9, y: ay + 7, w: 1, h: 4 }, 1);
+  planDoor(I(ax, ay + 3), 1); planDoor(I(ax, ay + 9), 3); planDoor(I(ax + 11, ay + 3), 3); planDoor(I(ax + 7, ay + 7), 2); planDoor(I(ax + 10, ay + 7), 2);
+  planObj(I(ax + 3, ay + 1), OK.desk, 0); for (const [x, y] of [[1, 3], [3, 3], [5, 3], [1, 5], [3, 5], [5, 5]]) planObj(I(ax + x, ay + y), OK.chair, 0);
+  paintZone({ x: ax + 1, y: ay + 1, w: 5, h: 6 }, R.CLASSROOM);
+  planObj(I(ax + 2, ay + 8), OK.desk, 0); planObj(I(ax + 4, ay + 8), OK.filing, 0); paintZone({ x: ax + 1, y: ay + 8, w: 5, h: 2 }, R.OFFICE);
+  planObj(I(ax + 8, ay + 2), OK.chair, 0); planObj(I(ax + 9, ay + 2), OK.chair, 0); planObj(I(ax + 10, ay + 5), OK.plant, 0); paintZone({ x: ax + 7, y: ay + 1, w: 4, h: 6 }, R.STAFFROOM);
+  paintZone({ x: ax + 7, y: ay + 8, w: 2, h: 2 }, R.SOLITARY); paintZone({ x: ax + 10, y: ay + 8, w: 1, h: 2 }, R.SOLITARY);
   // reception: new arrivals are searched here before going to their cells
   const rx = ox + 4, ry = oy + 15;
-  planFoundation({ x: rx, y: ry, w: 12, h: 5 }); planDoor(I(rx + 3, ry), 1); planDoor(I(rx + 3, ry + 4), 1);
+  planFoundation({ x: rx, y: ry, w: 12, h: 5 }); planDoor(I(rx + 3, ry), 1);
   planWalls({ x: rx + 6, y: ry, w: 1, h: 5 }, 1); planDoor(I(rx + 6, ry + 2), 1);
   for (const x of [8, 9, 10]) planObj(I(rx + x, ry + 1), OK.shower, 0); paintZone({ x: rx + 7, y: ry + 1, w: 4, h: 3 }, R.SHOWERS);
+  // perimeter fence: inmates can't reach the road; staff use the staff gates
+  planDoor(I(rx + 3, ry + 4), 3);
+  planWalls({ x: ax - 2, y: oy - 2, w: ox + 35 - ax, h: BUILD_ROWS - oy + 2 }, 2); planDoor(I(ax + 3, BUILD_ROWS - 1), 5); planDoor(I(ox + 28, BUILD_ROWS - 1), 5);
   planObj(I(rx + 1, ry + 1), OK.desk, 0); planObj(I(rx + 1, ry + 2), OK.chair, 2); planObj(I(rx + 5, ry + 1), OK.bench, 1); planObj(I(rx + 5, ry + 3), OK.bench, 1);
   paintZone({ x: rx + 1, y: ry + 1, w: 5, h: 3 }, R.RECEPTION);
   return { x: (ox + 15) * T, y: (oy + 9) * T };
@@ -1432,7 +2186,7 @@ function starterBuilding() {
 
 /* ---------- Title screen ---------- */
 let SLOTS = null;
-let UI_NG = { name: 'Stonegate Prison', size: 'Small', money: 150000, starter: true };
+let UI_NG = { name: 'Stonegate Prison', size: 'Small', money: 150000, starter: true, test: false };
 async function showTitle() {
   $('#game').classList.remove('show'); $('#title').classList.add('show'); renderTitle();
   try { SLOTS = await Store.list(); } catch (e) { SLOTS = []; toastFn('Could not load saves: ' + fbErr(e)); }
@@ -1449,13 +2203,14 @@ function renderTitle() {
       <label class="f">Name</label><input id="ngName" type="text" maxlength="40" value="${esc(g.name)}">
       <label class="f">Site size</label>${seg('size', [['Small', 'Small 72×49'], ['Large', 'Large 110×77']])}
       <label class="f">Starting money</label>${seg('money', [[80000, '$80k'], [150000, '$150k'], [500000, '$500k']])}
-      <label class="chk"><input type="checkbox" id="ngStarter" ${g.starter ? 'checked' : ''}> Start with a planned building (4 cells, canteen, kitchen, reception, showers, yard) so workers begin straight away</label>
+      <label class="chk"><input type="checkbox" id="ngStarter" ${g.starter ? 'checked' : ''}> Start with a planned prison (4 cells, canteen, kitchen, reception, showers, yard, classroom, office, solitary and a perimeter fence) so workers begin straight away</label>
+      <label class="chk"><input type="checkbox" id="ngTest" ${g.test ? 'checked' : ''}> Test mode — free building and hiring, plus test tools in the menu</label>
       <button class="btn pri big" data-ng-go="1">Create prison</button></div>`;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-ng],[data-ng-go],[data-load],[data-del],[data-acct]'); if (!b) return;
   if (b.dataset.ng) { UI_NG[b.dataset.ng] = b.dataset.ng === 'money' ? +b.dataset.v : b.dataset.v; UI_NG.name = $('#ngName').value; renderTitle(); }
-  if (b.dataset.ngGo) { UI_NG.name = ($('#ngName').value || 'New Prison').trim().slice(0, 40); UI_NG.starter = $('#ngStarter').checked; newGame(); }
+  if (b.dataset.ngGo) { UI_NG.name = ($('#ngName').value || 'New Prison').trim().slice(0, 40); UI_NG.starter = $('#ngStarter').checked; UI_NG.test = $('#ngTest').checked; newGame(); }
   if (b.dataset.load) { b.disabled = true; b.textContent = 'Loading…'; try { await Store.load(b.dataset.load); enterGame(); } catch (err) { toastFn('Could not load: ' + fbErr(err)); renderTitle(); } }
   if (b.dataset.del) { if (b.dataset.sure) { await Store.del(b.dataset.del); showTitle(); } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; } }
   if (b.dataset.acct) {
@@ -1468,7 +2223,7 @@ document.addEventListener('click', async e => {
   }
 });
 function newGame() {
-  newWorld({ name: UI_NG.name, size: UI_NG.size, money: UI_NG.money });
+  newWorld({ name: UI_NG.name, size: UI_NG.size, money: UI_NG.money, test: UI_NG.test });
   loadPeople({}); recomputeRooms(); resetChunks();
   let focus = { x: WW / 2, y: (BUILD_ROWS - 12) * T };
   if (UI_NG.starter) focus = starterBuilding();
@@ -1487,10 +2242,11 @@ function enterGame(focus) {
 /* ---------- In-game menu ---------- */
 function openMenu() {
   openSheet(`<h2>${esc(S.name)}</h2><p class="mut small">${Store.describe()}.</p>
-    <div class="col"><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="mini">${miniOn ? 'Hide' : 'Show'} the map overview</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
+    <div class="col">${S.m.test ? '<button class="btn pri" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="mini">${miniOn ? 'Hide' : 'Show'} the map overview</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
 }
 async function menuAction(a) {
   if (a === 'save') { await Store.save(); toastFn(Store.mode === 'none' ? 'Saving is unavailable here' : 'Saved'); }
+  if (a === 'test') openTest();
   if (a === 'mini') { miniOn = !miniOn; $('#mini').classList.toggle('show', miniOn); miniDirty = true; closeSheet(); }
   if (a === 'exit') { closeSheet(); await Store.save(); showTitle(); }
   if (a === 'help') openSheet(`<h2>How to play</h2><ol class="help">
@@ -1501,8 +2257,12 @@ async function menuAction(a) {
     <li>Everything starts as a blue blueprint. A delivery truck brings pallets of materials; construction workers carry them over and build piece by piece.</li>
     <li>Build a <b>Reception</b> (desk, chair and a bench). When cells are finished, press <b>Bus</b> (or wait for 08:00): new arrivals go to reception, a guard searches them, then they walk to their cells. Each inmate brings ${fmt(FUNDING)} a day.</li>
     <li><b>Regime</b> sets what inmates do each hour. <b>Report</b> shows their needs and what's missing. Cooks make meals in the kitchen and serve them at the serving table; guards lock cell doors at night and unlock them in the morning; doctors treat the sick in the infirmary; families visit in visitation rooms.</li>
+    <li><b>Classes</b>: inmates arrive as minimum, medium or maximum security, protective custody, death row or criminally insane — each in its own uniform colour. Tap a cell to choose who can live there. <b>Policy</b> sets which classes arrive, the punishment for each incident, and cell searches.</li>
+    <li><b>Incidents</b>: unhappy inmates argue, fight, damage property or try to escape. Guards run to break it up; your discipline policy then applies (solitary, cell lockdown, no yard, no visits…). A perimeter fence stops escapes.</li>
+    <li><b>Programs</b>: inmates pick a program themselves. During Programs hours, teachers, psychologists and psychiatrists run classes in the classroom (or workshop for vocational training). Certificates improve behaviour and parole chances.</li>
+    <li><b>Parole</b>: the board meets at 10:00 in an Office. Death row inmates go through appeals — you can fund a legal team or support clemency. <b>Report</b> shows incidents, parole, money and who has left.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Stage 2 of the 2D game: building plus prison life. Management systems from the classic game (discipline, parole, classifications, finances) come in stage 3.</p>`);
+    <p class="mut small">Stage 3 of the 2D game: building, prison life and running the prison.</p>`);
 }
 
 /* ---------- Boot ---------- */
@@ -1519,7 +2279,7 @@ async function menuAction(a) {
   $('#titleBody').innerHTML = '<p class="mut">Connecting…</p>'; $('#title').classList.add('show');
   await Store.init(); showTitle();
 })();
-window.__pa = { ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
+window.__pa = { get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
 
 
 }

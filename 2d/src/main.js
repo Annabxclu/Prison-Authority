@@ -1,5 +1,5 @@
 /* ================= Game loop, title screen and menu ================= */
-let speed = 1, lastT = performance.now(), frameN = 0, needSave = false, lastDay = 0, lastAutoSave = 0;
+let speed = 1, lastT = performance.now(), frameN = 0, needSave = false, lastDay = 0, lastAutoSave = 0, lastTidy = 0;
 function markDirty() { needSave = true; }
 function setSpeed(v) { speed = v; document.querySelectorAll('#spd button').forEach(b => b.classList.toggle('on', +b.dataset.s === v)); }
 function frame(t) {
@@ -14,10 +14,12 @@ function frame(t) {
     const hourChanged = h !== lastHourSeen; if (hourChanged) { if (lastHourSeen >= 0) onHour(h); lastHourSeen = h; }
     decideBudget = 10; if (now > doorScan) { scanDoors(); doorScan = now + 1200; }
     for (const w of workers) { updateWorker(w, dt); move(w, dt, 3.4); }
-    for (const g of guards) { updateGuard(g, dt); move(g, dt, 2.1); }
+    if (S.tmin - lastTidy >= 10 || S.tmin < lastTidy) { lastTidy = S.tmin; tidyPunishments(); }
+    for (const g of guards) { updateGuard(g, dt); move(g, dt, g.st === 'respond' ? 3.3 : 2.1); }
     for (const c of cooks) { updateCook(c, dt); move(c, dt, 2.6); }
     for (const d of doctors) { updateDoctor(d, dt); move(d, dt, 2.4); }
-    for (const p of inmates) { updateInmate(p, dt, hourChanged); move(p, dt, p.sleep ? 0 : 2.3); }
+    for (const t of teachers.concat(psychologists, psychiatrists)) { updateTeacher(t, dt); move(t, dt, 2.3); }
+    for (const p of inmates) { updateInmate(p, dt, hourChanged); move(p, dt, p.sleep ? 0 : p.escape ? 2.7 : p.leaving ? 2.6 : 2.3); }
     updateVisits(dt); for (const v of visitors) move(v, dt, 2.2);
     updateDeliveries(dt); updateBus(dt); needSave = true;
   }
@@ -29,11 +31,11 @@ function frame(t) {
 }
 function hud() {
   const day = Math.floor(S.tmin / 1440) + 1, m = S.tmin % 1440;
-  $('#money').textContent = fmt(S.money); $('#money').classList.toggle('neg', S.money < 0);
+  $('#money').textContent = S.m.test ? 'Test mode' : fmt(S.money); $('#money').classList.toggle('neg', S.money < 0 && !S.m.test); $('#money').classList.toggle('test', !!S.m.test);
   $('#clock').innerHTML = `Day ${day} <b>${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}</b>`;
   const busy = workers.filter(w => w.st !== 'idle').length, pal = S.pallets.reduce((s, p) => s + p.u, 0);
   const moodAvg = inmates.length ? Math.round(inmates.reduce((s, p) => s + (p.mood || 60), 0) / inmates.length) : null;
-  $('#counts').innerHTML = `<span style="color:${ACT_COL[actNow()]};filter:brightness(1.6)">${ACT_TXT[actNow()]}</span>${moodAvg != null ? `<span>Mood ${moodAvg}%</span>` : ''}<span>${S.jobs.length} jobs</span><span>${busy}/${workers.length} workers busy</span><span>${pal} materials</span><span>${inmates.length} inmates</span><span>${freeCells()} empty beds</span>`;
+  $('#counts').innerHTML = `<span style="color:${ACT_COL[actNow()]};filter:brightness(1.6)">${ACT_TXT[actNow()]}</span>${moodAvg != null ? `<span>Mood ${moodAvg}%</span>` : ''}<span>${S.jobs.length} jobs</span><span>${busy}/${workers.length} workers busy</span><span>${pal} materials</span><span>${inmates.length} inmates</span>${S.m.day.incN ? `<span>${S.m.day.incN} incident${S.m.day.incN > 1 ? 's' : ''} today</span>` : ''}<span>${freeCells()} empty beds</span>`;
   if (selected) showInfo();
 }
 
@@ -57,12 +59,25 @@ function starterBuilding() {
   paintZone({ x: ox + 20, y: oy + 1, w: 10, h: 10 }, R.YARD);
   for (let k = 0; k < 6; k++) { planObj(I(ox + 21 + k % 3 * 3, oy + 2 + Math.floor(k / 3) * 6), k < 3 ? OK.weights : OK.bench, 0); }
   planObj(I(ox + 29, oy + 5), OK.phone, 3);
-  paintZone({ x: 2, y: BUILD_ROWS - 3, w: 7, h: 3 }, R.DELIVERIES);
+  // admin block: classroom, office (parole board), staff room and two solitary rooms
+  const ax = ox - 14, ay = oy;
+  paintZone({ x: ax, y: BUILD_ROWS - 4, w: 7, h: 3 }, R.DELIVERIES);
+  planFoundation({ x: ax, y: ay, w: 12, h: 11 });
+  planWalls({ x: ax + 6, y: ay, w: 1, h: 11 }, 1); planWalls({ x: ax, y: ay + 7, w: 12, h: 1 }, 1); planWalls({ x: ax + 9, y: ay + 7, w: 1, h: 4 }, 1);
+  planDoor(I(ax, ay + 3), 1); planDoor(I(ax, ay + 9), 3); planDoor(I(ax + 11, ay + 3), 3); planDoor(I(ax + 7, ay + 7), 2); planDoor(I(ax + 10, ay + 7), 2);
+  planObj(I(ax + 3, ay + 1), OK.desk, 0); for (const [x, y] of [[1, 3], [3, 3], [5, 3], [1, 5], [3, 5], [5, 5]]) planObj(I(ax + x, ay + y), OK.chair, 0);
+  paintZone({ x: ax + 1, y: ay + 1, w: 5, h: 6 }, R.CLASSROOM);
+  planObj(I(ax + 2, ay + 8), OK.desk, 0); planObj(I(ax + 4, ay + 8), OK.filing, 0); paintZone({ x: ax + 1, y: ay + 8, w: 5, h: 2 }, R.OFFICE);
+  planObj(I(ax + 8, ay + 2), OK.chair, 0); planObj(I(ax + 9, ay + 2), OK.chair, 0); planObj(I(ax + 10, ay + 5), OK.plant, 0); paintZone({ x: ax + 7, y: ay + 1, w: 4, h: 6 }, R.STAFFROOM);
+  paintZone({ x: ax + 7, y: ay + 8, w: 2, h: 2 }, R.SOLITARY); paintZone({ x: ax + 10, y: ay + 8, w: 1, h: 2 }, R.SOLITARY);
   // reception: new arrivals are searched here before going to their cells
   const rx = ox + 4, ry = oy + 15;
-  planFoundation({ x: rx, y: ry, w: 12, h: 5 }); planDoor(I(rx + 3, ry), 1); planDoor(I(rx + 3, ry + 4), 1);
+  planFoundation({ x: rx, y: ry, w: 12, h: 5 }); planDoor(I(rx + 3, ry), 1);
   planWalls({ x: rx + 6, y: ry, w: 1, h: 5 }, 1); planDoor(I(rx + 6, ry + 2), 1);
   for (const x of [8, 9, 10]) planObj(I(rx + x, ry + 1), OK.shower, 0); paintZone({ x: rx + 7, y: ry + 1, w: 4, h: 3 }, R.SHOWERS);
+  // perimeter fence: inmates can't reach the road; staff use the staff gates
+  planDoor(I(rx + 3, ry + 4), 3);
+  planWalls({ x: ax - 2, y: oy - 2, w: ox + 35 - ax, h: BUILD_ROWS - oy + 2 }, 2); planDoor(I(ax + 3, BUILD_ROWS - 1), 5); planDoor(I(ox + 28, BUILD_ROWS - 1), 5);
   planObj(I(rx + 1, ry + 1), OK.desk, 0); planObj(I(rx + 1, ry + 2), OK.chair, 2); planObj(I(rx + 5, ry + 1), OK.bench, 1); planObj(I(rx + 5, ry + 3), OK.bench, 1);
   paintZone({ x: rx + 1, y: ry + 1, w: 5, h: 3 }, R.RECEPTION);
   return { x: (ox + 15) * T, y: (oy + 9) * T };
@@ -70,7 +85,7 @@ function starterBuilding() {
 
 /* ---------- Title screen ---------- */
 let SLOTS = null;
-let UI_NG = { name: 'Stonegate Prison', size: 'Small', money: 150000, starter: true };
+let UI_NG = { name: 'Stonegate Prison', size: 'Small', money: 150000, starter: true, test: false };
 async function showTitle() {
   $('#game').classList.remove('show'); $('#title').classList.add('show'); renderTitle();
   try { SLOTS = await Store.list(); } catch (e) { SLOTS = []; toastFn('Could not load saves: ' + fbErr(e)); }
@@ -87,13 +102,14 @@ function renderTitle() {
       <label class="f">Name</label><input id="ngName" type="text" maxlength="40" value="${esc(g.name)}">
       <label class="f">Site size</label>${seg('size', [['Small', 'Small 72×49'], ['Large', 'Large 110×77']])}
       <label class="f">Starting money</label>${seg('money', [[80000, '$80k'], [150000, '$150k'], [500000, '$500k']])}
-      <label class="chk"><input type="checkbox" id="ngStarter" ${g.starter ? 'checked' : ''}> Start with a planned building (4 cells, canteen, kitchen, reception, showers, yard) so workers begin straight away</label>
+      <label class="chk"><input type="checkbox" id="ngStarter" ${g.starter ? 'checked' : ''}> Start with a planned prison (4 cells, canteen, kitchen, reception, showers, yard, classroom, office, solitary and a perimeter fence) so workers begin straight away</label>
+      <label class="chk"><input type="checkbox" id="ngTest" ${g.test ? 'checked' : ''}> Test mode — free building and hiring, plus test tools in the menu</label>
       <button class="btn pri big" data-ng-go="1">Create prison</button></div>`;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-ng],[data-ng-go],[data-load],[data-del],[data-acct]'); if (!b) return;
   if (b.dataset.ng) { UI_NG[b.dataset.ng] = b.dataset.ng === 'money' ? +b.dataset.v : b.dataset.v; UI_NG.name = $('#ngName').value; renderTitle(); }
-  if (b.dataset.ngGo) { UI_NG.name = ($('#ngName').value || 'New Prison').trim().slice(0, 40); UI_NG.starter = $('#ngStarter').checked; newGame(); }
+  if (b.dataset.ngGo) { UI_NG.name = ($('#ngName').value || 'New Prison').trim().slice(0, 40); UI_NG.starter = $('#ngStarter').checked; UI_NG.test = $('#ngTest').checked; newGame(); }
   if (b.dataset.load) { b.disabled = true; b.textContent = 'Loading…'; try { await Store.load(b.dataset.load); enterGame(); } catch (err) { toastFn('Could not load: ' + fbErr(err)); renderTitle(); } }
   if (b.dataset.del) { if (b.dataset.sure) { await Store.del(b.dataset.del); showTitle(); } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; } }
   if (b.dataset.acct) {
@@ -106,7 +122,7 @@ document.addEventListener('click', async e => {
   }
 });
 function newGame() {
-  newWorld({ name: UI_NG.name, size: UI_NG.size, money: UI_NG.money });
+  newWorld({ name: UI_NG.name, size: UI_NG.size, money: UI_NG.money, test: UI_NG.test });
   loadPeople({}); recomputeRooms(); resetChunks();
   let focus = { x: WW / 2, y: (BUILD_ROWS - 12) * T };
   if (UI_NG.starter) focus = starterBuilding();
@@ -125,10 +141,11 @@ function enterGame(focus) {
 /* ---------- In-game menu ---------- */
 function openMenu() {
   openSheet(`<h2>${esc(S.name)}</h2><p class="mut small">${Store.describe()}.</p>
-    <div class="col"><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="mini">${miniOn ? 'Hide' : 'Show'} the map overview</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
+    <div class="col">${S.m.test ? '<button class="btn pri" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="mini">${miniOn ? 'Hide' : 'Show'} the map overview</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
 }
 async function menuAction(a) {
   if (a === 'save') { await Store.save(); toastFn(Store.mode === 'none' ? 'Saving is unavailable here' : 'Saved'); }
+  if (a === 'test') openTest();
   if (a === 'mini') { miniOn = !miniOn; $('#mini').classList.toggle('show', miniOn); miniDirty = true; closeSheet(); }
   if (a === 'exit') { closeSheet(); await Store.save(); showTitle(); }
   if (a === 'help') openSheet(`<h2>How to play</h2><ol class="help">
@@ -139,8 +156,12 @@ async function menuAction(a) {
     <li>Everything starts as a blue blueprint. A delivery truck brings pallets of materials; construction workers carry them over and build piece by piece.</li>
     <li>Build a <b>Reception</b> (desk, chair and a bench). When cells are finished, press <b>Bus</b> (or wait for 08:00): new arrivals go to reception, a guard searches them, then they walk to their cells. Each inmate brings ${fmt(FUNDING)} a day.</li>
     <li><b>Regime</b> sets what inmates do each hour. <b>Report</b> shows their needs and what's missing. Cooks make meals in the kitchen and serve them at the serving table; guards lock cell doors at night and unlock them in the morning; doctors treat the sick in the infirmary; families visit in visitation rooms.</li>
+    <li><b>Classes</b>: inmates arrive as minimum, medium or maximum security, protective custody, death row or criminally insane — each in its own uniform colour. Tap a cell to choose who can live there. <b>Policy</b> sets which classes arrive, the punishment for each incident, and cell searches.</li>
+    <li><b>Incidents</b>: unhappy inmates argue, fight, damage property or try to escape. Guards run to break it up; your discipline policy then applies (solitary, cell lockdown, no yard, no visits…). A perimeter fence stops escapes.</li>
+    <li><b>Programs</b>: inmates pick a program themselves. During Programs hours, teachers, psychologists and psychiatrists run classes in the classroom (or workshop for vocational training). Certificates improve behaviour and parole chances.</li>
+    <li><b>Parole</b>: the board meets at 10:00 in an Office. Death row inmates go through appeals — you can fund a legal team or support clemency. <b>Report</b> shows incidents, parole, money and who has left.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Stage 2 of the 2D game: building plus prison life. Management systems from the classic game (discipline, parole, classifications, finances) come in stage 3.</p>`);
+    <p class="mut small">Stage 3 of the 2D game: building, prison life and running the prison.</p>`);
 }
 
 /* ---------- Boot ---------- */
@@ -157,4 +178,4 @@ async function menuAction(a) {
   $('#titleBody').innerHTML = '<p class="mut">Connecting…</p>'; $('#title').classList.add('show');
   await Store.init(); showTitle();
 })();
-window.__pa = { ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
+window.__pa = { get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };

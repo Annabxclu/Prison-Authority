@@ -42,7 +42,7 @@ function drawDoor(c, i, x, y, open) {
   const t = S.doorT[i], st = S.doorS[i], h = doorHoriz(i);
   if (st === 1) { c.fillStyle = 'rgba(80,160,255,.45)'; c.fillRect(x + 2, y + 2, T - 4, T - 4); c.strokeStyle = '#cfe6ff'; c.lineWidth = 2; c.strokeRect(x + 7, y + 7, T - 14, T - 14); return; }
   c.save(); c.translate(x + 16, y + 16); if (!h) c.rotate(Math.PI / 2);
-  if (t === 4) { c.fillStyle = '#6b737a'; c.fillRect(-16, -3, 4, 6); c.fillRect(12, -3, 4, 6); c.strokeStyle = '#c9d0d6'; c.lineWidth = 1.2; const L = open ? 5 : 24; c.strokeRect(-12, -3, L, 6); c.beginPath(); for (let k = -12; k < -12 + L; k += 3) { c.moveTo(k, -3); c.lineTo(k + 3, 3); } c.stroke(); c.restore(); return; }
+  if (t === 4 || t === 5) { c.fillStyle = t === 5 ? '#c9a21a' : '#6b737a'; c.fillRect(-16, -3, 4, 6); c.fillRect(12, -3, 4, 6); c.strokeStyle = '#c9d0d6'; c.lineWidth = 1.2; const L = open ? 5 : 24; c.strokeRect(-12, -3, L, 6); c.beginPath(); for (let k = -12; k < -12 + L; k += 3) { c.moveTo(k, -3); c.lineTo(k + 3, 3); } c.stroke(); c.restore(); return; }
   c.fillStyle = '#3a3e43'; c.fillRect(-16, -7, 4, 14); c.fillRect(12, -7, 4, 14);
   const L = open ? 6 : 24, col = t === 2 ? '#8a949c' : t === 3 ? '#4f6f96' : '#9a7048';
   c.fillStyle = col; c.fillRect(-12, -4, L, 8);
@@ -87,26 +87,31 @@ function drawPerson(c, a, now) {
   c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(0, 5, 10, 6, 0, 0, 7); c.fill();
   if (a.sleep) {
     c.fillStyle = a.skin; c.beginPath(); c.arc(0, -8, 5, 0, 7); c.fill(); if (!a.bald) { c.fillStyle = a.hair; c.beginPath(); c.arc(0, -9.5, 5, Math.PI, 0); c.fill(); }
-    c.fillStyle = '#e87a1e'; rr(c, -7, -3, 14, 13, 3); c.fill(); c.restore();
+    c.fillStyle = a.rec ? UNI[a.rec.cls][0] : '#e87a1e'; rr(c, -7, -3, 14, 13, 3); c.fill(); c.restore();
     c.fillStyle = 'rgba(255,255,255,.85)'; c.font = "600 10px 'IBM Plex Sans',sans-serif"; c.fillText('z', a.x + 8, a.y - 14 - (now / 300 % 6)); return;
   }
   c.rotate(a.dir);
   const s = a.moving ? Math.sin(a.phase) : 0;
-  const body = { inmate: '#e87a1e', guard: '#2c4f8a', worker: '#f2c230', cook: '#f4f4f2', doctor: '#7fc4d8' }[a.kind] || a.shirt || '#888';
-  const dark = { inmate: '#b85a10', guard: '#1d3760', worker: '#c79a12', cook: '#c6c6c0', doctor: '#4a93a8' }[a.kind] || 'rgba(0,0,0,.35)';
+  const uni = a.kind === 'inmate' && a.rec ? UNI[a.rec.cls] : null;
+  const body = uni ? uni[0] : { inmate: '#e87a1e', guard: '#2c4f8a', worker: '#f2c230', cook: '#f4f4f2', doctor: '#7fc4d8', teacher: '#6b8e4e', psychologist: '#7b68a6', psychiatrist: '#e8edf0' }[a.kind] || a.shirt || '#888';
+  const dark = uni ? uni[1] : { inmate: '#b85a10', guard: '#1d3760', worker: '#c79a12', cook: '#c6c6c0', doctor: '#4a93a8', teacher: '#4a6636', psychologist: '#58497d', psychiatrist: '#9aa4ac' }[a.kind] || 'rgba(0,0,0,.35)';
   c.fillStyle = '#2a2a2a'; c.beginPath(); c.ellipse(3 * s, -4, 3.4, 2.3, 0, 0, 7); c.ellipse(-3 * s, 4, 3.4, 2.3, 0, 0, 7); c.fill();
-  const working = (a.kind === 'worker' && a.st === 'work') || (a.kind === 'cook' && a.st === 'cook'), frisk = (a.kind === 'guard' && (a.st === 'search' || a.st === 'keys')) || (a.kind === 'doctor' && a.st === 'treat');
+  const working = (a.kind === 'worker' && a.st === 'work') || (a.kind === 'cook' && a.st === 'cook'), frisk = (a.kind === 'guard' && (a.st === 'search' || a.st === 'keys' || a.st === 'shake')) || (a.kind === 'doctor' && a.st === 'treat') || a.teaching;
+  const brawl = a.brawl && a.fight;
   if (a.handsUp) { // arms raised out to the sides while being searched
     c.fillStyle = dark; c.beginPath(); c.ellipse(1, -12, 3, 4.5, 0, 0, 7); c.ellipse(1, 12, 3, 4.5, 0, 0, 7); c.fill();
     c.fillStyle = a.skin; c.beginPath(); c.arc(1, -16.5, 2.4, 0, 7); c.arc(1, 16.5, 2.4, 0, 7); c.fill();
   } else {
-  const armF = working ? Math.sin(a.work) * 3 + 6 : frisk ? 6 + Math.sin(now / 120) * 3 : -4 * s, armB = (a.kind === 'worker' && (a.carry || working)) ? 6 : frisk ? 6 - Math.sin(now / 120) * 3 : 4 * s;
+  const armF = brawl ? 7 + Math.sin(now / 70) * 6 : working ? Math.sin(a.work) * 3 + 6 : frisk ? 6 + Math.sin(now / 120) * 3 : -4 * s, armB = brawl ? 7 - Math.sin(now / 70) * 6 : (a.kind === 'worker' && (a.carry || working)) ? 6 : frisk ? 6 - Math.sin(now / 120) * 3 : 4 * s;
   c.fillStyle = dark; c.beginPath(); c.ellipse(armF, -8.5, 4, 3, 0, 0, 7); c.ellipse(armB, 8.5, 4, 3, 0, 0, 7); c.fill();
   c.fillStyle = a.skin; c.beginPath(); c.arc(armF + 3.5, -8.5, 2.2, 0, 7); c.arc(armB + 3.5, 8.5, 2.2, 0, 7); c.fill();
   }
   c.fillStyle = body; c.beginPath(); c.ellipse(0, 0, 6.5, 9.5, 0, 0, 7); c.fill(); c.strokeStyle = dark; c.lineWidth = 1.2; c.stroke();
   if (a.kind === 'worker') { c.strokeStyle = '#e6e9ec'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-2, -8.5); c.lineTo(-2, 8.5); c.stroke(); }
   if (a.kind === 'guard') { c.fillStyle = '#f2c230'; c.fillRect(1, -5, 2, 2); }
+  if (a.kind === 'teacher') { c.fillStyle = '#c0392b'; c.fillRect(-1, -1.2, 6, 2.4); }
+  if (a.kind === 'psychiatrist' || a.kind === 'psychologist') { c.fillStyle = a.kind === 'psychiatrist' ? '#2f8f8f' : '#e8e1f5'; c.fillRect(-3, -6, 5, 2); }
+  if (a.kind === 'inmate' && a.rec && a.rec.cls === 'Insane') { c.strokeStyle = '#2d6a2b'; c.lineWidth = 1; c.beginPath(); c.moveTo(-6, 0); c.lineTo(6, 0); c.stroke(); }
   if (a.hasTray) { c.fillStyle = '#c9d1d6'; c.fillRect(7, -6, 9, 12); c.fillStyle = '#d9a441'; c.fillRect(9, -4, 3, 3); c.fillStyle = '#7cb342'; c.fillRect(12, 0, 3, 3); }
   if (a.kind === 'cook' && a.carry) { c.fillStyle = '#c9d1d6'; c.fillRect(7, -7, 10, 14); c.fillStyle = '#9aa4ac'; c.fillRect(7, -3, 10, 1.5); c.fillRect(7, 2, 10, 1.5); }
   if (a.kind === 'worker' && a.carry && !working) { c.fillStyle = a.carryCol || '#9a7048'; c.fillRect(7, -7, 9, 14); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.strokeRect(7, -7, 9, 14); c.beginPath(); c.moveTo(7, 0); c.lineTo(16, 0); c.stroke(); }
@@ -131,6 +136,7 @@ function drawBubble(c, a) {
   else if (a.bubble === 'ball') { c.fillStyle = '#e07b39'; c.beginPath(); c.arc(x, y, 5.5, 0, 7); c.fill(); c.strokeStyle = '#7a3c12'; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 5.5, y); c.lineTo(x + 5.5, y); c.moveTo(x, y - 5.5); c.lineTo(x, y + 5.5); c.stroke(); }
   else if (a.bubble === 'heart') { c.fillStyle = '#e5484d'; c.beginPath(); c.moveTo(x, y + 5); c.bezierCurveTo(x - 9, y - 2, x - 3, y - 8, x, y - 3); c.bezierCurveTo(x + 3, y - 8, x + 9, y - 2, x, y + 5); c.fill(); }
   else if (a.bubble === 'cross') { c.fillStyle = '#e5484d'; c.fillRect(x - 1.8, y - 6, 3.6, 12); c.fillRect(x - 6, y - 1.8, 12, 3.6); }
+  else if (a.bubble === '!') { c.fillStyle = '#e5484d'; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = "800 13px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('!', x, y + 1); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
   else if (a.bubble === 'box') { c.fillStyle = '#9a7048'; c.fillRect(x - 5, y - 5, 10, 9); c.strokeStyle = '#6d4c2c'; c.strokeRect(x - 5, y - 5, 10, 9); }
   else { c.font = "700 13px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', x, y + 1); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
 }

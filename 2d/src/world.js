@@ -1,7 +1,7 @@
 /* ================= World state ================= */
 let S = null;                  // the saved game
 let COLS = 0, ROWS = 0, N = 0, BUILD_ROWS = 0, WW = 0, WH = 0;
-const ARR = ['floorT', 'floorS', 'wallT', 'wallS', 'doorT', 'doorS', 'objT', 'objS', 'objR', 'zone', 'locked'];
+const ARR = ['floorT', 'floorS', 'wallT', 'wallS', 'doorT', 'doorS', 'objT', 'objS', 'objR', 'zone', 'locked', 'sec'];
 const I = (x, y) => y * COLS + x;
 const inb = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
 const buildable = (x, y) => inb(x, y) && y < BUILD_ROWS;
@@ -12,7 +12,7 @@ function setDims(cols, rows) { COLS = cols; ROWS = rows; N = cols * rows; BUILD_
 function newWorld(cfg) {
   const size = cfg.size === 'Large' ? [110, 80] : [72, 52];
   setDims(size[0], size[1]);
-  S = { v: 1, id: uid(), name: cfg.name, cols: COLS, rows: ROWS, money: cfg.money, tmin: 7 * 60, created: Date.now(), jobs: [], seq: 1, pallets: [], stats: { built: 0, deliveries: 0, arrivals: 0 }, regime: defaultRegime(), servings: {} };
+  S = { v: 1, id: uid(), name: cfg.name, cols: COLS, rows: ROWS, money: cfg.money, tmin: 7 * 60, created: Date.now(), jobs: [], seq: 1, pallets: [], stats: { built: 0, deliveries: 0, arrivals: 0 }, regime: defaultRegime(), servings: {}, m: newManage(cfg.test) };
   ARR.forEach(k => S[k] = new Uint8Array(N));
   // scatter some trees on the site
   for (let k = 0; k < N / 60; k++) { const x = Math.floor(Math.random() * COLS), y = Math.floor(Math.random() * (BUILD_ROWS - 2)); const i = I(x, y); S.objT[i] = OK.tree; S.objS[i] = 2; S.objR[i] = Math.floor(Math.random() * 4); }
@@ -23,7 +23,7 @@ function newWorld(cfg) {
 // who: 'inmate', 'visitor' or 'staff' (staff have keys to every door)
 function blocked(i, who) {
   if (S.doorS[i] === 1 && who === 'staff') return false; // planned doorway: staff can step through the gap
-  if (S.doorS[i] === 2) return who !== 'staff' && (!DOORS[S.doorT[i]].inmates || (who === 'inmate' && S.locked[i] >= 1));
+  if (S.doorS[i] === 2) return who !== 'staff' && ((!DOORS[S.doorT[i]].inmates && who !== 'arrival') || ((who === 'inmate' || who === 'arrival') && S.locked[i] >= 1));
   if (S.wallS[i] === 2) return true;
   if (S.objS[i] === 2 && !OBJ[S.objT[i]].walk) return true;
   return false;
@@ -35,7 +35,7 @@ function addJob(k, i, extra) { const j = Object.assign({ id: S.seq++, k, i, prog
 function jobAt(i, k) { return S.jobs.find(j => j.i === i && (!k || j.k === k)); }
 function rectTiles(r) { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (buildable(x, y)) out.push(I(x, y)); return out; }
 function outlineTiles(r) { if (r.w === 1 || r.h === 1) return rectTiles(r); return rectTiles(r).filter(i => { const x = i % COLS, y = (i - x) / COLS; return x === r.x || y === r.y || x === r.x + r.w - 1 || y === r.y + r.h - 1; }); }
-function spend(c) { if (S.money < c) { toastFn('Not enough money'); return false; } S.money -= c; return true; }
+function spend(c, cat) { if (!(S.m && S.m.test) && S.money < c) { toastFn('Not enough money'); return false; } money(-c, cat || 'Construction'); return true; }
 function clearTree(i) { if (S.objT[i] === OK.tree && S.objS[i] === 2) { S.objT[i] = S.objS[i] = 0; dirty(i); } }
 
 function planFloor(r, type) {
@@ -66,8 +66,8 @@ function planFoundation(r) {
   if (r.w < 3 || r.h < 3) { toastFn('A building needs to be at least 3×3'); return 0; }
   const tiles = rectTiles(r);
   const cost = tiles.filter(i => !S.floorS[i]).length * FLOORS[1].c + outlineTiles(r).filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[1].c;
-  if (cost > S.money) { toastFn(`Not enough money — this needs ${fmt(cost)}`); return 0; }
-  for (const i of tiles) if (!S.floorS[i]) { clearTree(i); S.money -= FLOORS[1].c; S.floorT[i] = 1; S.floorS[i] = 1; addJob('floor', i, { t: 1 }); dirty(i); }
+  if (cost > S.money && !S.m.test) { toastFn(`Not enough money — this needs ${fmt(cost)}`); return 0; }
+  for (const i of tiles) if (!S.floorS[i]) { clearTree(i); money(-FLOORS[1].c, 'Construction'); S.floorT[i] = 1; S.floorS[i] = 1; addJob('floor', i, { t: 1 }); dirty(i); }
   return planWalls(r, 1) + tiles.length;
 }
 function planDoor(i, type) {
@@ -95,7 +95,7 @@ function demolish(r) {
     if (S.floorT[i]) { refund += FLOORS[S.floorT[i]].c * half(S.floorS[i]); S.floorT[i] = S.floorS[i] = 0; }
     S.zone[i] = 0; S.jobs = S.jobs.filter(j => j.i !== i); dirty(i);
   }
-  S.money += refund; recomputeRooms(); return refund;
+  if (refund) money(refund, 'Demolition refunds'); recomputeRooms(); return refund;
 }
 const jobReady = j => j.k === 'door' ? S.wallS[j.i] === 2 : j.k === 'obj' ? (OBJ[S.objT[j.i]].out || S.floorS[j.i] >= 2) : true;
 function completeJob(j) {
@@ -176,7 +176,7 @@ function undo() {
 function b64(a) { let s = ''; for (let k = 0; k < a.length; k += 8192) s += String.fromCharCode.apply(null, a.subarray(k, k + 8192)); return btoa(s); }
 function unb64(s) { const b = atob(s), a = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) a[k] = b.charCodeAt(k); return a; }
 function serialize() {
-  const o = { v: 1, id: S.id, name: S.name, cols: S.cols, rows: S.rows, money: S.money, tmin: S.tmin, seq: S.seq, created: S.created, stats: S.stats, pallets: S.pallets, regime: S.regime,
+  const o = { v: 1, id: S.id, name: S.name, cols: S.cols, rows: S.rows, money: S.money, tmin: S.tmin, seq: S.seq, created: S.created, stats: S.stats, pallets: S.pallets, regime: S.regime, m: S.m,
     jobs: S.jobs.map(j => ({ id: j.id, k: j.k, i: j.i, t: j.t })), people: savePeople() };
   ARR.forEach(k => o[k] = b64(S[k]));
   return JSON.stringify(o);
@@ -184,7 +184,7 @@ function serialize() {
 function deserialize(json) {
   const o = JSON.parse(json); setDims(o.cols, o.rows);
   S = { v: 1, id: o.id, name: o.name, cols: o.cols, rows: o.rows, money: o.money, tmin: o.tmin, seq: o.seq, created: o.created, stats: o.stats || { built: 0, deliveries: 0, arrivals: 0 }, pallets: o.pallets || [], regime: o.regime || defaultRegime(), servings: {},
-    jobs: (o.jobs || []).map(j => Object.assign({ prog: 0, by: null, wait: 0 }, j)) };
+    jobs: (o.jobs || []).map(j => Object.assign({ prog: 0, by: null, wait: 0 }, j)), m: o.m }; ensureManage();
   ARR.forEach(k => S[k] = o[k] ? unb64(o[k]) : new Uint8Array(N));
   loadPeople(o.people || {});
   return S;

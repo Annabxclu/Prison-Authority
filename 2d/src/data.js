@@ -14,7 +14,8 @@ const DOORS = [null,
   { n: 'Door', c: 200, inmates: true, d: 'Anyone can use it' },
   { n: 'Jail door', c: 350, inmates: true, d: 'Barred door for cells' },
   { n: 'Staff door', c: 250, inmates: false, d: 'Inmates can\'t pass' },
-  { n: 'Gate', c: 150, inmates: true, d: 'For fences' }
+  { n: 'Gate', c: 150, inmates: true, d: 'For fences' },
+  { n: 'Staff gate', c: 250, inmates: false, d: 'Fence gate inmates can\'t pass' }
 ];
 const OBJ = [null,
   { k: 'bed', n: 'Bed', c: 150, walk: true },
@@ -58,11 +59,11 @@ const ROOMS = [null,
   { n: 'Deliveries', col: '#c8c8c8', outdoor: true, min: 4 },
   { n: 'Reception', col: '#ff9f6b', need: [['desk', 1], ['chair', 1], ['bench', 1]] }
 ];
-const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, INFIRMARY: 10, VISITATION: 11, COMMON: 15, DELIVERIES: 16, RECEPTION: 17 };
+const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, WORKSHOP: 8, CLASSROOM: 9, INFIRMARY: 10, VISITATION: 11, SOLITARY: 12, STAFFROOM: 13, OFFICE: 14, COMMON: 15, DELIVERIES: 16, RECEPTION: 17 };
 const SEARCH_TIME = 6; // seconds at 1x for a guard to search a new arrival
 const CONTRABAND = ['a homemade knife', 'a phone', 'drugs hidden in a shoe', 'a lighter', 'cash sewn into a jacket', 'a lock pick'];
 const WORK_TIME = { floor: .45, wall: .8, door: 1.2, obj: .8 };
-const FUNDING = 75, WAGE = { worker: 40, guard: 60, cook: 50, doctor: 90 }, HIRE = { worker: 500, guard: 800, cook: 600, doctor: 1200 };
+const FUNDING = 75, WAGE = { worker: 40, guard: 60, cook: 50, doctor: 90, teacher: 55, psychologist: 75, psychiatrist: 110 }, HIRE = { worker: 500, guard: 800, cook: 600, doctor: 1200, teacher: 700, psychologist: 1000, psychiatrist: 1500 };
 const SKIN = ['#f1c7a1', '#d9a47a', '#b97a52', '#8d5a3b', '#5e3b26'], HAIR = ['#2a1d14', '#5a3a1e', '#a46a2c', '#d8b26a', '#1a1a1a', '#7b7b7b'];
 const FN = ['Marcus', 'Tyrone', 'Luis', 'Omar', 'Derek', 'Kevin', 'Andre', 'Carlos', 'Shane', 'Victor', 'Malik', 'Travis', 'Ruben', 'Leon', 'Calvin', 'Sean', 'Rashad', 'Wesley', 'Hector', 'Jamal', 'Ivan', 'Dale', 'Frank', 'Hank', 'Pete', 'Rosa', 'Tina', 'Gwen', 'Nadia', 'Joyce'];
 const LN = ['Hayes', 'Stewart', 'Jimenez', 'Lee', 'Price', 'Ward', 'Brooks', 'Reyes', 'Foster', 'Bennett', 'Coleman', 'Ortiz', 'Palmer', 'Hunt', 'Gray', 'Mendoza', 'Russell', 'Butler', 'Webb', 'Kowalski', 'Nash', 'Dunn', 'Pike'];

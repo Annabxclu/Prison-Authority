@@ -1,0 +1,175 @@
+/* ================= Stage 3 screens: inmates, policy, reports, money, test tools ================= */
+let rosterF = 'All', ptab = 'intake', rtab = 'overview';
+const tag = cls => `<span class="ctag" style="background:${UNI[cls][0]};color:${cls === 'DeathRow' || cls === 'Protective' ? '#222' : '#fff'}">${CLS_S[cls]}</span>`;
+const bar = (v, col) => `<i class="mbar"><b style="width:${Math.round(clamp(v))}%;background:${col || (v < 30 ? '#e5484d' : v < 55 ? '#e8b931' : '#4cc38a')}"></b></i>`;
+const tabs = (cur, list, key) => `<div class="tabs">${list.map(([k, l]) => `<button data-${key}="${k}" class="${cur === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+const dayTime = t => { const m = t % 1440; return `Day ${Math.floor(t / 1440) + 1} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`; };
+const punLabel = x => `${x.s} · ${x.from > S.tmin ? 'starts ' + dayTime(x.from) : 'until ' + dayTime(x.until)}`;
+
+/* ---------- Inmate details in the info panel ---------- */
+function inmateDetails(a) {
+  const r = a.rec; if (!r) return '';
+  let h = `<div class="kv"><b>${r.id}</b> ${tag(r.cls)} <span class="mut">${CLS_L[r.cls]}</span></div>`;
+  h += `<div class="kv mut">${esc(r.charge)} · ${esc(sentenceText(r))}</div>`;
+  if (r.parole && !r.life && !a.leaving) h += `<div class="kv mut">Parole hearing ${r.parole <= curDay() ? 'due now' : 'on day ' + r.parole} · score ${paroleScore(a)}</div>`;
+  h += `<div class="kv"><span class="mut">Behaviour</span> ${bar(r.beh)} <em>${Math.round(r.beh)}</em></div>`;
+  if (r.cls === 'Insane') h += `<div class="kv"><span class="mut">Stability</span> ${bar(r.psych ?? 50)} <em>${Math.round(r.psych ?? 50)}</em></div><div class="kv mut small">${esc(r.dx)}</div>`;
+  if (r.pcr) h += `<div class="kv mut small">Protective custody: ${esc(r.pcr)}</div>`;
+  h += `<div class="kv mut small">Traits: ${r.traits.join(', ')}</div>`;
+  h += `<div class="kv small">${r.prog ? `Program: <b>${esc(r.prog)}</b> ${r.progH.toFixed(1)}/${PROGS[r.prog].hrs} h` : '<span class="mut">No program — they choose one themselves</span>'}${r.certs.length ? ` · ${r.certs.length} certificate${r.certs.length > 1 ? 's' : ''}` : ''}</div>`;
+  if (r.appeal) { const ap = r.appeal; h += `<div class="kv small ${ap.exec ? 'bad' : ''}">${ap.exec ? `Execution set for day ${ap.exec}` : `${APPEAL_STAGES[ap.stage]} · ruling on day ${ap.next}`} · odds ${Math.round(appealOdds(a) * 100)}%${ap.legal ? ` · legal team ×${ap.legal}` : ''}</div>`; }
+  const pun = r.pun.filter(x => x.until > S.tmin);
+  if (pun.length) h += `<div class="kv small">${pun.map(x => `<span class="chip bad">${esc(punLabel(x))}</span>`).join(' ')}</div>`;
+  if (r.hist.length) h += `<div class="kv mut small hist">${r.hist.slice(0, 3).map(x => `D${x.d}: ${esc(x.x)}`).join('<br>')}</div>`;
+  return h;
+}
+function infoActions(a) {
+  if (!a) return '';
+  if (a.tiles && a.zone === R.CELL) { const sec = S.sec[a.tiles[0]] || 0; return `<div class="mut small" style="margin-top:6px">Who can live here</div><div class="chips">${SEC_OPTS.map(([v, l, d]) => `<button class="chip ${sec === v ? 'on' : ''}" data-sec="${v}" title="${esc(d)}">${l}</button>`).join('')}</div>`; }
+  if (a.kind !== 'inmate' || !a.rec || a.processed === false || a.leaving) return '';
+  const r = a.rec; let h = `<div class="chips" style="margin-top:6px">`;
+  for (const [s, n] of [['Solitary', 24], ['Cell lockdown', 12], ['No yard', 2], ['No visits', 3], ['Warning', 0]]) h += `<button class="chip" data-pun="${s}|${n}">${s}${n ? ' ' + n + (PUN[s].u === 'h' ? 'h' : 'd') : ''}</button>`;
+  for (const x of r.pun.filter(x => x.until > S.tmin)) h += `<button class="chip good" data-lift="${x.s}">Lift ${x.s.toLowerCase()}</button>`;
+  if (r.appeal && !r.appeal.exec && r.appeal.legal < 3) h += `<button class="chip" data-legal="1">Fund legal team $3,000</button>`;
+  if (r.appeal && r.appeal.stage === 3 && !r.appeal.exec) h += `<button class="chip ${r.appeal.support ? 'on' : ''}" data-clem="1">${r.appeal.support ? 'Supporting clemency' : 'Support clemency'}</button>`;
+  return h + '</div>';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-sec],[data-pun],[data-lift],[data-legal],[data-clem]'); if (!b || !selected) return;
+  const a = selected;
+  if (b.dataset.sec != null) { a.tiles.forEach(t => S.sec[t] = +b.dataset.sec); assignCells(); toastFn(`Cell set to ${SEC_OPTS[+b.dataset.sec][2].toLowerCase()}`); }
+  if (b.dataset.pun) { const [s, n] = b.dataset.pun.split('|'); const l = punish(a, s, +n, 'the warden\'s orders'); toastFn(`${a.name}: ${l}`); }
+  if (b.dataset.lift) liftPunishment(a, b.dataset.lift);
+  if (b.dataset.legal) { if (spend(3000, 'Legal')) { a.rec.appeal.legal++; hist(a, 'The prison funded a legal team for the appeal.'); toastFn(`Legal team funded for ${a.name} — appeal odds now ${Math.round(appealOdds(a) * 100)}%`); } }
+  if (b.dataset.clem) { a.rec.appeal.support = !a.rec.appeal.support; hist(a, a.rec.appeal.support ? 'The warden supports the clemency petition.' : 'The warden withdrew support for clemency.'); }
+  markDirty(); infoKey = ''; showInfo();
+});
+
+/* ---------- Inmates roster ---------- */
+function openRoster() {
+  const list = inmates.filter(p => p.rec && !p.leaving), counts = {}; list.forEach(p => counts[p.rec.cls] = (counts[p.rec.cls] || 0) + 1);
+  const shown = list.filter(p => rosterF === 'All' || p.rec.cls === rosterF).sort((a, b) => CLS.indexOf(a.rec.cls) - CLS.indexOf(b.rec.cls) || a.name.localeCompare(b.name));
+  openSheet(`<h2>Inmates <span class="mut">(${list.length})</span></h2>
+    <div class="chips">${[['All', 'All ' + list.length]].concat(CLS.filter(c => counts[c]).map(c => [c, `${CLS_S[c]} ${counts[c]}`])).map(([k, l]) => `<button class="chip ${rosterF === k ? 'on' : ''}" data-rf="${k}">${l}</button>`).join('')}</div>
+    <div class="roster">${shown.length ? shown.map(p => { const r = p.rec, pun = r.pun.filter(x => x.until > S.tmin); return `<button class="rrow" data-goto="${esc(r.id)}"><div>${tag(r.cls)} <b>${esc(p.name)}</b> <span class="mut small">${r.id}</span><div class="mut small">${esc(p.processed === false ? 'In intake' : p.status || '')}</div></div><div class="small right">${esc(sentenceText(r))}<div class="mut">Behaviour ${Math.round(r.beh)}${r.prog ? ' · ' + esc(r.prog) : ''}${pun.length ? ' · <span class="bad">' + pun.map(x => x.s).join(', ') + '</span>' : ''}</div></div></button>`; }).join('') : '<p class="mut">No inmates yet. Call the bus when cells are ready.</p>'}</div>`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rf],[data-goto]'); if (!b) return;
+  if (b.dataset.rf) { rosterF = b.dataset.rf; return openRoster(); }
+  const p = inmates.find(x => x.rec && x.rec.id === b.dataset.goto); if (!p) return;
+  closeSheet(); selected = p; infoKey = ''; lookAt(p.x, p.y); showInfo();
+});
+
+/* ---------- Policy: intake, discipline, searches ---------- */
+function openPolicy() {
+  let body = '';
+  if (ptab === 'intake') {
+    const beds = {}; CLS.forEach(c => beds[c] = 0); const used = new Set(inmates.map(p => p.home));
+    for (const r of validRooms(R.CELL)) { const sec = roomSec(r); for (const b of r.beds) if (!used.has(b)) CLS.forEach(c => { if (secAccepts(sec, c)) beds[c]++; }); }
+    body = `<p class="mut small">How often each class arrives on the bus. A class only arrives when a cell that accepts it is free — tap a cell to set who can live there (General cells take minimum, medium and maximum).</p>` +
+      CLS.map(c => `<div class="srow"><div>${tag(c)} <b>${CLS_L[c]}</b><div class="mut small">${fmt(FUND_RATE[c])}/day funding · ${beds[c]} free bed${beds[c] === 1 ? '' : 's'}</div></div><div class="row"><button class="btn" data-iw="${c}|-1">−</button><span class="mono wnum">${S.m.intake[c] ? S.m.intake[c].toFixed(S.m.intake[c] < 1 ? 1 : 0) : 'Off'}</span><button class="btn" data-iw="${c}|1">+</button></div></div>`).join('');
+  } else if (ptab === 'disc') {
+    body = `<p class="mut small">What happens automatically after each kind of incident. Punishments stack: a cell lockdown starts after any solitary time ends. Solitary needs a Solitary room (walls and a door); without a free one the inmate is confined to their cell instead.</p>` +
+      INC_TYPES.map((t, k) => `<div class="prow"><b>${t}</b><div class="chips">${(S.m.policy[t] || []).map(([s, n], j) => `<button class="chip" data-pdel="${k}|${j}">${s}${PUN[s].u ? ` ${n}${PUN[s].u === 'h' ? 'h' : 'd'}` : ''} ×</button>`).join('') || '<span class="mut small">No action</span>'}</div>
+        <div class="row"><select id="pp${k}">${PUN_NAMES.map(s => `<option>${s}</option>`).join('')}</select><input id="pn${k}" type="number" min="0" max="240" value="24" aria-label="Length"><span class="mut small">h / days</span><button class="btn" data-padd="${k}">Add</button></div></div>`).join('') +
+      `<div class="row" style="margin-top:10px"><button class="btn" data-preset="1">Reset to default</button></div>`;
+  } else {
+    body = `<p class="mut small">Guards walk through occupied cells and look for hidden contraband (inmates sometimes smuggle things in or get them from visitors). Anything found is logged and punished under your discipline policy.</p>
+      <label class="f">Routine cell searches</label><div class="seg">${[['off', 'Off'], ['daily', 'Daily'], ['every3', 'Every 3 days']].map(([v, l]) => `<button data-shk="${v}" class="${S.m.shake === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="row" style="margin-top:12px"><button class="btn pri" data-shnow="1" ${shake ? 'disabled' : ''}>${shake ? `Searching… ${shake.done}/${shake.total}` : 'Search all cells now'}</button></div>`;
+  }
+  openSheet(`<h2>Policy</h2>${tabs(ptab, [['intake', 'Intake'], ['disc', 'Discipline'], ['search', 'Searches']], 'ptab')}${body}`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ptab],[data-iw],[data-pdel],[data-padd],[data-preset],[data-shk],[data-shnow]'); if (!b) return;
+  if (b.dataset.ptab) ptab = b.dataset.ptab;
+  if (b.dataset.iw) { const [c, d] = b.dataset.iw.split('|'); const v = S.m.intake[c], steps = [0, .2, .5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15]; let k = steps.findIndex(x => x >= v - 1e-6); if (k < 0) k = steps.length - 1; S.m.intake[c] = steps[clamp(k + +d, 0, steps.length - 1)]; }
+  if (b.dataset.pdel) { const [k, j] = b.dataset.pdel.split('|').map(Number); S.m.policy[INC_TYPES[k]].splice(j, 1); }
+  if (b.dataset.padd) { const k = +b.dataset.padd, s = $('#pp' + k).value, n = Math.max(0, Math.min(240, Math.round(+$('#pn' + k).value || 0))); const L = S.m.policy[INC_TYPES[k]] || (S.m.policy[INC_TYPES[k]] = []); if (L.some(x => x[0] === s)) toastFn(`${s} is already on the list`); else L.push([s, PUN[s].u ? Math.max(1, n) : 0]); }
+  if (b.dataset.preset) S.m.policy = defaultPolicy();
+  if (b.dataset.shk) S.m.shake = b.dataset.shk;
+  if (b.dataset.shnow) startShakedown(true);
+  markDirty(); openPolicy();
+});
+
+/* ---------- Report: overview, incidents, parole, money, released ---------- */
+function openReport() {
+  let body = '';
+  if (rtab === 'overview') body = reportOverview();
+  else if (rtab === 'inc') body = S.m.inc.length ? `<div class="log">${S.m.inc.slice(0, 60).map(e => `<div class="lrow"><div><b>${esc(e.type)}</b> <span class="mut small">${dayTime(e.t)}</span></div><div class="small">${esc(e.who.join(' & '))}: ${esc(e.desc)}</div><div class="mut small">Punishment — ${esc(e.pun || 'none')}</div></div>`).join('')}</div>` : '<p class="mut">No incidents yet.</p>';
+  else if (rtab === 'parole') {
+    const due = inmates.filter(p => housed(p) && p.rec.parole && !p.rec.life).sort((a, b) => a.rec.parole - b.rec.parole).slice(0, 12);
+    body = `<p class="mut small">The parole board sits at 10:00 each day in an Office (desk + filing cabinet). It approves at a score of 60+, and reviews again later at 45–59. Behaviour, completed programs and a clean recent record raise the score.</p>
+      <h3>Coming up</h3>${due.length ? due.map(p => `<div class="lrow small">${tag(p.rec.cls)} <b>${esc(p.name)}</b> · day ${p.rec.parole} · score now ${paroleScore(p)}</div>`).join('') : '<p class="mut small">Nobody yet.</p>'}
+      <h3>Recent decisions</h3>${S.m.parole.length ? S.m.parole.slice(0, 30).map(x => `<div class="lrow small">Day ${x.d} · ${tag(x.cls)} <b>${esc(x.name)}</b> · score ${x.score} · <span class="${x.out === 'Approved' ? 'ok' : x.out === 'Denied' ? 'bad' : ''}">${x.out}</span></div>`).join('') : '<p class="mut small">No hearings yet.</p>'}`;
+  }
+  else if (rtab === 'money') body = reportMoney();
+  else {
+    const st = S.m.stats;
+    body = `<div class="stats">${[['Paroled', st.paroled], ['Served their time', st.served], ['Escaped', st.escapes], ['Certificates', st.certs], ['Commuted to life', st.commuted], ['Executions', st.executions]].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      ${S.m.released.length ? S.m.released.slice(0, 40).map(x => `<div class="lrow small">Day ${x.d} · ${tag(x.cls)} <b>${esc(x.name)}</b> <span class="mut">${x.id}</span> · ${esc(x.why)} · ${x.certs} cert · ${x.inc} incidents</div>`).join('') : '<p class="mut">Nobody has left yet.</p>'}`;
+  }
+  openSheet(`<h2>Prison report</h2>${tabs(rtab, [['overview', 'Overview'], ['inc', 'Incidents'], ['parole', 'Parole'], ['money', 'Money'], ['out', 'Released']], 'rtab')}${body}`);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-rtab]'); if (!b) return; rtab = b.dataset.rtab; openReport(); });
+function reportOverview() {
+  const live = inmates.filter(p => housed(p) && p.n);
+  const avg = k => live.length ? live.reduce((s, p) => s + p.n[k], 0) / live.length : 0;
+  const warn = [], has = z => validRooms(z).length > 0;
+  if (!has(R.CANTEEN)) warn.push('No working canteen (needs walls, a door, tables and a serving table).');
+  if (!has(R.KITCHEN)) warn.push('No working kitchen (needs a cooker, fridge and sink).');
+  if (!cooks.length) warn.push('No cooks — nobody will serve meals. Hire one in Staff.');
+  if (!has(R.SHOWERS)) warn.push('No shower room — hygiene will drop.');
+  if (!has(R.YARD)) warn.push('No yard — recreation will suffer.');
+  if (!guards.length) warn.push('No guards — nobody can search arrivals, lock doors or stop fights.');
+  else if (live.length / guards.length > 8) warn.push(`Only ${guards.length} guards for ${live.length} inmates — fights and escapes take longer to stop. Aim for one guard per 8 inmates.`);
+  if (inmates.some(p => p.sick) && (!doctors.length || !has(R.INFIRMARY))) warn.push('Sick or injured inmates need a doctor and an infirmary (medical bed).');
+  if (!has(R.VISITATION)) warn.push('No visitation room — families can\'t visit (needs a table and 2 chairs).');
+  if (!has(R.SOLITARY)) warn.push('No solitary room — solitary punishments become cell lockdowns. Mark a small walled room with a door as Solitary.');
+  if (!has(R.OFFICE)) warn.push('No office — the parole board needs one (desk + filing cabinet).');
+  if (live.some(p => p.rec.prog) && !has(R.CLASSROOM)) warn.push('Inmates want programs but there is no classroom (desk + 2 chairs).');
+  if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'teacher') && !teachers.length) warn.push('Inmates signed up for classes — hire a teacher.');
+  if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'psychologist') && !psychologists.length) warn.push('Inmates signed up for therapy — hire a psychologist.');
+  if (live.some(p => p.rec.cls === 'Insane' || p.rec.cls === 'DeathRow') && !psychiatrists.length) warn.push('Death row and criminally insane inmates need a psychiatrist.');
+  if (!S.regime.includes('Programs') && live.some(p => p.rec.prog)) warn.push('Your regime has no Programs hours, so classes never run.');
+  if (inmates.some(p => p.home == null && housed(p))) warn.push(`${inmates.filter(p => p.home == null && housed(p)).length} inmate(s) have no bed that accepts their class — check cell security.`);
+  const sick = inmates.filter(p => p.sick).length, waiting = inmates.filter(p => p.processed === false).length, today = S.m.day.incN || 0;
+  return `<p class="mut small">${live.length} inmates housed · ${waiting} in intake · ${sick} sick · ${today} incident${today === 1 ? '' : 's'} today · now: ${ACT_TXT[actNow()]}</p>
+    ${live.length ? `<div class="needs big">${NEEDS.map(([k, l]) => { const v = Math.round(avg(k)); return `<span>${l}</span><i><b style="width:${v}%;background:${v < 30 ? '#e5484d' : v < 55 ? '#e8b931' : '#4cc38a'}"></b></i><em>${v}</em>`; }).join('')}</div>` : '<p class="mut">No inmates yet.</p>'}
+    <h3 style="margin-top:14px">To fix</h3>${warn.length ? warn.map(w => `<div class="warn">${esc(w)}</div>`).join('') : '<div class="warn good">Everything inmates need is in place.</div>'}`;
+}
+function reportMoney() {
+  const m = S.m, sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
+  const lines = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="spread small"><span>${esc(k)}</span><span class="mono">${fmt(v)}</span></div>`).join('') || '<div class="mut small">Nothing yet</div>';
+  const fund = inmates.filter(p => p.rec && !p.leaving).reduce((s, p) => s + FUND_RATE[p.rec.cls], 0);
+  const wages = [[workers, 'worker'], [guards, 'guard'], [cooks, 'cook'], [doctors, 'doctor'], [teachers, 'teacher'], [psychologists, 'psychologist'], [psychiatrists, 'psychiatrist']].reduce((s, [l, k]) => s + l.length * WAGE[k], 0);
+  const h = m.hist.slice(0, 7), mx = Math.max(1, ...h.map(d => Math.max(sum(d.inc), sum(d.exp))));
+  return `${m.test ? '<div class="warn">Test mode — spending is free, so expenses are recorded but not charged.</div>' : ''}
+    <div class="two"><div class="card"><h3>Today so far</h3><div class="mut small">Income</div>${lines(m.day.inc)}<div class="mut small" style="margin-top:6px">Spending</div>${lines(m.day.exp)}</div>
+    <div class="card"><h3>Tonight at midnight</h3><div class="spread small"><span>Government funding</span><span class="mono ok">+${fmt(fund)}</span></div><div class="spread small"><span>Wages</span><span class="mono bad">−${fmt(wages)}</span></div><div class="spread"><b>Net</b><b class="mono ${fund - wages < 0 ? 'bad' : 'ok'}">${fmt(fund - wages)}</b></div>
+    <div class="mut small" style="margin-top:6px">${CLS.map(c => `${CLS_S[c]} ${fmt(FUND_RATE[c])}`).join(' · ')} per inmate per day</div></div></div>
+    <h3>Last ${h.length || 0} day${h.length === 1 ? '' : 's'}</h3>${h.length ? `<div class="mchart">${h.slice().reverse().map(d => `<div class="mcol" title="Day ${d.d}"><i style="height:${sum(d.inc) / mx * 100}%" class="in"></i><i style="height:${sum(d.exp) / mx * 100}%" class="out"></i><span>D${d.d}</span></div>`).join('')}</div>
+    <table class="tbl"><tr><th>Day</th><th>Income</th><th>Spending</th><th>Net</th><th>Balance</th></tr>${h.map(d => `<tr><td>${d.d}</td><td>${fmt(sum(d.inc))}</td><td>${fmt(sum(d.exp))}</td><td class="${sum(d.inc) - sum(d.exp) < 0 ? 'bad' : 'ok'}">${fmt(sum(d.inc) - sum(d.exp))}</td><td>${fmt(d.bal)}</td></tr>`).join('')}</table>` : '<p class="mut small">The first full day appears here after midnight.</p>'}`;
+}
+
+/* ---------- Test tools ---------- */
+function openTest() {
+  openSheet(`<h2>Test tools</h2><p class="mut small">Test mode: building and hiring are free. Use these to try every system quickly.</p>
+    <h3>Send inmates to the gate</h3><div class="chips">${CLS.map(c => `<button class="chip" data-tsp="${c}|1">${tag(c)} ×1</button><button class="chip" data-tsp="${c}|5">×5</button>`).join('')}</div>
+    <h3>Start an incident</h3><div class="chips">${['Fight', 'Attempted escape', 'Psychotic episode', 'Argument', 'Property damage', 'Assault on staff'].map(t => `<button class="chip" data-tinc="${t}">${t}</button>`).join('')}</div>
+    <h3>Time and systems</h3><div class="chips"><button class="chip" data-tt="build">Finish all building now</button><button class="chip" data-tt="hour">Skip 1 hour</button><button class="chip" data-tt="day">Skip 1 day</button><button class="chip" data-tt="parole">Parole hearings now</button><button class="chip" data-tt="appeal">Death row rulings now</button><button class="chip" data-tt="shake">Search cells now</button><button class="chip" data-tt="prog">Start classes now</button><button class="chip" data-tt="sick">Make someone sick</button></div>`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tsp],[data-tinc],[data-tt]'); if (!b) return;
+  if (b.dataset.tsp) { const [c, n] = b.dataset.tsp.split('|'); testSpawn(c, +n); }
+  if (b.dataset.tinc) { closeSheet(); testIncident(b.dataset.tinc); }
+  const t = b.dataset.tt;
+  if (t === 'build') testBuildAll();
+  if (t === 'hour') testSkip(60); if (t === 'day') testSkip(1440);
+  if (t === 'parole') { inmates.forEach(p => { if (housed(p) && p.rec.parole) p.rec.parole = curDay(); }); holdHearings(true); }
+  if (t === 'appeal') { const dr = inmates.filter(p => housed(p) && p.rec.appeal); if (!dr.length) toastFn('No death row inmates'); dr.forEach(p => { if (p.rec.appeal.exec) p.rec.appeal.exec = curDay(); else p.rec.appeal.next = curDay(); processAppeal(p, curDay()); }); }
+  if (t === 'shake') { inmates.forEach(p => { if (housed(p) && Math.random() < .3) p.rec.hidden = pick(CONTRABAND); }); startShakedown(true); }
+  if (t === 'prog') { inmates.forEach(p => { if (housed(p) && !p.rec.prog) { p.rec.progRetry = 0; chooseProgram(p); } }); startSessions(); inmates.forEach(p => p.redo = true); toastFn(sessions.length ? `${sessions.length} class${sessions.length > 1 ? 'es' : ''} started` : 'No class could start — needs a classroom, staff and enrolled inmates'); }
+  if (t === 'sick') { const c = inmates.filter(p => housed(p) && !p.sick); if (c.length) { const p = pick(c); p.sick = true; p.n.health = 55; p.redo = true; toastFn(`${p.name} is sick`); } }
+  markDirty();
+});
