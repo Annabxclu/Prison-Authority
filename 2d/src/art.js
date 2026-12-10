@@ -130,7 +130,7 @@ function drawBubble(c, a) {
   c.strokeStyle = '#333'; c.fillStyle = '#333'; c.lineWidth = 1.6;
   if (a.bubble === 'food') { c.beginPath(); c.moveTo(x - 3, y - 5); c.lineTo(x - 3, y + 5); c.moveTo(x - 5, y - 5); c.lineTo(x - 5, y - 1); c.moveTo(x - 1, y - 5); c.lineTo(x - 1, y - 1); c.moveTo(x + 3, y - 5); c.lineTo(x + 3, y + 5); c.stroke(); }
   else if (a.bubble === 'yard') { c.fillStyle = '#4cae4c'; c.beginPath(); c.arc(x, y - 2, 4.5, 0, 7); c.fill(); c.fillStyle = '#7a5a3a'; c.fillRect(x - 1, y + 1, 2, 5); }
-  else if (a.bubble === 'shower') { c.fillStyle = '#3d8fd6'; c.beginPath(); c.moveTo(x, y - 6); c.quadraticCurveTo(x + 5, y + 1, x, y + 5); c.quadraticCurveTo(x - 5, y + 1, x, y - 6); c.fill(); }
+  else if (a.bubble === 'shower') { c.fillStyle = '#3d8fd6'; c.beginPath(); c.moveTo(x, y - 7); c.bezierCurveTo(x + 1.5, y - 4, x + 5, y - 1, x + 5, y + 1.5); c.arc(x, y + 1.5, 5, 0, Math.PI); c.bezierCurveTo(x - 5, y - 1, x - 1.5, y - 4, x, y - 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(x - 2, y + 1.5, 1.3, 0, 7); c.fill(); }
   else if (a.bubble === 'sleep') { c.font = "700 11px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3b4a7a'; c.fillText('Zz', x, y + 1); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
   else if (a.bubble === 'toilet') { c.fillStyle = '#7d93a0'; c.fillRect(x - 3, y - 6, 6, 3); c.beginPath(); c.ellipse(x, y + 1, 4, 5, 0, 0, 7); c.fill(); }
   else if (a.bubble === 'ball') { c.fillStyle = '#e07b39'; c.beginPath(); c.arc(x, y, 5.5, 0, 7); c.fill(); c.strokeStyle = '#7a3c12'; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 5.5, y); c.lineTo(x + 5.5, y); c.moveTo(x, y - 5.5); c.lineTo(x, y + 5.5); c.stroke(); }

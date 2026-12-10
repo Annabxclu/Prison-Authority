@@ -554,7 +554,7 @@ function drawBubble(c, a) {
   c.strokeStyle = '#333'; c.fillStyle = '#333'; c.lineWidth = 1.6;
   if (a.bubble === 'food') { c.beginPath(); c.moveTo(x - 3, y - 5); c.lineTo(x - 3, y + 5); c.moveTo(x - 5, y - 5); c.lineTo(x - 5, y - 1); c.moveTo(x - 1, y - 5); c.lineTo(x - 1, y - 1); c.moveTo(x + 3, y - 5); c.lineTo(x + 3, y + 5); c.stroke(); }
   else if (a.bubble === 'yard') { c.fillStyle = '#4cae4c'; c.beginPath(); c.arc(x, y - 2, 4.5, 0, 7); c.fill(); c.fillStyle = '#7a5a3a'; c.fillRect(x - 1, y + 1, 2, 5); }
-  else if (a.bubble === 'shower') { c.fillStyle = '#3d8fd6'; c.beginPath(); c.moveTo(x, y - 6); c.quadraticCurveTo(x + 5, y + 1, x, y + 5); c.quadraticCurveTo(x - 5, y + 1, x, y - 6); c.fill(); }
+  else if (a.bubble === 'shower') { c.fillStyle = '#3d8fd6'; c.beginPath(); c.moveTo(x, y - 7); c.bezierCurveTo(x + 1.5, y - 4, x + 5, y - 1, x + 5, y + 1.5); c.arc(x, y + 1.5, 5, 0, Math.PI); c.bezierCurveTo(x - 5, y - 1, x - 1.5, y - 4, x, y - 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(x - 2, y + 1.5, 1.3, 0, 7); c.fill(); }
   else if (a.bubble === 'sleep') { c.font = "700 11px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3b4a7a'; c.fillText('Zz', x, y + 1); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
   else if (a.bubble === 'toilet') { c.fillStyle = '#7d93a0'; c.fillRect(x - 3, y - 6, 6, 3); c.beginPath(); c.ellipse(x, y + 1, 4, 5, 0, 0, 7); c.fill(); }
   else if (a.bubble === 'ball') { c.fillStyle = '#e07b39'; c.beginPath(); c.arc(x, y, 5.5, 0, 7); c.fill(); c.strokeStyle = '#7a3c12'; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 5.5, y); c.lineTo(x + 5.5, y); c.moveTo(x, y - 5.5); c.lineTo(x, y + 5.5); c.stroke(); }
@@ -2463,6 +2463,7 @@ async function menuAction(a) {
     <li><b>Programs</b>: inmates pick a program themselves. During Programs hours, teachers, psychologists and psychiatrists run classes in the classroom (or workshop for vocational training). Certificates improve behaviour and parole chances.</li>
     <li><b>Parole</b>: the board meets at 10:00 in an Office. Death row inmates go through appeals — you can fund a legal team or support clemency. <b>Report</b> shows incidents, parole, money and who has left.</li>
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
+    <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }

@@ -163,6 +163,7 @@ async function menuAction(a) {
     <li><b>Programs</b>: inmates pick a program themselves. During Programs hours, teachers, psychologists and psychiatrists run classes in the classroom (or workshop for vocational training). Certificates improve behaviour and parole chances.</li>
     <li><b>Parole</b>: the board meets at 10:00 in an Office. Death row inmates go through appeals — you can fund a legal team or support clemency. <b>Report</b> shows incidents, parole, money and who has left.</li>
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
+    <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
