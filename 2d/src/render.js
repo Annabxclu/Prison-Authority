@@ -76,6 +76,8 @@ function render(now) {
   vis.forEach(a => drawBubble(c, a));
   if (ghost) {
     c.fillStyle = ghost.bad ? 'rgba(239,91,91,.35)' : 'rgba(120,200,255,.35)'; for (const t of ghost.tiles) c.fillRect((t % COLS) * T + 1, Math.floor(t / COLS) * T + 1, T - 2, T - 2);
+    if (ghost.walls) { c.fillStyle = ghost.bad ? 'rgba(239,91,91,.35)' : 'rgba(60,110,170,.55)'; for (const t of ghost.walls) c.fillRect((t % COLS) * T + 3, Math.floor(t / COLS) * T + 3, T - 6, T - 6); }
+    if (ghost.objs) for (const g of ghost.objs) drawObj(c, g.o, (g.i % COLS) * T, Math.floor(g.i / COLS) * T, 0, false);
     if (ghost.obj && !ghost.bad) { const t = ghost.tiles[0]; drawObj(c, ghost.obj, (t % COLS) * T, Math.floor(t / COLS) * T, ghost.rot, false); }
   }
   // night

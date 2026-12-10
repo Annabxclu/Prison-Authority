@@ -163,7 +163,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 10 13:49 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 10 14:00 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -699,6 +699,8 @@ function render(now) {
   vis.forEach(a => drawBubble(c, a));
   if (ghost) {
     c.fillStyle = ghost.bad ? 'rgba(239,91,91,.35)' : 'rgba(120,200,255,.35)'; for (const t of ghost.tiles) c.fillRect((t % COLS) * T + 1, Math.floor(t / COLS) * T + 1, T - 2, T - 2);
+    if (ghost.walls) { c.fillStyle = ghost.bad ? 'rgba(239,91,91,.35)' : 'rgba(60,110,170,.55)'; for (const t of ghost.walls) c.fillRect((t % COLS) * T + 3, Math.floor(t / COLS) * T + 3, T - 6, T - 6); }
+    if (ghost.objs) for (const g of ghost.objs) drawObj(c, g.o, (g.i % COLS) * T, Math.floor(g.i / COLS) * T, 0, false);
     if (ghost.obj && !ghost.bad) { const t = ghost.tiles[0]; drawObj(c, ghost.obj, (t % COLS) * T, Math.floor(t / COLS) * T, ghost.rot, false); }
   }
   // night
@@ -1726,14 +1728,14 @@ function testSkip(mins) {
 
 /* ================= Tools, toolbar and input ================= */
 const $ = s => document.querySelector(s);
-let tool = 'look', sub = { wall: 1, floor: 1, door: 1, obj: OK.bed, zone: 1, area: 1 }, rot = -1, pickObj = null;
+let tool = 'look', sub = { wall: 1, floor: 1, door: 1, obj: OK.bed, zone: 1, area: 1, tpl: 0 }, rot = -1, pickObj = null;
 const FACE = ['↑', '→', '↓', '←'];
 // auto-turn: put the object's back against a neighbouring wall
 function autoRot(i) { const x = i % COLS, y = (i - x) / COLS; const w = (dx, dy) => inb(x + dx, y + dy) && S.wallT[I(x + dx, y + dy)]; return w(0, -1) ? 0 : w(1, 0) ? 1 : w(0, 1) ? 2 : w(-1, 0) ? 3 : 0; }
 const rotFor = i => rot < 0 ? autoRot(i) : rot;
 const nextRot = () => { rot = rot >= 3 ? -1 : rot + 1; };
 const TOOLS = [
-  ['look', 'Look'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['area', 'Areas'], ['bulldoze', 'Demolish'], ['|'], ['regime', 'Regime'], ['inmates', 'Inmates'], ['policy', 'Policy'], ['report', 'Report'], ['staff', 'Staff'], ['bus', 'Bus']
+  ['look', 'Look'], ['tpl', 'Ready-made'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['area', 'Areas'], ['bulldoze', 'Demolish'], ['|'], ['regime', 'Regime'], ['inmates', 'Inmates'], ['policy', 'Policy'], ['report', 'Report'], ['staff', 'Staff'], ['bus', 'Bus']
 ];
 let ICONS = null;
 function makeIcons() {
@@ -1747,6 +1749,7 @@ function makeIcons() {
     bulldoze: thumb(g => { g.fillStyle = '#f2c230'; g.fillRect(6, 12, 16, 10); g.fillStyle = '#3a3e43'; g.fillRect(4, 22, 20, 5); g.fillStyle = '#8f9aa5'; g.fillRect(22, 10, 6, 14); }),
     staff: P('worker'), regime: thumb(g => { g.fillStyle = '#e7edf3'; g.beginPath(); g.arc(16, 16, 12, 0, 7); g.fill(); g.strokeStyle = '#1d2329'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(16, 16); g.lineTo(16, 8); g.moveTo(16, 16); g.lineTo(22, 19); g.stroke(); }), report: thumb(g => { g.fillStyle = '#c9a46a'; g.fillRect(7, 4, 18, 24); g.fillStyle = '#f4efe6'; g.fillRect(9, 8, 14, 18); g.fillStyle = '#5a6a7a'; for (let k = 0; k < 4; k++) g.fillRect(11, 11 + k * 4, 10 - (k % 2) * 3, 2); }), bus: thumb(g => drawBusAt(g, -40, 6)), inmates: thumb(g => drawPerson(g, Object.assign(person('inmate', 16, 17), { dir: Math.PI / 2, skin: '#b97a52', hair: '#2a1d14', bald: false, rec: { cls: 'Medium' } }), 0)), policy: thumb(g => { g.fillStyle = '#d9dee3'; g.fillRect(8, 4, 16, 22); g.fillStyle = '#8a949c'; g.fillRect(12, 2, 8, 5); g.fillStyle = '#e5484d'; g.fillRect(11, 10, 3, 3); g.fillRect(11, 16, 3, 3); g.fillStyle = '#5a6a7a'; g.fillRect(16, 11, 6, 1.5); g.fillRect(16, 17, 6, 1.5); }), rotate: thumb(g => { g.strokeStyle = '#dfe6ec'; g.lineWidth = 3; g.beginPath(); g.arc(16, 16, 9, -1.2, 4); g.stroke(); g.fillStyle = '#dfe6ec'; g.beginPath(); g.moveTo(20, 2); g.lineTo(26, 8); g.lineTo(18, 10); g.fill(); })
   };
+  ICONS.tpl = TEMPLATES.map(tplIcon);
   ICONS.floor = FLOORS.map((F, k) => F && thumb(g => { g.fillStyle = F.col; g.fillRect(3, 3, 26, 26); g.strokeStyle = 'rgba(0,0,0,.2)'; g.strokeRect(3.5, 3.5, 25, 25); if (F.grid) { g.beginPath(); g.moveTo(16, 3); g.lineTo(16, 29); g.moveTo(3, 16); g.lineTo(29, 16); g.stroke(); } if (F.checker) { g.fillStyle = F.checker; g.fillRect(3, 3, 13, 13); g.fillRect(16, 16, 13, 13); } if (F.plank) { g.beginPath(); for (let y = 9; y < 29; y += 6) { g.moveTo(3, y); g.lineTo(29, y); } g.stroke(); } }));
   ICONS.door = DOORS.map((D, k) => D && thumb(g => { g.save(); g.translate(16, 16); if (k === 4 || k === 5) { g.fillStyle = k === 5 ? '#c9a21a' : '#6b737a'; g.fillRect(-16, -3, 4, 6); g.fillRect(12, -3, 4, 6); g.strokeStyle = '#c9d0d6'; g.strokeRect(-12, -3, 24, 6); } else { g.fillStyle = '#3a3e43'; g.fillRect(-16, -7, 4, 14); g.fillRect(12, -7, 4, 14); g.fillStyle = k === 2 ? '#8a949c' : k === 3 ? '#4f6f96' : '#9a7048'; g.fillRect(-12, -4, 24, 8); if (k === 2) { g.fillStyle = '#5c656d'; for (let x = -9; x < 12; x += 5) g.fillRect(x, -4, 1.6, 8); } if (k === 3) { g.fillStyle = '#f2c230'; g.fillRect(-12, -1, 24, 2); } } g.restore(); }));
   ICONS.obj = OBJ.map((O, k) => O && thumb(g => drawObj(g, k, 0, 0, 0, false)));
@@ -1754,11 +1757,12 @@ function makeIcons() {
   ICONS.zone = ROOMS.map(Z => Z && thumb(g => { g.fillStyle = Z.col + '66'; g.fillRect(3, 3, 26, 26); g.strokeStyle = Z.col; g.lineWidth = 2.5; g.strokeRect(3, 3, 26, 26); }));
   ICONS.erase = thumb(g => { g.strokeStyle = '#e5484d'; g.lineWidth = 4; g.beginPath(); g.moveTo(8, 8); g.lineTo(24, 24); g.moveTo(24, 8); g.lineTo(8, 24); g.stroke(); });
 }
-function toolIcon(t) { if (t === 'area') return sub.area ? ICONS.area[sub.area] : ICONS.erase; if (t === 'wall') return sub.wall === 2 ? ICONS.fence : ICONS.wall; if (t === 'floor') return ICONS.floor[sub.floor]; if (t === 'door') return ICONS.door[sub.door]; if (t === 'obj') return ICONS.obj[sub.obj]; if (t === 'zone') return sub.zone ? ICONS.zone[sub.zone] : ICONS.erase; return ICONS[t]; }
+function toolIcon(t) { if (t === 'tpl') return ICONS.tpl[sub.tpl]; if (t === 'area') return sub.area ? ICONS.area[sub.area] : ICONS.erase; if (t === 'wall') return sub.wall === 2 ? ICONS.fence : ICONS.wall; if (t === 'floor') return ICONS.floor[sub.floor]; if (t === 'door') return ICONS.door[sub.door]; if (t === 'obj') return ICONS.obj[sub.obj]; if (t === 'zone') return sub.zone ? ICONS.zone[sub.zone] : ICONS.erase; return ICONS[t]; }
 function hintText() {
   const two = ' Two fingers (or right-drag) move the map.';
   switch (tool) {
     case 'look': return 'Look: tap a person, object or room for details. Red labels show rooms that still need something. Drag to move around, pinch or scroll to zoom.';
+    case 'tpl': return `${TEMPLATES[sub.tpl].n}: tap where it should go to plan the whole room — walls, floor, door, furniture and room type. Use the Door button to choose which side the door is on.` + two;
     case 'found': return `Building: drag a rectangle to lay a concrete floor with brick walls around it (${fmt(FLOORS[1].c)}/tile + ${fmt(WALLS[1].c)}/wall).` + two;
     case 'wall': return `${WALLS[sub.wall].n}: drag a rectangle for its outline, or a straight line. ${fmt(WALLS[sub.wall].c)} per tile.` + two;
     case 'floor': return `${FLOORS[sub.floor].n}: drag to lay or replace floor. ${fmt(FLOORS[sub.floor].c)} per tile.` + two;
@@ -1775,6 +1779,7 @@ function renderBar() {
   $('#bar').innerHTML = TOOLS.map(([t, l]) => t === '|' ? '<span class="gap"></span>' : `<button data-tool="${t}" class="${tool === t ? 'on' : ''}"><img src="${toolIcon(t)}" alt="">${l}</button>`).join('');
   const items = {
     wall: [1, 2].map(k => [k, WALLS[k].n, k === 2 ? ICONS.fence : ICONS.wall]),
+    tpl: TEMPLATES.map((t, k) => [k, t.n, ICONS.tpl[k]]),
     floor: FLOORS.map((F, k) => F && [k, F.n, ICONS.floor[k]]).filter(Boolean),
     door: DOORS.map((D, k) => D && [k, D.n, ICONS.door[k]]).filter(Boolean),
     obj: OBJ.map((O, k) => O && [k, O.n, ICONS.obj[k]]).filter(Boolean),
@@ -1782,7 +1787,7 @@ function renderBar() {
     zone: [[0, 'Remove room', ICONS.erase]].concat(ROOMS.map((Z, k) => Z && [k, Z.n, ICONS.zone[k]]).filter(Boolean))
   }[tool];
   const sb = $('#subbar');
-  if (items) { sb.innerHTML = (tool === 'obj' ? `<button data-rot="1" class="turnb"><img src="${ICONS.rotate}" alt="">${rot < 0 ? 'Turn: auto' : 'Turn: ' + FACE[rot]}</button><span class="gap"></span>` : '') + items.map(([k, l, ic]) => `<button data-sub="${k}" class="${sub[tool] === k ? 'on' : ''}"><img src="${ic}" alt="">${esc(l)}</button>`).join(''); sb.classList.add('show'); }
+  if (items) { sb.innerHTML = (tool === 'tpl' ? `<button data-trot="1" class="turnb"><img src="${ICONS.rotate}" alt="">Door: ${['bottom', 'left', 'top', 'right'][tplRot]}</button><span class="gap"></span>` : '') + (tool === 'obj' ? `<button data-rot="1" class="turnb"><img src="${ICONS.rotate}" alt="">${rot < 0 ? 'Turn: auto' : 'Turn: ' + FACE[rot]}</button><span class="gap"></span>` : '') + items.map(([k, l, ic]) => `<button data-sub="${k}" class="${sub[tool] === k ? 'on' : ''}"><img src="${ic}" alt="">${esc(l)}</button>`).join(''); sb.classList.add('show'); }
   else sb.classList.remove('show');
   $('#hint').textContent = hintText();
 }
@@ -1792,6 +1797,7 @@ function bindDock() {
     if (b.dataset.tool) { const t = b.dataset.tool; if (t === 'staff') return openStaff(); if (t === 'regime') return openRegime(); if (t === 'report') return openReport(); if (t === 'inmates') return openRoster(); if (t === 'policy') return openPolicy(); if (t === 'bus') return callBus(false); tool = t; ghost = null; }
     if (b.dataset.sub != null) sub[tool] = +b.dataset.sub;
     if (b.dataset.rot) nextRot();
+    if (b.dataset.trot) tplRot = (tplRot + 1) % 4;
     renderBar();
   });
 }
@@ -1835,8 +1841,9 @@ function bindInput() {
     clampCam();
   });
 }
-function hover(p) { const t = tileAt(p); if (tool === 'door' || tool === 'obj') updateGhost(t, t); else ghost = null; }
+function hover(p) { const t = tileAt(p); if (tool === 'door' || tool === 'obj' || tool === 'tpl') updateGhost(t, t); else ghost = null; }
 function updateGhost(a, b) {
+  if (tool === 'tpl') { const P = tplAt(sub.tpl, b.x, b.y), bad = P.bad || (P.cost > S.money && !S.m.test ? 'Not enough money' : ''); ghost = { tiles: P.cells.map(c => c.i), bad: !!bad, text: bad ? `${P.t.n} — ${bad}` : `${P.t.n} ${fmt(P.cost)}`, objs: bad ? [] : P.cells.filter(c => TPL_OBJ[c.ch]).map(c => ({ i: c.i, o: OK[TPL_OBJ[c.ch]] })), walls: P.cells.filter(c => c.edge).map(c => c.i), cx: (P.ox + P.w / 2) * T, cy: P.oy * T }; return; }
   if (tool === 'door' || tool === 'obj') {
     const ok = buildable(b.x, b.y); const i = ok ? I(b.x, b.y) : 0;
     const price = tool === 'door' ? DOORS[sub.door].c : OBJ[sub.obj].c;
@@ -1856,6 +1863,7 @@ function updateGhost(a, b) {
 }
 function act(a, b) {
   const r = rectOf(a, b);
+  if (tool === 'tpl') { placeTemplate(sub.tpl, b.x, b.y); return; }
   if (tool === 'door' || tool === 'obj') { if (!buildable(b.x, b.y)) return; const i = I(b.x, b.y); if (tool === 'obj' && S.objT[i] && S.objT[i] !== OK.tree) { snapshot(); turnObj(i); return; } snapshot(); if (tool === 'door') planDoor(i, sub.door); else planObj(i, sub.obj, rotFor(i)); }
   else if (tool === 'found') { snapshot(); planFoundation(r); }
   else if (tool === 'wall') { snapshot(); planWalls(r, sub.wall); }
@@ -2289,6 +2297,69 @@ document.addEventListener('click', e => { if (e.target.closest('#dockTog')) setD
 document.addEventListener('keydown', e => { if (e.key === 't' && !e.target.closest('input,select,textarea')) setDockMin(!$('#dock').classList.contains('min')); });
 try { if (localStorage.getItem('pa2_dockmin')) setTimeout(() => setDockMin(true), 0); } catch (e) {}
 
+/* ================= Ready-made rooms: tap to plan a whole room (walls, floor, door, furniture, room type) ================= */
+// # brick wall  x fence  . floor  D door  J jail door  S staff door  G gate
+// b bed  t toilet  h shower  T table  c cooker  n bench  f fridge  k sink  w washer  W workbench  d desk  o chair  m medical bed  F filing  v TV  g weights  p phone  P plant  s serving table
+const TPL_OBJ = { b: 'bed', t: 'toilet', h: 'shower', T: 'table', c: 'cooker', n: 'bench', f: 'fridge', k: 'sink', w: 'washer', W: 'workbench', d: 'desk', o: 'chair', m: 'medbed', F: 'filing', v: 'tv', g: 'weights', p: 'phone', P: 'plant', s: 'serving' };
+const TPL_DOOR = { D: 1, J: 2, S: 3, G: 4 };
+const TEMPLATES = [
+  { n: 'Cell', z: 1, floor: 1, m: ['#####', '#b.t#', '#...#', '#...#', '##J##'] },
+  { n: 'Double cell', z: 1, floor: 1, m: ['#####', '#b.b#', '#...#', '#t..#', '#...#', '##J##'] },
+  { n: 'Solitary', z: 12, floor: 1, m: ['####', '#..#', '#..#', '#J##'] },
+  { n: 'Holding cell', z: 2, floor: 1, m: ['######', '#nnnn#', '#....#', '#....#', '##J###'] },
+  { n: 'Canteen', z: 3, floor: 2, m: ['##########', '#s.......#', '#........#', '#.T..T.T.#', '#........#', '#.T..T.T.#', '#........#', '####D#####'] },
+  { n: 'Kitchen', z: 4, floor: 2, m: ['######', '#kcf.#', '#....#', '#....#', '##S###'] },
+  { n: 'Showers', z: 5, floor: 2, m: ['######', '#hhhh#', '#....#', '#....#', '###D##'] },
+  { n: 'Yard', z: 6, out: true, m: ['xxxxxxxxxx', 'x........x', 'x.g..g...x', 'x........x', 'x.n..n...x', 'x......p.x', 'x........x', 'xxxxGxxxxx'] },
+  { n: 'Infirmary', z: 10, floor: 2, m: ['######', '#m.m.#', '#....#', '#....#', '###D##'] },
+  { n: 'Classroom', z: 9, floor: 3, m: ['#######', '#..d..#', '#.....#', '#o.o.o#', '#.....#', '#o.o.o#', '###D###'] },
+  { n: 'Workshop', z: 8, floor: 1, m: ['#######', '#W.W.W#', '#.....#', '#.....#', '###D###'] },
+  { n: 'Laundry', z: 7, floor: 2, m: ['######', '#www.#', '#....#', '#....#', '###D##'] },
+  { n: 'Visitation', z: 11, floor: 3, m: ['#######', '#.oTo.#', '#.....#', '#.oTo.#', '#D#####'] },
+  { n: 'Common room', z: 15, floor: 4, m: ['#######', '#..v..#', '#.o.o.#', '#.o.o.#', '###D###'] },
+  { n: 'Staff room', z: 13, floor: 4, m: ['######', '#oo.P#', '#....#', '#....#', '###S##'] },
+  { n: 'Office', z: 14, floor: 3, m: ['######', '#dF.P#', '#....#', '##S###'] },
+  { n: 'Reception', z: 17, floor: 2, m: ['###D####', '#d.....#', '#o..nn.#', '#......#', '###S####'] }
+];
+let tplRot = 0;
+function tplRows(t, r) { let m = t.m.slice(); for (let k = 0; k < r; k++) { const H = m.length, W = m[0].length, out = []; for (let x = 0; x < W; x++) { let row = ''; for (let y = H - 1; y >= 0; y--) row += m[y][x]; out.push(row); } m = out; } return m; }
+function tplAt(k, cx, cy) {
+  const t = TEMPLATES[k], m = tplRows(t, tplRot), h = m.length, w = m[0].length, ox = cx - Math.floor(w / 2), oy = cy - Math.floor(h / 2);
+  const cells = []; let bad = '', cost = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const ch = m[y][x], gx = ox + x, gy = oy + y; if (!buildable(gx, gy)) { bad = 'Too close to the edge'; continue; }
+    const i = I(gx, gy), edge = x === 0 || y === 0 || x === w - 1 || y === h - 1; cells.push({ i, ch, edge });
+    if (S.objT[i] && S.objT[i] !== OK.tree) bad = bad || 'Something is already there';
+    if (!edge && (S.wallT[i] || S.doorT[i])) bad = bad || 'Walls are in the way';
+    if (edge && S.doorT[i] && !TPL_DOOR[ch]) bad = bad || 'A door is in the way';
+    if (!t.out && !S.floorS[i]) cost += FLOORS[1].c;
+    if ((ch === '#' || ch === 'x') && !S.wallT[i]) cost += WALLS[ch === 'x' ? 2 : 1].c;
+    if (TPL_DOOR[ch]) cost += DOORS[TPL_DOOR[ch]].c + (S.wallT[i] ? 0 : WALLS[t.out ? 2 : 1].c);
+    if (TPL_OBJ[ch]) cost += OBJ[OK[TPL_OBJ[ch]]].c;
+  }
+  return { t, m, w, h, ox, oy, cells, bad, cost };
+}
+function placeTemplate(k, cx, cy) {
+  const P = tplAt(k, cx, cy), t = P.t;
+  if (P.bad) { toastFn(P.bad); return; }
+  if (P.cost > S.money && !S.m.test) { toastFn(`Not enough money — the ${t.n.toLowerCase()} needs ${fmt(P.cost)}`); return; }
+  snapshot();
+  const r = { x: P.ox, y: P.oy, w: P.w, h: P.h };
+  if (t.out) { for (const c of P.cells) clearTree(c.i); planWalls(r, 2); }
+  else {
+    planFoundation(r);
+    if (t.floor && t.floor !== 1) for (const c of P.cells) if (!c.edge && S.floorS[c.i] === 1) { S.floorT[c.i] = t.floor; const j = S.jobs.find(j => j.i === c.i && j.k === 'floor'); if (j) j.t = t.floor; dirty(c.i); }
+  }
+  for (const c of P.cells) if (TPL_DOOR[c.ch]) { if (!S.wallT[c.i]) planWalls({ x: c.i % COLS, y: Math.floor(c.i / COLS), w: 1, h: 1 }, t.out ? 2 : 1); { const x = c.i % COLS, y = Math.floor(c.i / COLS); for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const n = I(x + dx, y + dy); if (inb(x + dx, y + dy) && S.objT[n] === OK.tree) { S.objT[n] = S.objS[n] = 0; dirty(n); } } } if (!S.doorT[c.i]) planDoor(c.i, TPL_DOOR[c.ch]); }
+  for (const c of P.cells) if (TPL_OBJ[c.ch]) { if (S.objT[c.i] === OK.tree) { S.objT[c.i] = S.objS[c.i] = 0; } planObj(c.i, OK[TPL_OBJ[c.ch]], autoRot(c.i)); }
+  paintZone({ x: P.ox + 1, y: P.oy + 1, w: P.w - 2, h: P.h - 2 }, t.z);
+  markDirty(); toastFn(`${t.n} planned — workers are on their way (${fmt(P.cost)})`);
+}
+function tplIcon(t) {
+  const m = t.m, h = m.length, w = m[0].length, s = Math.min(26 / w, 26 / h);
+  return thumb(g => { const ox = 16 - w * s / 2, oy = 16 - h * s / 2; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const ch = m[y][x]; g.fillStyle = ch === '#' ? '#5d6670' : ch === 'x' ? '#9aa3ab' : TPL_DOOR[ch] ? '#c9a46a' : TPL_OBJ[ch] ? '#2b3036' : t.out ? '#6fae5a' : ROOMS[t.z].col; g.fillRect(ox + x * s, oy + y * s, s + .3, s + .3); } });
+}
+
 /* ================= Saving: Claude account, Firebase account, or this browser ================= */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const timeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
@@ -2539,7 +2610,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 10 13:49 UTC</p>
+    <p class="mut small">Version: Dec 10 14:00 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
@@ -2557,7 +2628,7 @@ async function menuAction(a) {
   $('#titleBody').innerHTML = '<p class="mut">Connecting…</p>'; $('#title').classList.add('show');
   await Store.init(); showTitle();
 })();
-window.__pa = { planObj, OK, get servings() { return S.servings; }, toScreen: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cam.x + x * cam.s, y: r.top + cam.y + y * cam.s }; }, get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
+window.__pa = { setTplRot: r => { tplRot = r; }, TEMPLATES, tplAt, placeTemplate, planObj, OK, get servings() { return S.servings; }, toScreen: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cam.x + x * cam.s, y: r.top + cam.y + y * cam.s }; }, get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
 
 
 }
