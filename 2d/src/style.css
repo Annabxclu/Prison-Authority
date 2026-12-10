@@ -129,3 +129,11 @@ label.rg{gap:3px;padding:4px}
 @media (max-width:480px){.rgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}.rg select{font-size:13px;padding-right:16px}}
 
 .jcard{padding:10px 0;border-bottom:1px solid #2a343e}.jcard .gbar{max-width:none}
+
+/* build / manage tabs */
+.dockrow{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none}
+.docktabs{pointer-events:auto;display:flex;gap:2px;background:rgba(14,18,22,.88);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:3px}
+.docktabs button{min-height:34px;padding:0 16px;border:0;border-radius:8px;background:none;color:#aab6c2;font:600 14px 'IBM Plex Sans',sans-serif;cursor:pointer}
+.docktabs button.on{background:#3a2a17;color:#ffcf9e}
+.dockrow .docktog{align-self:auto;margin-bottom:0}
+.dock.min .docktabs{display:none}

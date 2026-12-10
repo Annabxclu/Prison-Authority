@@ -51,8 +51,11 @@ function hintText() {
   return '';
 }
 function roomNeedText(z) { const D = ROOMS[z]; if (D.outdoor) return `Needs at least ${D.min} tiles.`; const n = D.need.map(([k, c]) => (c > 1 ? c + ' ' : '') + OBJ[OK[k]].n.toLowerCase() + (c > 1 ? 's' : '')); return 'Needs walls, a door' + (n.length ? ', ' + n.join(', ') : '') + (D.max ? ` (max ${D.max} tiles)` : '') + '.'; }
+let barTab = (() => { try { return localStorage.getItem('pa2_bartab') || 'build'; } catch (e) { return 'build'; } })();
+const SPLIT = TOOLS.findIndex(t => t[0] === '|');
 function renderBar() {
-  $('#bar').innerHTML = TOOLS.map(([t, l]) => t === '|' ? '<span class="gap"></span>' : `<button data-tool="${t}" class="${tool === t ? 'on' : ''}"><img src="${toolIcon(t)}" alt="">${l}</button>`).join('');
+  document.querySelectorAll('[data-btab]').forEach(b => { b.classList.toggle('on', b.dataset.btab === barTab); b.setAttribute('aria-selected', b.dataset.btab === barTab); });
+  $('#bar').innerHTML = (barTab === 'manage' ? TOOLS.slice(SPLIT + 1) : TOOLS.slice(0, SPLIT)).map(([t, l]) => t === '|' ? '<span class="gap"></span>' : `<button data-tool="${t}" class="${tool === t ? 'on' : ''}"><img src="${toolIcon(t)}" alt="">${l}</button>`).join('');
   const items = {
     wall: [1, 2].map(k => [k, WALLS[k].n, k === 2 ? ICONS.fence : ICONS.wall]),
     plan: [[1, 'Wall line', ICONS.plan[1]], [3, 'Fence line', ICONS.plan[3]], [2, 'Door', ICONS.plan[2]]].concat(PLAN_AREAS.map(([n], k) => [10 + k, n + ' area', ICONS.plan[10 + k]]), [[20, 'Note', ICONS.plan[20]], [0, 'Erase', ICONS.erase]]),
@@ -64,6 +67,7 @@ function renderBar() {
     zone: [[0, 'Remove room', ICONS.erase]].concat(ROOMS.map((Z, k) => Z && [k, Z.n, ICONS.zone[k]]).filter(Boolean))
   }[tool];
   const sb = $('#subbar');
+  if (barTab === 'manage') { sb.classList.remove('show'); $('#hint').textContent = 'Manage: open the regime, inmate list, jobs, policy, reports, staff, or call the bus. Switch to Build for construction tools.'; return; }
   if (items) { sb.innerHTML = (tool === 'plan' ? `<button data-planbuild="1" class="turnb"><img src="${ICONS.found || ICONS.planTool}" alt="">Build plan</button><button data-planhide="1"><img src="${ICONS.planTool}" alt="">${planHidden ? 'Show plan' : 'Hide plan'}</button><button data-planclear="1"><img src="${ICONS.erase}" alt="">Clear all</button><span class="gap"></span>` : '') + (tool === 'tpl' ? `<button data-trot="1" class="turnb"><img src="${ICONS.rotate}" alt="">Door: ${['bottom', 'left', 'top', 'right'][tplRot]}</button><span class="gap"></span>` : '') + (tool === 'obj' ? `<button data-rot="1" class="turnb"><img src="${ICONS.rotate}" alt="">${rot < 0 ? 'Turn: auto' : 'Turn: ' + FACE[rot]}</button><span class="gap"></span>` : '') + items.map(([k, l, ic]) => `<button data-sub="${k}" class="${sub[tool] === k ? 'on' : ''}"><img src="${ic}" alt="">${esc(l)}</button>`).join(''); sb.classList.add('show'); }
   else sb.classList.remove('show');
   $('#hint').textContent = hintText();
@@ -239,4 +243,11 @@ document.addEventListener('change', e => {
   const R2 = S.m.regimes || (S.m.regimes = {}), reg = regTab === 'default' ? S.regime : R2[regTab]; if (!reg) return;
   reg[+sel.dataset.rgs] = sel.value; inmates.forEach(p => p.redo = true); markDirty();
   const top = $('.sheetIn').scrollTop; openRegime(); $('.sheetIn').scrollTop = top;
+});
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-btab]'); if (!b) return;
+  barTab = b.dataset.btab; try { localStorage.setItem('pa2_bartab', barTab); } catch (er) {}
+  if (barTab === 'manage' && tool !== 'look') { tool = 'look'; ghost = null; }
+  renderBar(); $('#bar').scrollLeft = 0;
 });

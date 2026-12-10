@@ -144,6 +144,14 @@ label.rg{gap:3px;padding:4px}
 
 .jcard{padding:10px 0;border-bottom:1px solid #2a343e}.jcard .gbar{max-width:none}
 
+/* build / manage tabs */
+.dockrow{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none}
+.docktabs{pointer-events:auto;display:flex;gap:2px;background:rgba(14,18,22,.88);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:3px}
+.docktabs button{min-height:34px;padding:0 16px;border:0;border-radius:8px;background:none;color:#aab6c2;font:600 14px 'IBM Plex Sans',sans-serif;cursor:pointer}
+.docktabs button.on{background:#3a2a17;color:#ffcf9e}
+.dockrow .docktog{align-self:auto;margin-bottom:0}
+.dock.min .docktabs{display:none}
+
 </style>
 </head>
 <body>
@@ -161,11 +169,11 @@ label.rg{gap:3px;padding:4px}
   <canvas id="mini" width="200" height="140" aria-label="Map overview — tap to jump"></canvas>
   <div class="info" id="info"><button class="x" id="infoClose" aria-label="Close">×</button><div id="infoBody"></div><div id="infoAct"></div></div>
   <div class="toast" id="toast"></div>
-  <div class="dock" id="dock"><button class="docktog" id="dockTog" aria-label="Hide the toolbar" aria-expanded="true"><span class="dt-open">Hide tools ▾</span><span class="dt-closed">Tools ▴</span></button><div class="hintbox" id="hint"></div><div class="bar sub" id="subbar"></div><div class="bar" id="bar"></div></div>
+  <div class="dock" id="dock"><div class="dockrow"><div class="docktabs" id="dockTabs" role="tablist"><button data-btab="build" class="on" role="tab">Build</button><button data-btab="manage" role="tab">Manage</button></div><button class="docktog" id="dockTog" aria-label="Hide the toolbar" aria-expanded="true"><span class="dt-open">Hide tools ▾</span><span class="dt-closed">Tools ▴</span></button></div><div class="hintbox" id="hint"></div><div class="bar sub" id="subbar"></div><div class="bar" id="bar"></div></div>
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 10 15:32 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 10 16:04 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -1831,8 +1839,11 @@ function hintText() {
   return '';
 }
 function roomNeedText(z) { const D = ROOMS[z]; if (D.outdoor) return `Needs at least ${D.min} tiles.`; const n = D.need.map(([k, c]) => (c > 1 ? c + ' ' : '') + OBJ[OK[k]].n.toLowerCase() + (c > 1 ? 's' : '')); return 'Needs walls, a door' + (n.length ? ', ' + n.join(', ') : '') + (D.max ? ` (max ${D.max} tiles)` : '') + '.'; }
+let barTab = (() => { try { return localStorage.getItem('pa2_bartab') || 'build'; } catch (e) { return 'build'; } })();
+const SPLIT = TOOLS.findIndex(t => t[0] === '|');
 function renderBar() {
-  $('#bar').innerHTML = TOOLS.map(([t, l]) => t === '|' ? '<span class="gap"></span>' : `<button data-tool="${t}" class="${tool === t ? 'on' : ''}"><img src="${toolIcon(t)}" alt="">${l}</button>`).join('');
+  document.querySelectorAll('[data-btab]').forEach(b => { b.classList.toggle('on', b.dataset.btab === barTab); b.setAttribute('aria-selected', b.dataset.btab === barTab); });
+  $('#bar').innerHTML = (barTab === 'manage' ? TOOLS.slice(SPLIT + 1) : TOOLS.slice(0, SPLIT)).map(([t, l]) => t === '|' ? '<span class="gap"></span>' : `<button data-tool="${t}" class="${tool === t ? 'on' : ''}"><img src="${toolIcon(t)}" alt="">${l}</button>`).join('');
   const items = {
     wall: [1, 2].map(k => [k, WALLS[k].n, k === 2 ? ICONS.fence : ICONS.wall]),
     plan: [[1, 'Wall line', ICONS.plan[1]], [3, 'Fence line', ICONS.plan[3]], [2, 'Door', ICONS.plan[2]]].concat(PLAN_AREAS.map(([n], k) => [10 + k, n + ' area', ICONS.plan[10 + k]]), [[20, 'Note', ICONS.plan[20]], [0, 'Erase', ICONS.erase]]),
@@ -1844,6 +1855,7 @@ function renderBar() {
     zone: [[0, 'Remove room', ICONS.erase]].concat(ROOMS.map((Z, k) => Z && [k, Z.n, ICONS.zone[k]]).filter(Boolean))
   }[tool];
   const sb = $('#subbar');
+  if (barTab === 'manage') { sb.classList.remove('show'); $('#hint').textContent = 'Manage: open the regime, inmate list, jobs, policy, reports, staff, or call the bus. Switch to Build for construction tools.'; return; }
   if (items) { sb.innerHTML = (tool === 'plan' ? `<button data-planbuild="1" class="turnb"><img src="${ICONS.found || ICONS.planTool}" alt="">Build plan</button><button data-planhide="1"><img src="${ICONS.planTool}" alt="">${planHidden ? 'Show plan' : 'Hide plan'}</button><button data-planclear="1"><img src="${ICONS.erase}" alt="">Clear all</button><span class="gap"></span>` : '') + (tool === 'tpl' ? `<button data-trot="1" class="turnb"><img src="${ICONS.rotate}" alt="">Door: ${['bottom', 'left', 'top', 'right'][tplRot]}</button><span class="gap"></span>` : '') + (tool === 'obj' ? `<button data-rot="1" class="turnb"><img src="${ICONS.rotate}" alt="">${rot < 0 ? 'Turn: auto' : 'Turn: ' + FACE[rot]}</button><span class="gap"></span>` : '') + items.map(([k, l, ic]) => `<button data-sub="${k}" class="${sub[tool] === k ? 'on' : ''}"><img src="${ic}" alt="">${esc(l)}</button>`).join(''); sb.classList.add('show'); }
   else sb.classList.remove('show');
   $('#hint').textContent = hintText();
@@ -2019,6 +2031,13 @@ document.addEventListener('change', e => {
   const R2 = S.m.regimes || (S.m.regimes = {}), reg = regTab === 'default' ? S.regime : R2[regTab]; if (!reg) return;
   reg[+sel.dataset.rgs] = sel.value; inmates.forEach(p => p.redo = true); markDirty();
   const top = $('.sheetIn').scrollTop; openRegime(); $('.sheetIn').scrollTop = top;
+});
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-btab]'); if (!b) return;
+  barTab = b.dataset.btab; try { localStorage.setItem('pa2_bartab', barTab); } catch (er) {}
+  if (barTab === 'manage' && tool !== 'look') { tool = 'look'; ghost = null; }
+  renderBar(); $('#bar').scrollLeft = 0;
 });
 
 /* ================= Stage 3 screens: inmates, policy, reports, money, test tools ================= */
@@ -2862,7 +2881,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 10 15:32 UTC</p>
+    <p class="mut small">Version: Dec 10 16:04 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
