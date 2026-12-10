@@ -1,7 +1,13 @@
 /* ================= World state ================= */
 let S = null;                  // the saved game
 let COLS = 0, ROWS = 0, N = 0, BUILD_ROWS = 0, WW = 0, WH = 0;
-const ARR = ['floorT', 'floorS', 'wallT', 'wallS', 'doorT', 'doorS', 'objT', 'objS', 'objR', 'zone', 'locked', 'sec'];
+const ARR = ['floorT', 'floorS', 'wallT', 'wallS', 'doorT', 'doorS', 'objT', 'objS', 'objR', 'zone', 'locked', 'sec', 'acc'];
+// restricted areas: acc 0 = anyone, 1 = staff only, 2.. = only that security class (CLS order)
+let pathCls = null;
+const areaName = v => v === 1 ? 'Staff only' : CLS_S[CLS[v - 2]] + ' only';
+const areaCol = v => v === 1 ? '#2bb7c4' : UNI[CLS[v - 2]][0];
+const restricted = i => S.acc[i] > 0 && (S.acc[i] === 1 || CLS[S.acc[i] - 2] !== pathCls);
+function paintArea(r, v) { for (const i of rectTiles(r)) { S.acc[i] = v; dirty(i); } inmates.forEach(p => p.redo = true); }
 const I = (x, y) => y * COLS + x;
 const inb = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
 const buildable = (x, y) => inb(x, y) && y < BUILD_ROWS;
@@ -22,6 +28,7 @@ function newWorld(cfg) {
 /* ---------- Walkability ---------- */
 // who: 'inmate', 'visitor' or 'staff' (staff have keys to every door)
 function blocked(i, who) {
+  if ((who === 'inmate' || who === 'inmateKey') && restricted(i)) return true;
   if (S.doorS[i] === 1 && who === 'staff') return false; // planned doorway: staff can step through the gap
   if (S.doorS[i] === 2) return who !== 'staff' && ((!DOORS[S.doorT[i]].inmates && who !== 'arrival') || ((who === 'inmate' || who === 'arrival') && S.locked[i] >= 1));
   if (S.wallS[i] === 2) return true;

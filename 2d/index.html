@@ -239,7 +239,13 @@ const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(
 /* ================= World state ================= */
 let S = null;                  // the saved game
 let COLS = 0, ROWS = 0, N = 0, BUILD_ROWS = 0, WW = 0, WH = 0;
-const ARR = ['floorT', 'floorS', 'wallT', 'wallS', 'doorT', 'doorS', 'objT', 'objS', 'objR', 'zone', 'locked', 'sec'];
+const ARR = ['floorT', 'floorS', 'wallT', 'wallS', 'doorT', 'doorS', 'objT', 'objS', 'objR', 'zone', 'locked', 'sec', 'acc'];
+// restricted areas: acc 0 = anyone, 1 = staff only, 2.. = only that security class (CLS order)
+let pathCls = null;
+const areaName = v => v === 1 ? 'Staff only' : CLS_S[CLS[v - 2]] + ' only';
+const areaCol = v => v === 1 ? '#2bb7c4' : UNI[CLS[v - 2]][0];
+const restricted = i => S.acc[i] > 0 && (S.acc[i] === 1 || CLS[S.acc[i] - 2] !== pathCls);
+function paintArea(r, v) { for (const i of rectTiles(r)) { S.acc[i] = v; dirty(i); } inmates.forEach(p => p.redo = true); }
 const I = (x, y) => y * COLS + x;
 const inb = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
 const buildable = (x, y) => inb(x, y) && y < BUILD_ROWS;
@@ -260,6 +266,7 @@ function newWorld(cfg) {
 /* ---------- Walkability ---------- */
 // who: 'inmate', 'visitor' or 'staff' (staff have keys to every door)
 function blocked(i, who) {
+  if ((who === 'inmate' || who === 'inmateKey') && restricted(i)) return true;
   if (S.doorS[i] === 1 && who === 'staff') return false; // planned doorway: staff can step through the gap
   if (S.doorS[i] === 2) return who !== 'staff' && ((!DOORS[S.doorT[i]].inmates && who !== 'arrival') || ((who === 'inmate' || who === 'arrival') && S.locked[i] >= 1));
   if (S.wallS[i] === 2) return true;
@@ -655,6 +662,15 @@ function render(now) {
   const tx0 = Math.floor(wx0 / T) - 1, ty0 = Math.floor(wy0 / T) - 1, tx1 = Math.ceil(wx1 / T) + 1, ty1 = Math.ceil(wy1 / T) + 1;
   for (const i of doorTiles) { const x = i % COLS, y = (i - x) / COLS; if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue; const p = center(i); const open = S.doorS[i] === 2 && !S.locked[i] && people.some(a => Math.abs(a.x - p.x) < T * 1.05 && Math.abs(a.y - p.y) < T * 1.05); drawDoor(c, i, x * T, y * T, open); }
   for (const j of S.jobs) if (j.prog > 0) { const x = (j.i % COLS) * T, y = Math.floor(j.i / COLS) * T; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x + 3, y - 6, T - 6, 5); c.fillStyle = '#f5c518'; c.fillRect(x + 3, y - 6, (T - 6) * j.prog, 5); }
+  { const strong = tool === 'area'; c.lineWidth = strong ? 3 : 2;
+    for (let y = Math.max(0, ty0); y <= Math.min(ROWS - 1, ty1); y++) for (let x = Math.max(0, tx0); x <= Math.min(COLS - 1, tx1); x++) {
+      const i = y * COLS + x, v = S.acc[i]; if (!v) continue; const col = areaCol(v);
+      c.fillStyle = col + (strong ? '33' : '14'); c.fillRect(x * T, y * T, T, T);
+      if (strong) { c.strokeStyle = col + 'aa'; c.beginPath(); c.moveTo(x * T, y * T + T); c.lineTo(x * T + T, y * T); c.moveTo(x * T, y * T + T / 2); c.lineTo(x * T + T / 2, y * T); c.moveTo(x * T + T / 2, y * T + T); c.lineTo(x * T + T, y * T + T / 2); c.stroke(); }
+      c.strokeStyle = col + (strong ? 'ee' : '88'); c.setLineDash([5, 4]);
+      const e = (dx, dy) => { const nx = x + dx, ny = y + dy; return !(nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS) || S.acc[ny * COLS + nx] !== v; };
+      c.beginPath(); if (e(0, -1)) { c.moveTo(x * T, y * T); c.lineTo(x * T + T, y * T); } if (e(0, 1)) { c.moveTo(x * T, y * T + T); c.lineTo(x * T + T, y * T + T); } if (e(-1, 0)) { c.moveTo(x * T, y * T); c.lineTo(x * T, y * T + T); } if (e(1, 0)) { c.moveTo(x * T + T, y * T); c.lineTo(x * T + T, y * T + T); } c.stroke(); c.setLineDash([]);
+    } }
   for (const p of S.pallets) drawPallet(c, p);
   for (const k in (S.servings || {})) { const n = S.servings[k]; if (!n || S.objT[k] !== OK.serving) continue; const x = (k % COLS) * T + T - 4, y = Math.floor(k / COLS) * T + 2; c.fillStyle = '#1f6f43'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = "700 10px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + .5); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
   for (const p of inmates) if (p.searchProg > 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(p.x - 14, p.y - 26, 28, 5); c.fillStyle = p.sick ? '#8fe0a0' : '#7fb3ff'; c.fillRect(p.x - 14, p.y - 26, 28 * p.searchProg, 5); }
@@ -741,6 +757,7 @@ function astar(start, goal, who) {
 }
 function goTo(a, goal, jitter, who) {
   if (goal == null) return false;
+  if (a.kind === 'inmate') pathCls = a.rec ? a.rec.cls : null;
   const p = astar(tileOf(a), goal, who || (a.kind === 'inmate' ? (a.processed === false ? 'arrival' : 'inmate') : 'staff')); if (!p) return false;
   a.path = p.map(center); if (jitter && a.path.length) { const l = a.path[a.path.length - 1]; l.x += (Math.random() - .5) * 12; l.y += (Math.random() - .5) * 12; }
   return true;
@@ -830,7 +847,7 @@ function drawVehicles(c) { if (truck) drawTruckAt(c, truck.x, truck.y, truck.loa
 function cellSlots() { return validRooms(R.CELL).flatMap(r => r.beds); }
 const freeCells = () => { const used = new Set(inmates.map(p => p.home)); return cellSlots().filter(s => !used.has(s)).length; };
 function roomsChanged() { if (inmates) assignCells(); }
-const randFree = tiles => { const w = (tiles || []).filter(t => !blocked(t, 'inmate')); return w.length ? pick(w) : null; };
+const randFree = (tiles, who = 'inmate') => { const w = (tiles || []).filter(t => !blocked(t, who)); return w.length ? pick(w) : null; };
 function updateIntake(p) {
   const rec = validRooms(R.RECEPTION);
   if (!rec.length) { p.status = 'Waiting outside — no reception room to process them'; p.bubble = '?'; if (p.intake !== 'outside' && !p.path.length) { p.intake = 'outside'; goTo(p, sidewalk(Math.floor(COLS / 2) - 3 + Math.floor(Math.random() * 6)), true); } return; }
@@ -844,6 +861,7 @@ function updateIntake(p) {
   if (p.intake === 'waiting') { p.status = guards.length ? 'Waiting in reception to be searched' : 'Waiting in reception — no guards to search them'; p.bubble = guards.length ? null : '?'; }
 }
 function updateInmate(p, gm, hourChanged) {
+  pathCls = p.rec ? p.rec.cls : null;
   if (p.processed === false) { if (p.intake !== 'searching') updateIntake(p); return; }
   if (p.leaving) { if (!p.path.length) removeInmate(p, p.leaving); return; }
   if (updateIncidentInmate(p, gm)) { updateNeeds(p, gm); return; }
@@ -903,10 +921,13 @@ const actOf = (p, h = hourNow()) => regimeOf(p.rec && p.rec.cls)[h];
 const anyAct = (h, a) => S.regime[h] === a && inmates.some(p => p.rec && !(S.m.regimes || {})[p.rec.cls]) || inmates.some(p => housed(p) && actOf(p, h) === a);
 let cooks = [], doctors = [], visitors = [], visits = [];
 const sv = () => S.servings || (S.servings = {});
+// rooms and objects this inmate is allowed into (pathCls is set to the inmate being updated)
+const rooms4 = z => validRooms(z).filter(r => r.tiles.some(t => !restricted(t)));
+const objs4 = (rs, k) => objTiles(rs, k).filter(t => !restricted(t));
 const queuedAt = s => inmates.filter(p => p.task && p.task.kind === 'eat' && p.task.stage === 'queue' && p.task.serve === s).length;
 // the serving table with food on it (most first), otherwise the shortest queue
 function bestServe(serve) { return serve.slice().sort((a, b) => ((sv()[b] || 0) - queuedAt(b)) - ((sv()[a] || 0) - queuedAt(a)) || Math.random() - .5)[0]; }
-function queueSpot(s, p) { const inCan = new Set(validRooms(R.CANTEEN).flatMap(r => r.tiles)), stand = freeNear(s, 'inmate', p).filter(n => inCan.has(n)); return stand.length ? pick(stand) : nbrs(s).find(n => inCan.has(n) && !blocked(n, 'inmate')); }
+function queueSpot(s, p) { const inCan = new Set(rooms4(R.CANTEEN).flatMap(r => r.tiles)), stand = freeNear(s, 'inmate', p).filter(n => inCan.has(n)); return stand.length ? pick(stand) : nbrs(s).find(n => inCan.has(n) && !blocked(n, 'inmate')); }
 
 /* ---------- small helpers ---------- */
 const objTiles = (rs, k) => rs.flatMap(r => r.tiles.filter(t => S.objT[t] === OK[k] && S.objS[t] === 2));
@@ -952,7 +973,7 @@ function decide(p) {
   }
   if (act === 'Programs') { if (p.session) return classTask(p); return free(p); }
   if (p.sick && act !== 'Sleep') {
-    const inf = validRooms(R.INFIRMARY), beds = objTiles(inf, 'medbed').filter(t => !taken(t, p));
+    const inf = rooms4(R.INFIRMARY), beds = objs4(inf, 'medbed').filter(t => !taken(t, p));
     if (inf.length && doctors.length && beds.length) return setTask(p, { kind: 'doctor', tile: beds[0], label: 'Waiting for the doctor' });
     p.forcedBubble = true; p.bubble = 'cross';
   }
@@ -960,23 +981,23 @@ function decide(p) {
   if (act === 'Lockup') { if (p.n.bladder < 50) return toilet(p); return idle(p, homeRoom(p)?.tiles, 'Locked in their cell', 30); }
   if (act === 'Eat') return eat(p);
   if (act === 'Shower') { if (p.n.hygiene < 85 && shower(p)) return; if (dr) return idle(p, homeRoom(p)?.tiles, 'In their death row cell', 30); return free(p); }
-  if (act === 'Yard') { if (punActive(p, 'No yard')) return free(p); if (yard(p)) return; p.bubble = 'ball'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, 'Stuck inside — no yard', 30); }
+  if (act === 'Yard') { if (punActive(p, 'No yard')) return free(p); if (yard(p)) return; p.bubble = 'ball'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, validRooms(R.YARD).length ? 'Yard time — no yard they are allowed into' : 'Stuck inside — no yard', 30); }
   if (act === 'Visits' && p.visit) return;
   return free(p);
 }
 function toilet(p) { const r = homeRoom(p), t = r ? objTiles([r], 'toilet')[0] : null; if (t == null) return idle(p, r?.tiles, 'Needs the toilet'); return setTask(p, { kind: 'toilet', tile: t, label: 'Using the toilet', dur: 3 }); }
-function shower(p) { const s = objTiles(validRooms(R.SHOWERS), 'shower').filter(t => !taken(t, p)); if (!s.length) return false; return setTask(p, { kind: 'shower', tile: pick(s), label: 'Taking a shower', dur: 8 }); }
+function shower(p) { const s = objs4(rooms4(R.SHOWERS), 'shower').filter(t => !taken(t, p)); if (!s.length) return false; return setTask(p, { kind: 'shower', tile: pick(s), label: 'Taking a shower', dur: 8 }); }
 function yard(p) {
-  const y = validRooms(R.YARD); if (!y.length) return false;
+  const y = rooms4(R.YARD); if (!y.length) return false;
   const gym = objTiles(y, 'weights').concat(objTiles(y, 'bench')).flatMap(t => freeNear(t, 'inmate', p).slice(0, 1));
   if (gym.length && Math.random() < .5) return setTask(p, { kind: 'rec', tile: pick(gym), label: 'Working out in the yard', dur: 20, rate: 2.2 });
   return setTask(p, { kind: 'rec', tile: randFree(pick(y).tiles), label: 'Hanging out in the yard', dur: 20, rate: 1.2, jitter: true });
 }
 function eat(p) {
-  const can = validRooms(R.CANTEEN);
+  const can = rooms4(R.CANTEEN);
   if (!can.length) { p.bubble = 'food'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, 'No canteen to eat in', 30); }
   if (p.n.hunger > 92) return idle(p, can.flatMap(r => r.tiles), 'Hanging around the canteen');
-  const serve = objTiles(can, 'serving'); if (!serve.length) return idle(p, can.flatMap(r => r.tiles), 'No serving table in the canteen');
+  const serve = objs4(can, 'serving'); if (!serve.length) return idle(p, can.flatMap(r => r.tiles), 'No serving table in the canteen');
   const s = bestServe(serve), spot = queueSpot(s, p);
   return setTask(p, { kind: 'eat', stage: 'queue', serve: s, tile: spot ?? s, label: 'Queuing for food', dur: 15, jitter: true });
 }
@@ -984,10 +1005,10 @@ function free(p) {
   const n = p.n;
   if (n.bladder < 45) return toilet(p);
   if (n.hygiene < 40 && shower(p)) return;
-  const reach = validRooms(R.YARD).concat(validRooms(R.COMMON), validRooms(R.CANTEEN));
-  if (n.family < 55 && !punActive(p, 'No phone')) { const ph = objTiles(reach, 'phone').flatMap(t => freeNear(t, 'inmate', p).slice(0, 1)); if (ph.length) return setTask(p, { kind: 'phone', tile: pick(ph), label: 'On the phone to family', dur: 10 }); }
+  const reach = rooms4(R.YARD).concat(rooms4(R.COMMON), rooms4(R.CANTEEN));
+  if (n.family < 55 && !punActive(p, 'No phone')) { const ph = objs4(reach, 'phone').flatMap(t => freeNear(t, 'inmate', p).slice(0, 1)); if (ph.length) return setTask(p, { kind: 'phone', tile: pick(ph), label: 'On the phone to family', dur: 10 }); }
   if (n.rec < 70) {
-    const com = validRooms(R.COMMON); const tv = objTiles(com, 'chair').filter(t => !taken(t, p));
+    const com = rooms4(R.COMMON); const tv = objs4(com, 'chair').filter(t => !taken(t, p));
     if (tv.length) return setTask(p, { kind: 'rec', tile: pick(tv), label: 'Watching TV in the common room', dur: 25, rate: 1.4 });
     if (!punActive(p, 'No yard') && yard(p)) return;
   }
@@ -1020,7 +1041,7 @@ function updateInmateLife(p, gm, hourChanged) {
       if (t.stage === 'queue') {
         if ((sv()[t.serve] || 0) > 0) { sv()[t.serve]--; p.hasTray = true; t.stage = 'seat'; const can = rooms.find(r => r.tiles.includes(t.serve)); const seats = can ? objTiles([can], 'table').flatMap(tb => freeNear(tb, 'inmate', p)) : []; t.tile = seats.length ? pick(seats) : tileOf(p); t.phase = 'go'; p.status = 'Taking their tray to a table'; goTo(p, t.tile, false); }
         else {
-          const other = objTiles(validRooms(R.CANTEEN), 'serving').find(s => s !== t.serve && (sv()[s] || 0) > 0);
+          const other = objs4(rooms4(R.CANTEEN), 'serving').find(s => s !== t.serve && (sv()[s] || 0) > 0);
           if (other != null) { const spot = queueSpot(other, p); if (spot != null && goTo(p, spot, true)) { t.serve = other; t.tile = spot; t.phase = 'go'; p.status = 'Going to the serving table with food'; break; } }
           p.status = cooks.length ? 'Waiting for food to be served' : 'Waiting for food — no cooks'; p.bubble = 'food'; p.forcedBubble = true; }
       } else { p.forcedBubble = false; p.status = 'Eating'; p.n.hunger += 5 * gm; if ((t.left -= gm) <= 0) { p.hasTray = false; p.n.hunger = Math.min(100, p.n.hunger); const can = validRooms(R.CANTEEN); idle(p, can.flatMap(r => r.tiles), 'Chatting in the canteen'); } }
@@ -1099,7 +1120,7 @@ function updateCook(c, dt) {
       c.job = { fridge, cooker, serve: serve.slice().sort((a, b) => ((sv()[a] || 0) - queuedAt(a)) - ((sv()[b] || 0) - queuedAt(b)))[0] }; const s = stand(fridge, c);
       if (s != null && goTo(c, s)) { c.st = 'toFridge'; c.status = 'Getting ingredients from the fridge'; return; }
     }
-    if (!c.path.length && Math.random() < dt * .3) goTo(c, randFree(kit[0].tiles) ?? tileOf(c), true);
+    if (!c.path.length && Math.random() < dt * .3) goTo(c, randFree(kit[0].tiles, 'staff') ?? tileOf(c), true);
     c.status = soon ? 'Kitchen stocked for the meal' : 'Waiting for the next meal';
     return;
   }
@@ -1119,7 +1140,7 @@ function updateDoctor(d, dt) {
     const p = inmates.find(q => q.sick && q.task && q.task.kind === 'doctor' && q.task.phase === 'use' && !doctors.some(o => o.target === q));
     if (p) { for (const n of nbrs(tileOf(p))) if (!blocked(n, 'staff') && goTo(d, n)) { d.st = 'toTreat'; d.target = p; d.status = `Going to treat ${p.name}`; return; } }
     const inf = validRooms(R.INFIRMARY); d.status = inf.length ? 'Waiting for patients' : 'No working infirmary (needs a medical bed)';
-    if (inf.length && !d.path.length && Math.random() < dt * .2) goTo(d, randFree(inf[0].tiles) ?? tileOf(d), true);
+    if (inf.length && !d.path.length && Math.random() < dt * .2) goTo(d, randFree(inf[0].tiles, 'staff') ?? tileOf(d), true);
     return;
   }
   const p = d.target; if (!inmates.includes(p) || !p.sick) { d.st = 'idle'; d.target = null; return; }
@@ -1390,7 +1411,7 @@ function startFight(a, b) {
   toastFn(`Fight! ${a.name} and ${b.name}${guards.length ? ' — guards are on their way' : ' — you have no guards to stop it'}`);
 }
 function startEscape(p) {
-  const tx = Math.floor(p.x / T); let path = null;
+  const tx = Math.floor(p.x / T); let path = null; pathCls = p.rec.cls;
   for (const dx of [0, -8, 8, -16, 16, -26, 26]) { const goal = sidewalk(tx + dx); path = astar(tileOf(p), goal, 'inmate'); if (path) break; }
   if (!path) { logIncident('Attempted escape', p, [], 'looked for a way out but the perimeter held'); toastFn(`${p.name} tried to escape but couldn't find a way out`); alarm(p); return; }
   p.task = null; p.escape = { t: S.tmin }; p.path = path.map(center); p.status = 'Escaping!';
@@ -1490,7 +1511,7 @@ function startShakedown(manual) {
   const cells = validRooms(R.CELL).filter(r => inmates.some(p => r.beds.includes(p.home)));
   if (!cells.length) { if (manual) toastFn('No occupied cells to search'); return; }
   if (!guards.filter(g => !g.hurt).length) { if (manual) toastFn('You need guards to search cells'); return; }
-  shake = { queue: cells.map(r => ({ beds: r.beds.slice(), tile: randFree(r.tiles) ?? r.tiles[0] })), total: cells.length, done: 0, found: 0 };
+  shake = { queue: cells.map(r => ({ beds: r.beds.slice(), tile: randFree(r.tiles, 'staff') ?? r.tiles[0] })), total: cells.length, done: 0, found: 0 };
   S.m.lastShake = curDay(); toastFn(`Guards are searching ${cells.length} cell${cells.length > 1 ? 's' : ''} for contraband`);
 }
 function updateShakeGuard(g, dt) {
@@ -1524,8 +1545,8 @@ function chooseProgram(p) {
   r.prog = wpick(opts); r.progH = 0; hist(p, `Signed up for ${r.prog}.`);
 }
 function seatsIn(r) {
-  if (r.zone === 9) return objTiles([r], 'chair').filter(t => !blocked(t, 'inmate'));
-  return objTiles([r], 'workbench').flatMap(t => nbrs(t).filter(n => r.tiles.includes(n) && !blocked(n, 'inmate')).slice(0, 1));
+  if (r.zone === 9) return objTiles([r], 'chair').filter(t => !blocked(t, 'seat'));
+  return objTiles([r], 'workbench').flatMap(t => nbrs(t).filter(n => r.tiles.includes(n) && !blocked(n, 'seat')).slice(0, 1));
 }
 function startSessions() {
   endSessions();
@@ -1533,13 +1554,14 @@ function startSessions() {
   const want = inmates.filter(p => housed(p) && actOf(p) === 'Programs' && p.home != null && p.rec.prog && !p.sol && !confined(p) && !busyInmate(p) && !p.sick);
   for (const room of validRooms(9).concat(validRooms(8))) {
     const seats = seatsIn(room); if (!seats.length) continue;
-    const counts = {}; for (const p of want) if (!p.session && PROGS[p.rec.prog].room === room.zone) counts[p.rec.prog] = (counts[p.rec.prog] || 0) + 1;
+    const mayEnter = p => { pathCls = p.rec.cls; return room.tiles.some(t => !restricted(t)); };
+    const counts = {}; for (const p of want) if (!p.session && PROGS[p.rec.prog].room === room.zone && mayEnter(p)) counts[p.rec.prog] = (counts[p.rec.prog] || 0) + 1;
     const prog = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).find(n => pool[PROGS[n].staff].length);
     if (!prog) continue;
     const st = pool[PROGS[prog].staff].shift(); const desk = objTiles([room], room.zone === 9 ? 'desk' : 'workbench')[0];
     const spot = desk != null ? nbrs(desk).find(t => room.tiles.includes(t) && !blocked(t, 'staff') && !seats.includes(t)) : null;
-    const s = { room, prog, staff: st, seats: [] }; st.session = s; goTo(st, spot ?? randFree(room.tiles) ?? tileOf(st), false); st.status = `Heading to teach ${prog}`;
-    for (const p of want.filter(p => !p.session && p.rec.prog === prog).slice(0, seats.length)) { p.session = s; s.seats.push(p); p.redo = true; }
+    const s = { room, prog, staff: st, seats: [] }; st.session = s; goTo(st, spot ?? randFree(room.tiles, 'staff') ?? tileOf(st), false); st.status = `Heading to teach ${prog}`;
+    for (const p of want.filter(p => !p.session && p.rec.prog === prog && mayEnter(p)).slice(0, seats.length)) { p.session = s; s.seats.push(p); p.redo = true; }
     sessions.push(s);
   }
 }
@@ -1570,7 +1592,7 @@ function updateTeacher(t, dt) {
   const role = { teacher: 'Waiting for the next class', psychologist: 'Waiting for the next session', psychiatrist: 'Seeing patients between sessions' }[t.kind];
   const room = validRooms(13)[0] || validRooms(14)[0] || validRooms(9)[0];
   t.status = room ? role : `${role} — no staff room or office`;
-  if (!t.path.length && Math.random() < dt * .15) goTo(t, room ? (randFree(room.tiles) ?? tileOf(t)) : sidewalk(10 + Math.floor(Math.random() * 10)), true);
+  if (!t.path.length && Math.random() < dt * .15) goTo(t, room ? (randFree(room.tiles, 'staff') ?? tileOf(t)) : sidewalk(10 + Math.floor(Math.random() * 10)), true);
 }
 
 /* ---------- Parole, release and death row ---------- */
@@ -1688,14 +1710,14 @@ function testSkip(mins) {
 
 /* ================= Tools, toolbar and input ================= */
 const $ = s => document.querySelector(s);
-let tool = 'look', sub = { wall: 1, floor: 1, door: 1, obj: OK.bed, zone: 1 }, rot = -1, pickObj = null;
+let tool = 'look', sub = { wall: 1, floor: 1, door: 1, obj: OK.bed, zone: 1, area: 1 }, rot = -1, pickObj = null;
 const FACE = ['↑', '→', '↓', '←'];
 // auto-turn: put the object's back against a neighbouring wall
 function autoRot(i) { const x = i % COLS, y = (i - x) / COLS; const w = (dx, dy) => inb(x + dx, y + dy) && S.wallT[I(x + dx, y + dy)]; return w(0, -1) ? 0 : w(1, 0) ? 1 : w(0, 1) ? 2 : w(-1, 0) ? 3 : 0; }
 const rotFor = i => rot < 0 ? autoRot(i) : rot;
 const nextRot = () => { rot = rot >= 3 ? -1 : rot + 1; };
 const TOOLS = [
-  ['look', 'Look'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['bulldoze', 'Demolish'], ['|'], ['regime', 'Regime'], ['inmates', 'Inmates'], ['policy', 'Policy'], ['report', 'Report'], ['staff', 'Staff'], ['bus', 'Bus']
+  ['look', 'Look'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['area', 'Areas'], ['bulldoze', 'Demolish'], ['|'], ['regime', 'Regime'], ['inmates', 'Inmates'], ['policy', 'Policy'], ['report', 'Report'], ['staff', 'Staff'], ['bus', 'Bus']
 ];
 let ICONS = null;
 function makeIcons() {
@@ -1712,10 +1734,11 @@ function makeIcons() {
   ICONS.floor = FLOORS.map((F, k) => F && thumb(g => { g.fillStyle = F.col; g.fillRect(3, 3, 26, 26); g.strokeStyle = 'rgba(0,0,0,.2)'; g.strokeRect(3.5, 3.5, 25, 25); if (F.grid) { g.beginPath(); g.moveTo(16, 3); g.lineTo(16, 29); g.moveTo(3, 16); g.lineTo(29, 16); g.stroke(); } if (F.plank) { g.beginPath(); for (let y = 9; y < 29; y += 6) { g.moveTo(3, y); g.lineTo(29, y); } g.stroke(); } }));
   ICONS.door = DOORS.map((D, k) => D && thumb(g => { g.save(); g.translate(16, 16); if (k === 4 || k === 5) { g.fillStyle = k === 5 ? '#c9a21a' : '#6b737a'; g.fillRect(-16, -3, 4, 6); g.fillRect(12, -3, 4, 6); g.strokeStyle = '#c9d0d6'; g.strokeRect(-12, -3, 24, 6); } else { g.fillStyle = '#3a3e43'; g.fillRect(-16, -7, 4, 14); g.fillRect(12, -7, 4, 14); g.fillStyle = k === 2 ? '#8a949c' : k === 3 ? '#4f6f96' : '#9a7048'; g.fillRect(-12, -4, 24, 8); if (k === 2) { g.fillStyle = '#5c656d'; for (let x = -9; x < 12; x += 5) g.fillRect(x, -4, 1.6, 8); } if (k === 3) { g.fillStyle = '#f2c230'; g.fillRect(-12, -1, 24, 2); } } g.restore(); }));
   ICONS.obj = OBJ.map((O, k) => O && thumb(g => drawObj(g, k, 0, 0, 0, false)));
+  ICONS.area = [null, '#2bb7c4'].concat(CLS.map(c => UNI[c][0])).map((col, k) => k && thumb(g => { g.fillStyle = col + '40'; g.fillRect(3, 3, 26, 26); g.save(); g.beginPath(); g.rect(3, 3, 26, 26); g.clip(); g.strokeStyle = col; g.lineWidth = 3; for (let d = -26; d < 30; d += 8) { g.beginPath(); g.moveTo(3 + d, 29); g.lineTo(29 + d, 3); g.stroke(); } g.restore(); g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(3, 3, 26, 26); }));
   ICONS.zone = ROOMS.map(Z => Z && thumb(g => { g.fillStyle = Z.col + '66'; g.fillRect(3, 3, 26, 26); g.strokeStyle = Z.col; g.lineWidth = 2.5; g.strokeRect(3, 3, 26, 26); }));
   ICONS.erase = thumb(g => { g.strokeStyle = '#e5484d'; g.lineWidth = 4; g.beginPath(); g.moveTo(8, 8); g.lineTo(24, 24); g.moveTo(24, 8); g.lineTo(8, 24); g.stroke(); });
 }
-function toolIcon(t) { if (t === 'wall') return sub.wall === 2 ? ICONS.fence : ICONS.wall; if (t === 'floor') return ICONS.floor[sub.floor]; if (t === 'door') return ICONS.door[sub.door]; if (t === 'obj') return ICONS.obj[sub.obj]; if (t === 'zone') return sub.zone ? ICONS.zone[sub.zone] : ICONS.erase; return ICONS[t]; }
+function toolIcon(t) { if (t === 'area') return sub.area ? ICONS.area[sub.area] : ICONS.erase; if (t === 'wall') return sub.wall === 2 ? ICONS.fence : ICONS.wall; if (t === 'floor') return ICONS.floor[sub.floor]; if (t === 'door') return ICONS.door[sub.door]; if (t === 'obj') return ICONS.obj[sub.obj]; if (t === 'zone') return sub.zone ? ICONS.zone[sub.zone] : ICONS.erase; return ICONS[t]; }
 function hintText() {
   const two = ' Two fingers (or right-drag) move the map.';
   switch (tool) {
@@ -1725,6 +1748,7 @@ function hintText() {
     case 'floor': return `${FLOORS[sub.floor].n}: drag to lay or replace floor. ${fmt(FLOORS[sub.floor].c)} per tile.` + two;
     case 'door': return `${DOORS[sub.door].n} (${DOORS[sub.door].d}): tap a wall or fence. ${fmt(DOORS[sub.door].c)}.` + two;
     case 'obj': return `${OBJ[sub.obj].n}: tap to place, ${fmt(OBJ[sub.obj].c)}. ${OBJ[sub.obj].out ? 'Can go indoors or out.' : 'Needs an indoor floor.'} It turns to back onto the nearest wall by itself — tap a placed object to turn it again. To move one, use Look, tap it and choose Move.` + two;
+    case 'area': return sub.area ? `${areaName(sub.area)}: drag over an area. ${sub.area === 1 ? 'Inmates will never walk there' : 'Only ' + CLS_L[CLS[sub.area - 2]].toLowerCase() + ' inmates can walk there; staff go anywhere'}. Areas show as stripes while this tool is open.` : 'Anyone: drag to clear an area so every inmate can use it again.';
     case 'zone': return sub.zone ? `${ROOMS[sub.zone].n}: drag over an area to mark it. ${roomNeedText(sub.zone)}` : 'Remove room: drag over a room to take its room type off. Walls, floors and furniture stay.';
     case 'bulldoze': return 'Demolish: drag over an area to remove one layer at a time — furniture first, then walls and doors, then the floor. Finished work gives half the money back; blueprints give it all back.' + two;
   }
@@ -1738,6 +1762,7 @@ function renderBar() {
     floor: FLOORS.map((F, k) => F && [k, F.n, ICONS.floor[k]]).filter(Boolean),
     door: DOORS.map((D, k) => D && [k, D.n, ICONS.door[k]]).filter(Boolean),
     obj: OBJ.map((O, k) => O && [k, O.n, ICONS.obj[k]]).filter(Boolean),
+    area: [[0, 'Anyone', ICONS.erase], [1, 'Staff only', ICONS.area[1]]].concat(CLS.map((c, k) => [k + 2, CLS_S[c] + ' only', ICONS.area[k + 2]])),
     zone: [[0, 'Remove room', ICONS.erase]].concat(ROOMS.map((Z, k) => Z && [k, Z.n, ICONS.zone[k]]).filter(Boolean))
   }[tool];
   const sb = $('#subbar');
@@ -1808,6 +1833,7 @@ function updateGhost(a, b) {
   if (tool === 'found') cost = rectTiles(r).filter(i => !S.floorS[i]).length * FLOORS[1].c + outlineTiles(r).filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[1].c;
   if (tool === 'wall') cost = tiles.filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[sub.wall].c;
   if (tool === 'floor') cost = tiles.filter(i => S.floorT[i] !== sub.floor || !S.floorS[i]).length * FLOORS[sub.floor].c;
+  if (tool === 'area') label = `${sub.area ? areaName(sub.area) : 'Anyone'} · ${label}`;
   if (tool === 'zone') label = `${sub.zone ? ROOMS[sub.zone].n : 'Remove room'} · ${label}`; else if (tool === 'bulldoze') label = `Remove ${{ obj: 'objects', struct: 'walls and doors', floor: 'floor' }[demolishLayer(r)]} · ${label}`; else label += ` · ${fmt(cost)}`;
   const bad = cost > S.money || (tool === 'found' && (r.w < 3 || r.h < 3));
   ghost = { tiles, bad, text: cost > S.money ? label + ' — not enough money' : tool === 'found' && (r.w < 3 || r.h < 3) ? 'At least 3×3' : label, cx: (r.x + r.w / 2) * T, cy: r.y * T };
@@ -1819,6 +1845,7 @@ function act(a, b) {
   else if (tool === 'wall') { snapshot(); planWalls(r, sub.wall); }
   else if (tool === 'floor') { snapshot(); planFloor(r, sub.floor); }
   else if (tool === 'zone') { snapshot(); paintZone(r, sub.zone); }
+  else if (tool === 'area') { snapshot(); paintArea(r, sub.area); markDirty(); }
   else if (tool === 'bulldoze') { snapshot(); const L = demolishLayer(r), back = demolish(r, L); toastFn(`Removed ${{ obj: 'objects', struct: 'walls and doors', floor: 'floor' }[L]}${back ? ` · ${fmt(back)} back` : ''}${L !== 'floor' ? ' — demolish again to remove the next layer' : ''}`); }
   markDirty();
 }
@@ -1842,6 +1869,7 @@ function showInfo() {
   } else if (a.tiles) {
     const Z = a.zone ? ROOMS[a.zone] : null;
     h = `<h3>${Z ? esc(Z.n) : 'Unmarked area'}</h3><div class="mut">${a.tiles.length} tiles${a.outdoor ? ' · outdoors' : a.enclosed ? ' · enclosed' : ' · not enclosed'}${a.doors.size ? ` · ${a.doors.size} door${a.doors.size > 1 ? 's' : ''}` : ''}</div>`;
+    { const av = [...new Set(a.tiles.map(t => S.acc[t]).filter(Boolean))]; if (av.length) h += `<div style="margin-top:4px">Area: ${av.map(v => `<b style="color:${areaCol(v)}">${areaName(v)}</b>`).join(', ')}</div>`; }
     if (Z) h += `<div style="margin-top:6px">${a.valid ? '<span class="ok">✓ Working room</span>' : `<span class="bad">Needs ${esc(a.need.join(', '))}</span>`}</div>`;
     else h += `<div style="margin-top:6px" class="mut">Use Rooms to mark what this space is for.</div>`;
     const objs = Object.entries(a.obj); if (objs.length) h += `<div class="mut" style="margin-top:4px">${objs.map(([k, n]) => `${n} ${esc(OBJ[OK[k]].n.toLowerCase())}${n > 1 ? 's' : ''}`).join(' · ')}</div>`;

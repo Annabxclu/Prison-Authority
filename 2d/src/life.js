@@ -12,10 +12,13 @@ const actOf = (p, h = hourNow()) => regimeOf(p.rec && p.rec.cls)[h];
 const anyAct = (h, a) => S.regime[h] === a && inmates.some(p => p.rec && !(S.m.regimes || {})[p.rec.cls]) || inmates.some(p => housed(p) && actOf(p, h) === a);
 let cooks = [], doctors = [], visitors = [], visits = [];
 const sv = () => S.servings || (S.servings = {});
+// rooms and objects this inmate is allowed into (pathCls is set to the inmate being updated)
+const rooms4 = z => validRooms(z).filter(r => r.tiles.some(t => !restricted(t)));
+const objs4 = (rs, k) => objTiles(rs, k).filter(t => !restricted(t));
 const queuedAt = s => inmates.filter(p => p.task && p.task.kind === 'eat' && p.task.stage === 'queue' && p.task.serve === s).length;
 // the serving table with food on it (most first), otherwise the shortest queue
 function bestServe(serve) { return serve.slice().sort((a, b) => ((sv()[b] || 0) - queuedAt(b)) - ((sv()[a] || 0) - queuedAt(a)) || Math.random() - .5)[0]; }
-function queueSpot(s, p) { const inCan = new Set(validRooms(R.CANTEEN).flatMap(r => r.tiles)), stand = freeNear(s, 'inmate', p).filter(n => inCan.has(n)); return stand.length ? pick(stand) : nbrs(s).find(n => inCan.has(n) && !blocked(n, 'inmate')); }
+function queueSpot(s, p) { const inCan = new Set(rooms4(R.CANTEEN).flatMap(r => r.tiles)), stand = freeNear(s, 'inmate', p).filter(n => inCan.has(n)); return stand.length ? pick(stand) : nbrs(s).find(n => inCan.has(n) && !blocked(n, 'inmate')); }
 
 /* ---------- small helpers ---------- */
 const objTiles = (rs, k) => rs.flatMap(r => r.tiles.filter(t => S.objT[t] === OK[k] && S.objS[t] === 2));
@@ -61,7 +64,7 @@ function decide(p) {
   }
   if (act === 'Programs') { if (p.session) return classTask(p); return free(p); }
   if (p.sick && act !== 'Sleep') {
-    const inf = validRooms(R.INFIRMARY), beds = objTiles(inf, 'medbed').filter(t => !taken(t, p));
+    const inf = rooms4(R.INFIRMARY), beds = objs4(inf, 'medbed').filter(t => !taken(t, p));
     if (inf.length && doctors.length && beds.length) return setTask(p, { kind: 'doctor', tile: beds[0], label: 'Waiting for the doctor' });
     p.forcedBubble = true; p.bubble = 'cross';
   }
@@ -69,23 +72,23 @@ function decide(p) {
   if (act === 'Lockup') { if (p.n.bladder < 50) return toilet(p); return idle(p, homeRoom(p)?.tiles, 'Locked in their cell', 30); }
   if (act === 'Eat') return eat(p);
   if (act === 'Shower') { if (p.n.hygiene < 85 && shower(p)) return; if (dr) return idle(p, homeRoom(p)?.tiles, 'In their death row cell', 30); return free(p); }
-  if (act === 'Yard') { if (punActive(p, 'No yard')) return free(p); if (yard(p)) return; p.bubble = 'ball'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, 'Stuck inside — no yard', 30); }
+  if (act === 'Yard') { if (punActive(p, 'No yard')) return free(p); if (yard(p)) return; p.bubble = 'ball'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, validRooms(R.YARD).length ? 'Yard time — no yard they are allowed into' : 'Stuck inside — no yard', 30); }
   if (act === 'Visits' && p.visit) return;
   return free(p);
 }
 function toilet(p) { const r = homeRoom(p), t = r ? objTiles([r], 'toilet')[0] : null; if (t == null) return idle(p, r?.tiles, 'Needs the toilet'); return setTask(p, { kind: 'toilet', tile: t, label: 'Using the toilet', dur: 3 }); }
-function shower(p) { const s = objTiles(validRooms(R.SHOWERS), 'shower').filter(t => !taken(t, p)); if (!s.length) return false; return setTask(p, { kind: 'shower', tile: pick(s), label: 'Taking a shower', dur: 8 }); }
+function shower(p) { const s = objs4(rooms4(R.SHOWERS), 'shower').filter(t => !taken(t, p)); if (!s.length) return false; return setTask(p, { kind: 'shower', tile: pick(s), label: 'Taking a shower', dur: 8 }); }
 function yard(p) {
-  const y = validRooms(R.YARD); if (!y.length) return false;
+  const y = rooms4(R.YARD); if (!y.length) return false;
   const gym = objTiles(y, 'weights').concat(objTiles(y, 'bench')).flatMap(t => freeNear(t, 'inmate', p).slice(0, 1));
   if (gym.length && Math.random() < .5) return setTask(p, { kind: 'rec', tile: pick(gym), label: 'Working out in the yard', dur: 20, rate: 2.2 });
   return setTask(p, { kind: 'rec', tile: randFree(pick(y).tiles), label: 'Hanging out in the yard', dur: 20, rate: 1.2, jitter: true });
 }
 function eat(p) {
-  const can = validRooms(R.CANTEEN);
+  const can = rooms4(R.CANTEEN);
   if (!can.length) { p.bubble = 'food'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, 'No canteen to eat in', 30); }
   if (p.n.hunger > 92) return idle(p, can.flatMap(r => r.tiles), 'Hanging around the canteen');
-  const serve = objTiles(can, 'serving'); if (!serve.length) return idle(p, can.flatMap(r => r.tiles), 'No serving table in the canteen');
+  const serve = objs4(can, 'serving'); if (!serve.length) return idle(p, can.flatMap(r => r.tiles), 'No serving table in the canteen');
   const s = bestServe(serve), spot = queueSpot(s, p);
   return setTask(p, { kind: 'eat', stage: 'queue', serve: s, tile: spot ?? s, label: 'Queuing for food', dur: 15, jitter: true });
 }
@@ -93,10 +96,10 @@ function free(p) {
   const n = p.n;
   if (n.bladder < 45) return toilet(p);
   if (n.hygiene < 40 && shower(p)) return;
-  const reach = validRooms(R.YARD).concat(validRooms(R.COMMON), validRooms(R.CANTEEN));
-  if (n.family < 55 && !punActive(p, 'No phone')) { const ph = objTiles(reach, 'phone').flatMap(t => freeNear(t, 'inmate', p).slice(0, 1)); if (ph.length) return setTask(p, { kind: 'phone', tile: pick(ph), label: 'On the phone to family', dur: 10 }); }
+  const reach = rooms4(R.YARD).concat(rooms4(R.COMMON), rooms4(R.CANTEEN));
+  if (n.family < 55 && !punActive(p, 'No phone')) { const ph = objs4(reach, 'phone').flatMap(t => freeNear(t, 'inmate', p).slice(0, 1)); if (ph.length) return setTask(p, { kind: 'phone', tile: pick(ph), label: 'On the phone to family', dur: 10 }); }
   if (n.rec < 70) {
-    const com = validRooms(R.COMMON); const tv = objTiles(com, 'chair').filter(t => !taken(t, p));
+    const com = rooms4(R.COMMON); const tv = objs4(com, 'chair').filter(t => !taken(t, p));
     if (tv.length) return setTask(p, { kind: 'rec', tile: pick(tv), label: 'Watching TV in the common room', dur: 25, rate: 1.4 });
     if (!punActive(p, 'No yard') && yard(p)) return;
   }
@@ -129,7 +132,7 @@ function updateInmateLife(p, gm, hourChanged) {
       if (t.stage === 'queue') {
         if ((sv()[t.serve] || 0) > 0) { sv()[t.serve]--; p.hasTray = true; t.stage = 'seat'; const can = rooms.find(r => r.tiles.includes(t.serve)); const seats = can ? objTiles([can], 'table').flatMap(tb => freeNear(tb, 'inmate', p)) : []; t.tile = seats.length ? pick(seats) : tileOf(p); t.phase = 'go'; p.status = 'Taking their tray to a table'; goTo(p, t.tile, false); }
         else {
-          const other = objTiles(validRooms(R.CANTEEN), 'serving').find(s => s !== t.serve && (sv()[s] || 0) > 0);
+          const other = objs4(rooms4(R.CANTEEN), 'serving').find(s => s !== t.serve && (sv()[s] || 0) > 0);
           if (other != null) { const spot = queueSpot(other, p); if (spot != null && goTo(p, spot, true)) { t.serve = other; t.tile = spot; t.phase = 'go'; p.status = 'Going to the serving table with food'; break; } }
           p.status = cooks.length ? 'Waiting for food to be served' : 'Waiting for food — no cooks'; p.bubble = 'food'; p.forcedBubble = true; }
       } else { p.forcedBubble = false; p.status = 'Eating'; p.n.hunger += 5 * gm; if ((t.left -= gm) <= 0) { p.hasTray = false; p.n.hunger = Math.min(100, p.n.hunger); const can = validRooms(R.CANTEEN); idle(p, can.flatMap(r => r.tiles), 'Chatting in the canteen'); } }
@@ -208,7 +211,7 @@ function updateCook(c, dt) {
       c.job = { fridge, cooker, serve: serve.slice().sort((a, b) => ((sv()[a] || 0) - queuedAt(a)) - ((sv()[b] || 0) - queuedAt(b)))[0] }; const s = stand(fridge, c);
       if (s != null && goTo(c, s)) { c.st = 'toFridge'; c.status = 'Getting ingredients from the fridge'; return; }
     }
-    if (!c.path.length && Math.random() < dt * .3) goTo(c, randFree(kit[0].tiles) ?? tileOf(c), true);
+    if (!c.path.length && Math.random() < dt * .3) goTo(c, randFree(kit[0].tiles, 'staff') ?? tileOf(c), true);
     c.status = soon ? 'Kitchen stocked for the meal' : 'Waiting for the next meal';
     return;
   }
@@ -228,7 +231,7 @@ function updateDoctor(d, dt) {
     const p = inmates.find(q => q.sick && q.task && q.task.kind === 'doctor' && q.task.phase === 'use' && !doctors.some(o => o.target === q));
     if (p) { for (const n of nbrs(tileOf(p))) if (!blocked(n, 'staff') && goTo(d, n)) { d.st = 'toTreat'; d.target = p; d.status = `Going to treat ${p.name}`; return; } }
     const inf = validRooms(R.INFIRMARY); d.status = inf.length ? 'Waiting for patients' : 'No working infirmary (needs a medical bed)';
-    if (inf.length && !d.path.length && Math.random() < dt * .2) goTo(d, randFree(inf[0].tiles) ?? tileOf(d), true);
+    if (inf.length && !d.path.length && Math.random() < dt * .2) goTo(d, randFree(inf[0].tiles, 'staff') ?? tileOf(d), true);
     return;
   }
   const p = d.target; if (!inmates.includes(p) || !p.sick) { d.st = 'idle'; d.target = null; return; }

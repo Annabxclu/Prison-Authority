@@ -32,6 +32,7 @@ function astar(start, goal, who) {
 }
 function goTo(a, goal, jitter, who) {
   if (goal == null) return false;
+  if (a.kind === 'inmate') pathCls = a.rec ? a.rec.cls : null;
   const p = astar(tileOf(a), goal, who || (a.kind === 'inmate' ? (a.processed === false ? 'arrival' : 'inmate') : 'staff')); if (!p) return false;
   a.path = p.map(center); if (jitter && a.path.length) { const l = a.path[a.path.length - 1]; l.x += (Math.random() - .5) * 12; l.y += (Math.random() - .5) * 12; }
   return true;
@@ -121,7 +122,7 @@ function drawVehicles(c) { if (truck) drawTruckAt(c, truck.x, truck.y, truck.loa
 function cellSlots() { return validRooms(R.CELL).flatMap(r => r.beds); }
 const freeCells = () => { const used = new Set(inmates.map(p => p.home)); return cellSlots().filter(s => !used.has(s)).length; };
 function roomsChanged() { if (inmates) assignCells(); }
-const randFree = tiles => { const w = (tiles || []).filter(t => !blocked(t, 'inmate')); return w.length ? pick(w) : null; };
+const randFree = (tiles, who = 'inmate') => { const w = (tiles || []).filter(t => !blocked(t, who)); return w.length ? pick(w) : null; };
 function updateIntake(p) {
   const rec = validRooms(R.RECEPTION);
   if (!rec.length) { p.status = 'Waiting outside — no reception room to process them'; p.bubble = '?'; if (p.intake !== 'outside' && !p.path.length) { p.intake = 'outside'; goTo(p, sidewalk(Math.floor(COLS / 2) - 3 + Math.floor(Math.random() * 6)), true); } return; }
@@ -135,6 +136,7 @@ function updateIntake(p) {
   if (p.intake === 'waiting') { p.status = guards.length ? 'Waiting in reception to be searched' : 'Waiting in reception — no guards to search them'; p.bubble = guards.length ? null : '?'; }
 }
 function updateInmate(p, gm, hourChanged) {
+  pathCls = p.rec ? p.rec.cls : null;
   if (p.processed === false) { if (p.intake !== 'searching') updateIntake(p); return; }
   if (p.leaving) { if (!p.path.length) removeInmate(p, p.leaving); return; }
   if (updateIncidentInmate(p, gm)) { updateNeeds(p, gm); return; }

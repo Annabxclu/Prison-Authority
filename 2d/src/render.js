@@ -55,6 +55,15 @@ function render(now) {
   const tx0 = Math.floor(wx0 / T) - 1, ty0 = Math.floor(wy0 / T) - 1, tx1 = Math.ceil(wx1 / T) + 1, ty1 = Math.ceil(wy1 / T) + 1;
   for (const i of doorTiles) { const x = i % COLS, y = (i - x) / COLS; if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue; const p = center(i); const open = S.doorS[i] === 2 && !S.locked[i] && people.some(a => Math.abs(a.x - p.x) < T * 1.05 && Math.abs(a.y - p.y) < T * 1.05); drawDoor(c, i, x * T, y * T, open); }
   for (const j of S.jobs) if (j.prog > 0) { const x = (j.i % COLS) * T, y = Math.floor(j.i / COLS) * T; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x + 3, y - 6, T - 6, 5); c.fillStyle = '#f5c518'; c.fillRect(x + 3, y - 6, (T - 6) * j.prog, 5); }
+  { const strong = tool === 'area'; c.lineWidth = strong ? 3 : 2;
+    for (let y = Math.max(0, ty0); y <= Math.min(ROWS - 1, ty1); y++) for (let x = Math.max(0, tx0); x <= Math.min(COLS - 1, tx1); x++) {
+      const i = y * COLS + x, v = S.acc[i]; if (!v) continue; const col = areaCol(v);
+      c.fillStyle = col + (strong ? '33' : '14'); c.fillRect(x * T, y * T, T, T);
+      if (strong) { c.strokeStyle = col + 'aa'; c.beginPath(); c.moveTo(x * T, y * T + T); c.lineTo(x * T + T, y * T); c.moveTo(x * T, y * T + T / 2); c.lineTo(x * T + T / 2, y * T); c.moveTo(x * T + T / 2, y * T + T); c.lineTo(x * T + T, y * T + T / 2); c.stroke(); }
+      c.strokeStyle = col + (strong ? 'ee' : '88'); c.setLineDash([5, 4]);
+      const e = (dx, dy) => { const nx = x + dx, ny = y + dy; return !(nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS) || S.acc[ny * COLS + nx] !== v; };
+      c.beginPath(); if (e(0, -1)) { c.moveTo(x * T, y * T); c.lineTo(x * T + T, y * T); } if (e(0, 1)) { c.moveTo(x * T, y * T + T); c.lineTo(x * T + T, y * T + T); } if (e(-1, 0)) { c.moveTo(x * T, y * T); c.lineTo(x * T, y * T + T); } if (e(1, 0)) { c.moveTo(x * T + T, y * T); c.lineTo(x * T + T, y * T + T); } c.stroke(); c.setLineDash([]);
+    } }
   for (const p of S.pallets) drawPallet(c, p);
   for (const k in (S.servings || {})) { const n = S.servings[k]; if (!n || S.objT[k] !== OK.serving) continue; const x = (k % COLS) * T + T - 4, y = Math.floor(k / COLS) * T + 2; c.fillStyle = '#1f6f43'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = "700 10px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + .5); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
   for (const p of inmates) if (p.searchProg > 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(p.x - 14, p.y - 26, 28, 5); c.fillStyle = p.sick ? '#8fe0a0' : '#7fb3ff'; c.fillRect(p.x - 14, p.y - 26, 28 * p.searchProg, 5); }

@@ -1,13 +1,13 @@
 /* ================= Tools, toolbar and input ================= */
 const $ = s => document.querySelector(s);
-let tool = 'look', sub = { wall: 1, floor: 1, door: 1, obj: OK.bed, zone: 1 }, rot = -1, pickObj = null;
+let tool = 'look', sub = { wall: 1, floor: 1, door: 1, obj: OK.bed, zone: 1, area: 1 }, rot = -1, pickObj = null;
 const FACE = ['↑', '→', '↓', '←'];
 // auto-turn: put the object's back against a neighbouring wall
 function autoRot(i) { const x = i % COLS, y = (i - x) / COLS; const w = (dx, dy) => inb(x + dx, y + dy) && S.wallT[I(x + dx, y + dy)]; return w(0, -1) ? 0 : w(1, 0) ? 1 : w(0, 1) ? 2 : w(-1, 0) ? 3 : 0; }
 const rotFor = i => rot < 0 ? autoRot(i) : rot;
 const nextRot = () => { rot = rot >= 3 ? -1 : rot + 1; };
 const TOOLS = [
-  ['look', 'Look'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['bulldoze', 'Demolish'], ['|'], ['regime', 'Regime'], ['inmates', 'Inmates'], ['policy', 'Policy'], ['report', 'Report'], ['staff', 'Staff'], ['bus', 'Bus']
+  ['look', 'Look'], ['found', 'Building'], ['wall', 'Walls'], ['floor', 'Floors'], ['door', 'Doors'], ['obj', 'Objects'], ['zone', 'Rooms'], ['area', 'Areas'], ['bulldoze', 'Demolish'], ['|'], ['regime', 'Regime'], ['inmates', 'Inmates'], ['policy', 'Policy'], ['report', 'Report'], ['staff', 'Staff'], ['bus', 'Bus']
 ];
 let ICONS = null;
 function makeIcons() {
@@ -24,10 +24,11 @@ function makeIcons() {
   ICONS.floor = FLOORS.map((F, k) => F && thumb(g => { g.fillStyle = F.col; g.fillRect(3, 3, 26, 26); g.strokeStyle = 'rgba(0,0,0,.2)'; g.strokeRect(3.5, 3.5, 25, 25); if (F.grid) { g.beginPath(); g.moveTo(16, 3); g.lineTo(16, 29); g.moveTo(3, 16); g.lineTo(29, 16); g.stroke(); } if (F.plank) { g.beginPath(); for (let y = 9; y < 29; y += 6) { g.moveTo(3, y); g.lineTo(29, y); } g.stroke(); } }));
   ICONS.door = DOORS.map((D, k) => D && thumb(g => { g.save(); g.translate(16, 16); if (k === 4 || k === 5) { g.fillStyle = k === 5 ? '#c9a21a' : '#6b737a'; g.fillRect(-16, -3, 4, 6); g.fillRect(12, -3, 4, 6); g.strokeStyle = '#c9d0d6'; g.strokeRect(-12, -3, 24, 6); } else { g.fillStyle = '#3a3e43'; g.fillRect(-16, -7, 4, 14); g.fillRect(12, -7, 4, 14); g.fillStyle = k === 2 ? '#8a949c' : k === 3 ? '#4f6f96' : '#9a7048'; g.fillRect(-12, -4, 24, 8); if (k === 2) { g.fillStyle = '#5c656d'; for (let x = -9; x < 12; x += 5) g.fillRect(x, -4, 1.6, 8); } if (k === 3) { g.fillStyle = '#f2c230'; g.fillRect(-12, -1, 24, 2); } } g.restore(); }));
   ICONS.obj = OBJ.map((O, k) => O && thumb(g => drawObj(g, k, 0, 0, 0, false)));
+  ICONS.area = [null, '#2bb7c4'].concat(CLS.map(c => UNI[c][0])).map((col, k) => k && thumb(g => { g.fillStyle = col + '40'; g.fillRect(3, 3, 26, 26); g.save(); g.beginPath(); g.rect(3, 3, 26, 26); g.clip(); g.strokeStyle = col; g.lineWidth = 3; for (let d = -26; d < 30; d += 8) { g.beginPath(); g.moveTo(3 + d, 29); g.lineTo(29 + d, 3); g.stroke(); } g.restore(); g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(3, 3, 26, 26); }));
   ICONS.zone = ROOMS.map(Z => Z && thumb(g => { g.fillStyle = Z.col + '66'; g.fillRect(3, 3, 26, 26); g.strokeStyle = Z.col; g.lineWidth = 2.5; g.strokeRect(3, 3, 26, 26); }));
   ICONS.erase = thumb(g => { g.strokeStyle = '#e5484d'; g.lineWidth = 4; g.beginPath(); g.moveTo(8, 8); g.lineTo(24, 24); g.moveTo(24, 8); g.lineTo(8, 24); g.stroke(); });
 }
-function toolIcon(t) { if (t === 'wall') return sub.wall === 2 ? ICONS.fence : ICONS.wall; if (t === 'floor') return ICONS.floor[sub.floor]; if (t === 'door') return ICONS.door[sub.door]; if (t === 'obj') return ICONS.obj[sub.obj]; if (t === 'zone') return sub.zone ? ICONS.zone[sub.zone] : ICONS.erase; return ICONS[t]; }
+function toolIcon(t) { if (t === 'area') return sub.area ? ICONS.area[sub.area] : ICONS.erase; if (t === 'wall') return sub.wall === 2 ? ICONS.fence : ICONS.wall; if (t === 'floor') return ICONS.floor[sub.floor]; if (t === 'door') return ICONS.door[sub.door]; if (t === 'obj') return ICONS.obj[sub.obj]; if (t === 'zone') return sub.zone ? ICONS.zone[sub.zone] : ICONS.erase; return ICONS[t]; }
 function hintText() {
   const two = ' Two fingers (or right-drag) move the map.';
   switch (tool) {
@@ -37,6 +38,7 @@ function hintText() {
     case 'floor': return `${FLOORS[sub.floor].n}: drag to lay or replace floor. ${fmt(FLOORS[sub.floor].c)} per tile.` + two;
     case 'door': return `${DOORS[sub.door].n} (${DOORS[sub.door].d}): tap a wall or fence. ${fmt(DOORS[sub.door].c)}.` + two;
     case 'obj': return `${OBJ[sub.obj].n}: tap to place, ${fmt(OBJ[sub.obj].c)}. ${OBJ[sub.obj].out ? 'Can go indoors or out.' : 'Needs an indoor floor.'} It turns to back onto the nearest wall by itself — tap a placed object to turn it again. To move one, use Look, tap it and choose Move.` + two;
+    case 'area': return sub.area ? `${areaName(sub.area)}: drag over an area. ${sub.area === 1 ? 'Inmates will never walk there' : 'Only ' + CLS_L[CLS[sub.area - 2]].toLowerCase() + ' inmates can walk there; staff go anywhere'}. Areas show as stripes while this tool is open.` : 'Anyone: drag to clear an area so every inmate can use it again.';
     case 'zone': return sub.zone ? `${ROOMS[sub.zone].n}: drag over an area to mark it. ${roomNeedText(sub.zone)}` : 'Remove room: drag over a room to take its room type off. Walls, floors and furniture stay.';
     case 'bulldoze': return 'Demolish: drag over an area to remove one layer at a time — furniture first, then walls and doors, then the floor. Finished work gives half the money back; blueprints give it all back.' + two;
   }
@@ -50,6 +52,7 @@ function renderBar() {
     floor: FLOORS.map((F, k) => F && [k, F.n, ICONS.floor[k]]).filter(Boolean),
     door: DOORS.map((D, k) => D && [k, D.n, ICONS.door[k]]).filter(Boolean),
     obj: OBJ.map((O, k) => O && [k, O.n, ICONS.obj[k]]).filter(Boolean),
+    area: [[0, 'Anyone', ICONS.erase], [1, 'Staff only', ICONS.area[1]]].concat(CLS.map((c, k) => [k + 2, CLS_S[c] + ' only', ICONS.area[k + 2]])),
     zone: [[0, 'Remove room', ICONS.erase]].concat(ROOMS.map((Z, k) => Z && [k, Z.n, ICONS.zone[k]]).filter(Boolean))
   }[tool];
   const sb = $('#subbar');
@@ -120,6 +123,7 @@ function updateGhost(a, b) {
   if (tool === 'found') cost = rectTiles(r).filter(i => !S.floorS[i]).length * FLOORS[1].c + outlineTiles(r).filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[1].c;
   if (tool === 'wall') cost = tiles.filter(i => !S.wallT[i] && !S.doorT[i]).length * WALLS[sub.wall].c;
   if (tool === 'floor') cost = tiles.filter(i => S.floorT[i] !== sub.floor || !S.floorS[i]).length * FLOORS[sub.floor].c;
+  if (tool === 'area') label = `${sub.area ? areaName(sub.area) : 'Anyone'} · ${label}`;
   if (tool === 'zone') label = `${sub.zone ? ROOMS[sub.zone].n : 'Remove room'} · ${label}`; else if (tool === 'bulldoze') label = `Remove ${{ obj: 'objects', struct: 'walls and doors', floor: 'floor' }[demolishLayer(r)]} · ${label}`; else label += ` · ${fmt(cost)}`;
   const bad = cost > S.money || (tool === 'found' && (r.w < 3 || r.h < 3));
   ghost = { tiles, bad, text: cost > S.money ? label + ' — not enough money' : tool === 'found' && (r.w < 3 || r.h < 3) ? 'At least 3×3' : label, cx: (r.x + r.w / 2) * T, cy: r.y * T };
@@ -131,6 +135,7 @@ function act(a, b) {
   else if (tool === 'wall') { snapshot(); planWalls(r, sub.wall); }
   else if (tool === 'floor') { snapshot(); planFloor(r, sub.floor); }
   else if (tool === 'zone') { snapshot(); paintZone(r, sub.zone); }
+  else if (tool === 'area') { snapshot(); paintArea(r, sub.area); markDirty(); }
   else if (tool === 'bulldoze') { snapshot(); const L = demolishLayer(r), back = demolish(r, L); toastFn(`Removed ${{ obj: 'objects', struct: 'walls and doors', floor: 'floor' }[L]}${back ? ` · ${fmt(back)} back` : ''}${L !== 'floor' ? ' — demolish again to remove the next layer' : ''}`); }
   markDirty();
 }
@@ -154,6 +159,7 @@ function showInfo() {
   } else if (a.tiles) {
     const Z = a.zone ? ROOMS[a.zone] : null;
     h = `<h3>${Z ? esc(Z.n) : 'Unmarked area'}</h3><div class="mut">${a.tiles.length} tiles${a.outdoor ? ' · outdoors' : a.enclosed ? ' · enclosed' : ' · not enclosed'}${a.doors.size ? ` · ${a.doors.size} door${a.doors.size > 1 ? 's' : ''}` : ''}</div>`;
+    { const av = [...new Set(a.tiles.map(t => S.acc[t]).filter(Boolean))]; if (av.length) h += `<div style="margin-top:4px">Area: ${av.map(v => `<b style="color:${areaCol(v)}">${areaName(v)}</b>`).join(', ')}</div>`; }
     if (Z) h += `<div style="margin-top:6px">${a.valid ? '<span class="ok">✓ Working room</span>' : `<span class="bad">Needs ${esc(a.need.join(', '))}</span>`}</div>`;
     else h += `<div style="margin-top:6px" class="mut">Use Rooms to mark what this space is for.</div>`;
     const objs = Object.entries(a.obj); if (objs.length) h += `<div class="mut" style="margin-top:4px">${objs.map(([k, n]) => `${n} ${esc(OBJ[OK[k]].n.toLowerCase())}${n > 1 ? 's' : ''}`).join(' · ')}</div>`;

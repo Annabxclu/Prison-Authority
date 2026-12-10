@@ -223,7 +223,7 @@ function startFight(a, b) {
   toastFn(`Fight! ${a.name} and ${b.name}${guards.length ? ' — guards are on their way' : ' — you have no guards to stop it'}`);
 }
 function startEscape(p) {
-  const tx = Math.floor(p.x / T); let path = null;
+  const tx = Math.floor(p.x / T); let path = null; pathCls = p.rec.cls;
   for (const dx of [0, -8, 8, -16, 16, -26, 26]) { const goal = sidewalk(tx + dx); path = astar(tileOf(p), goal, 'inmate'); if (path) break; }
   if (!path) { logIncident('Attempted escape', p, [], 'looked for a way out but the perimeter held'); toastFn(`${p.name} tried to escape but couldn't find a way out`); alarm(p); return; }
   p.task = null; p.escape = { t: S.tmin }; p.path = path.map(center); p.status = 'Escaping!';
@@ -323,7 +323,7 @@ function startShakedown(manual) {
   const cells = validRooms(R.CELL).filter(r => inmates.some(p => r.beds.includes(p.home)));
   if (!cells.length) { if (manual) toastFn('No occupied cells to search'); return; }
   if (!guards.filter(g => !g.hurt).length) { if (manual) toastFn('You need guards to search cells'); return; }
-  shake = { queue: cells.map(r => ({ beds: r.beds.slice(), tile: randFree(r.tiles) ?? r.tiles[0] })), total: cells.length, done: 0, found: 0 };
+  shake = { queue: cells.map(r => ({ beds: r.beds.slice(), tile: randFree(r.tiles, 'staff') ?? r.tiles[0] })), total: cells.length, done: 0, found: 0 };
   S.m.lastShake = curDay(); toastFn(`Guards are searching ${cells.length} cell${cells.length > 1 ? 's' : ''} for contraband`);
 }
 function updateShakeGuard(g, dt) {
@@ -357,8 +357,8 @@ function chooseProgram(p) {
   r.prog = wpick(opts); r.progH = 0; hist(p, `Signed up for ${r.prog}.`);
 }
 function seatsIn(r) {
-  if (r.zone === 9) return objTiles([r], 'chair').filter(t => !blocked(t, 'inmate'));
-  return objTiles([r], 'workbench').flatMap(t => nbrs(t).filter(n => r.tiles.includes(n) && !blocked(n, 'inmate')).slice(0, 1));
+  if (r.zone === 9) return objTiles([r], 'chair').filter(t => !blocked(t, 'seat'));
+  return objTiles([r], 'workbench').flatMap(t => nbrs(t).filter(n => r.tiles.includes(n) && !blocked(n, 'seat')).slice(0, 1));
 }
 function startSessions() {
   endSessions();
@@ -366,13 +366,14 @@ function startSessions() {
   const want = inmates.filter(p => housed(p) && actOf(p) === 'Programs' && p.home != null && p.rec.prog && !p.sol && !confined(p) && !busyInmate(p) && !p.sick);
   for (const room of validRooms(9).concat(validRooms(8))) {
     const seats = seatsIn(room); if (!seats.length) continue;
-    const counts = {}; for (const p of want) if (!p.session && PROGS[p.rec.prog].room === room.zone) counts[p.rec.prog] = (counts[p.rec.prog] || 0) + 1;
+    const mayEnter = p => { pathCls = p.rec.cls; return room.tiles.some(t => !restricted(t)); };
+    const counts = {}; for (const p of want) if (!p.session && PROGS[p.rec.prog].room === room.zone && mayEnter(p)) counts[p.rec.prog] = (counts[p.rec.prog] || 0) + 1;
     const prog = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).find(n => pool[PROGS[n].staff].length);
     if (!prog) continue;
     const st = pool[PROGS[prog].staff].shift(); const desk = objTiles([room], room.zone === 9 ? 'desk' : 'workbench')[0];
     const spot = desk != null ? nbrs(desk).find(t => room.tiles.includes(t) && !blocked(t, 'staff') && !seats.includes(t)) : null;
-    const s = { room, prog, staff: st, seats: [] }; st.session = s; goTo(st, spot ?? randFree(room.tiles) ?? tileOf(st), false); st.status = `Heading to teach ${prog}`;
-    for (const p of want.filter(p => !p.session && p.rec.prog === prog).slice(0, seats.length)) { p.session = s; s.seats.push(p); p.redo = true; }
+    const s = { room, prog, staff: st, seats: [] }; st.session = s; goTo(st, spot ?? randFree(room.tiles, 'staff') ?? tileOf(st), false); st.status = `Heading to teach ${prog}`;
+    for (const p of want.filter(p => !p.session && p.rec.prog === prog && mayEnter(p)).slice(0, seats.length)) { p.session = s; s.seats.push(p); p.redo = true; }
     sessions.push(s);
   }
 }
@@ -403,7 +404,7 @@ function updateTeacher(t, dt) {
   const role = { teacher: 'Waiting for the next class', psychologist: 'Waiting for the next session', psychiatrist: 'Seeing patients between sessions' }[t.kind];
   const room = validRooms(13)[0] || validRooms(14)[0] || validRooms(9)[0];
   t.status = room ? role : `${role} — no staff room or office`;
-  if (!t.path.length && Math.random() < dt * .15) goTo(t, room ? (randFree(room.tiles) ?? tileOf(t)) : sidewalk(10 + Math.floor(Math.random() * 10)), true);
+  if (!t.path.length && Math.random() < dt * .15) goTo(t, room ? (randFree(room.tiles, 'staff') ?? tileOf(t)) : sidewalk(10 + Math.floor(Math.random() * 10)), true);
 }
 
 /* ---------- Parole, release and death row ---------- */
