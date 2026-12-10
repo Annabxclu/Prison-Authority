@@ -5,10 +5,18 @@ const FLOORS = [null,
   { n: 'Concrete', c: 40, col: '#b5b9bd', alt: '#adb2b7', indoor: true },
   { n: 'Tiles', c: 60, col: '#dfe6ea', alt: '#d3dbe0', indoor: true, grid: true },
   { n: 'Wood', c: 55, col: '#a9805a', alt: '#9f7752', indoor: true, plank: true },
-  { n: 'Carpet', c: 50, col: '#7a5f86', alt: '#735a7f', indoor: true },
+  { n: 'Purple carpet', c: 50, col: '#7a5f86', alt: '#735a7f', indoor: true, carpet: true },
   { n: 'Paving', c: 25, col: '#948f86', alt: '#8b867d', indoor: false, grid: true },
   { n: 'Dirt path', c: 10, col: '#8a6d4a', alt: '#83663f', indoor: false }
-];
+].concat([
+  // carpets matching the security uniform colours, then extra colours and finishes
+  ['Blue carpet (MIN)', '#4374ad', { carpet: true }], ['Orange carpet (MED)', '#c9702c', { carpet: true }], ['Red carpet (MAX)', '#a33a3a', { carpet: true }],
+  ['Yellow carpet (PC)', '#c9a82e', { carpet: true }], ['White carpet (DR)', '#d8dcdf', { carpet: true }], ['Green carpet (CI)', '#4f9150', { carpet: true }],
+  ['Grey carpet', '#6f757c', { carpet: true }], ['Navy carpet', '#2d3c5e', { carpet: true }], ['Teal carpet', '#2f8c8c', { carpet: true }], ['Pink carpet', '#c07a95', { carpet: true }],
+  ['Checker tiles', '#e4e7ea', { checker: '#3a3f45' }], ['Blue tiles', '#a8c4de', { grid: true }], ['Green tiles', '#a9cfae', { grid: true }],
+  ['Dark wood', '#6e4c31', { plank: true }], ['Polished concrete', '#8f979f', {}]
+].map(([n, col, o]) => Object.assign({ n, c: o.checker ? 70 : 55, col, alt: shade(col, -.06), indoor: true }, o)));
+function shade(hex, f) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, m = v => Math.max(0, Math.min(255, Math.round(v + v * f))); return '#' + [m(r), m(g), m(b)].map(v => v.toString(16).padStart(2, '0')).join(''); }
 const WALLS = [null, { n: 'Brick wall', c: 100 }, { n: 'Fence', c: 40 }];
 const DOORS = [null,
   { n: 'Door', c: 200, inmates: true, d: 'Anyone can use it' },

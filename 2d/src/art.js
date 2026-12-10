@@ -14,6 +14,8 @@ function drawFloor(c, i, x, y) {
   if (st === 1) { c.fillStyle = 'rgba(80,160,255,.22)'; c.fillRect(x, y, T, T); c.strokeStyle = 'rgba(140,200,255,.55)'; c.lineWidth = 1; c.strokeRect(x + .5, y + .5, T - 1, T - 1); return; }
   c.fillStyle = (i * 7 % 5) ? F.col : F.alt; c.fillRect(x, y, T, T);
   if (F.grid) { c.strokeStyle = 'rgba(0,0,0,.10)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 16, y); c.lineTo(x + 16, y + T); c.moveTo(x, y + 16); c.lineTo(x + T, y + 16); c.stroke(); }
+  if (F.checker) { c.fillStyle = F.checker; c.fillRect(x, y, 16, 16); c.fillRect(x + 16, y + 16, 16, 16); }
+  if (F.carpet) { c.fillStyle = 'rgba(255,255,255,.07)'; for (let k = 0; k < 6; k++) { const h = (i * 31 + k * 17) % 97; c.fillRect(x + (h * 7) % 30, y + (h * 13) % 30, 2, 2); } c.fillStyle = 'rgba(0,0,0,.06)'; for (let k = 0; k < 5; k++) { const h = (i * 19 + k * 23) % 89; c.fillRect(x + (h * 11) % 30, y + (h * 5) % 30, 2, 2); } }
   if (F.plank) { c.strokeStyle = 'rgba(0,0,0,.14)'; c.lineWidth = 1; for (let k = 8; k < T; k += 8) { c.beginPath(); c.moveTo(x, y + k); c.lineTo(x + T, y + k); c.stroke(); } }
   c.strokeStyle = 'rgba(0,0,0,.10)'; c.lineWidth = 1; c.strokeRect(x + .5, y + .5, T - 1, T - 1);
   if (st === 3) { c.fillStyle = 'rgba(80,160,255,.25)'; c.fillRect(x, y, T, T); }
