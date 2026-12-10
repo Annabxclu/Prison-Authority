@@ -60,6 +60,7 @@ function decide(p) {
   if (act !== 'Sleep' && (confined(p) || (dr && !['Yard', 'Shower', 'Visits'].includes(act) && !(act === 'Programs' && p.session)))) {
     if (act === 'Eat' && p.n.hunger < 80) p.n.hunger = 92;
     if (p.n.bladder < 50) return toilet(p);
+    if (p.n.hygiene < 45 && cellShower(p) != null) return shower(p);
     return idle(p, homeRoom(p)?.tiles, confined(p) ? (punActive(p, 'Psychiatric observation') ? 'Under psychiatric observation in their cell' : 'Confined to their cell (punishment)') : 'In their death row cell', 30);
   }
   if (act === 'Programs') { if (p.session) return classTask(p); return free(p); }
@@ -69,7 +70,7 @@ function decide(p) {
     p.forcedBubble = true; p.bubble = 'cross';
   }
   if (act === 'Sleep') return setTask(p, { kind: 'sleep', tile: p.home, label: 'Sleeping' });
-  if (act === 'Lockup') { if (p.n.bladder < 50) return toilet(p); return idle(p, homeRoom(p)?.tiles, 'Locked in their cell', 30); }
+  if (act === 'Lockup') { if (p.n.bladder < 50) return toilet(p); if (p.n.hygiene < 45 && cellShower(p) != null) return shower(p); return idle(p, homeRoom(p)?.tiles, 'Locked in their cell', 30); }
   if (act === 'Eat') return eat(p);
   if (act === 'Shower') { if (p.n.hygiene < 85 && shower(p)) return; if (dr) return idle(p, homeRoom(p)?.tiles, 'In their death row cell', 30); return free(p); }
   if (act === 'Yard') { if (punActive(p, 'No yard')) return free(p); if (yard(p)) return; p.bubble = 'ball'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, validRooms(R.YARD).length ? 'Yard time — no yard they are allowed into' : 'Stuck inside — no yard', 30); }
@@ -77,7 +78,9 @@ function decide(p) {
   return free(p);
 }
 function toilet(p) { const r = homeRoom(p), t = r ? objTiles([r], 'toilet')[0] : null; if (t == null) return idle(p, r?.tiles, 'Needs the toilet'); return setTask(p, { kind: 'toilet', tile: t, label: 'Using the toilet', dur: 3 }); }
-function shower(p) { const s = objs4(rooms4(R.SHOWERS), 'shower').filter(t => !taken(t, p)); if (!s.length) return false; return setTask(p, { kind: 'shower', tile: pick(s), label: 'Taking a shower', dur: 8 }); }
+// a shower in the inmate's own cell comes first, then any shower room they're allowed into
+function cellShower(p) { const r = homeRoom(p); return r ? objTiles([r], 'shower').filter(t => S.objS[t] === 2 && !taken(t, p))[0] : undefined; }
+function shower(p) { const own = cellShower(p); if (own != null) return setTask(p, { kind: 'shower', tile: own, label: 'Showering in their cell', dur: 8 }); const s = objs4(rooms4(R.SHOWERS), 'shower').filter(t => !taken(t, p)); if (!s.length) return false; return setTask(p, { kind: 'shower', tile: pick(s), label: 'Taking a shower', dur: 8 }); }
 function yard(p) {
   const y = rooms4(R.YARD); if (!y.length) return false;
   const gym = objTiles(y, 'weights').concat(objTiles(y, 'bench')).flatMap(t => freeNear(t, 'inmate', p).slice(0, 1));

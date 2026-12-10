@@ -157,7 +157,7 @@ function finishRoom(r) {
     const D = ROOMS[r.zone];
     if (D.outdoor) { if (r.tiles.length < (D.min || 1)) need.push(`at least ${D.min} tiles`); }
     else {
-      if (!r.enclosed) need.push('walls all round'); else if (!r.doors.size) need.push('a door');
+      if (!D.open) { if (!r.enclosed) need.push('walls all round'); else if (!r.doors.size) need.push('a door'); }
       for (const [k, n] of D.need) if ((r.obj[k] || 0) < n) need.push(n > 1 ? `${n} ${OBJ[OK[k]].n.toLowerCase()}s` : `a ${OBJ[OK[k]].n.toLowerCase()}`);
       if (D.max && r.tiles.length > D.max) need.push(`to be smaller (max ${D.max} tiles)`);
     }

@@ -163,7 +163,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 10 14:21 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 10 14:27 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -223,7 +223,7 @@ const ROOMS = [null,
   { n: 'Holding cell', col: '#e0784a', need: [['bench', 1]] },
   { n: 'Canteen', col: '#5aa9e6', need: [['table', 1], ['serving', 1]] },
   { n: 'Kitchen', col: '#e06c6c', need: [['cooker', 1], ['fridge', 1], ['sink', 1]] },
-  { n: 'Showers', col: '#45c4c4', need: [['shower', 1]] },
+  { n: 'Showers', col: '#45c4c4', need: [['shower', 1]], open: true },
   { n: 'Yard', col: '#7bd07f', outdoor: true, min: 16 },
   { n: 'Laundry', col: '#9fb8ff', need: [['washer', 1]] },
   { n: 'Workshop', col: '#c9a46a', need: [['workbench', 1]] },
@@ -409,7 +409,7 @@ function finishRoom(r) {
     const D = ROOMS[r.zone];
     if (D.outdoor) { if (r.tiles.length < (D.min || 1)) need.push(`at least ${D.min} tiles`); }
     else {
-      if (!r.enclosed) need.push('walls all round'); else if (!r.doors.size) need.push('a door');
+      if (!D.open) { if (!r.enclosed) need.push('walls all round'); else if (!r.doors.size) need.push('a door'); }
       for (const [k, n] of D.need) if ((r.obj[k] || 0) < n) need.push(n > 1 ? `${n} ${OBJ[OK[k]].n.toLowerCase()}s` : `a ${OBJ[OK[k]].n.toLowerCase()}`);
       if (D.max && r.tiles.length > D.max) need.push(`to be smaller (max ${D.max} tiles)`);
     }
@@ -989,6 +989,7 @@ function decide(p) {
   if (act !== 'Sleep' && (confined(p) || (dr && !['Yard', 'Shower', 'Visits'].includes(act) && !(act === 'Programs' && p.session)))) {
     if (act === 'Eat' && p.n.hunger < 80) p.n.hunger = 92;
     if (p.n.bladder < 50) return toilet(p);
+    if (p.n.hygiene < 45 && cellShower(p) != null) return shower(p);
     return idle(p, homeRoom(p)?.tiles, confined(p) ? (punActive(p, 'Psychiatric observation') ? 'Under psychiatric observation in their cell' : 'Confined to their cell (punishment)') : 'In their death row cell', 30);
   }
   if (act === 'Programs') { if (p.session) return classTask(p); return free(p); }
@@ -998,7 +999,7 @@ function decide(p) {
     p.forcedBubble = true; p.bubble = 'cross';
   }
   if (act === 'Sleep') return setTask(p, { kind: 'sleep', tile: p.home, label: 'Sleeping' });
-  if (act === 'Lockup') { if (p.n.bladder < 50) return toilet(p); return idle(p, homeRoom(p)?.tiles, 'Locked in their cell', 30); }
+  if (act === 'Lockup') { if (p.n.bladder < 50) return toilet(p); if (p.n.hygiene < 45 && cellShower(p) != null) return shower(p); return idle(p, homeRoom(p)?.tiles, 'Locked in their cell', 30); }
   if (act === 'Eat') return eat(p);
   if (act === 'Shower') { if (p.n.hygiene < 85 && shower(p)) return; if (dr) return idle(p, homeRoom(p)?.tiles, 'In their death row cell', 30); return free(p); }
   if (act === 'Yard') { if (punActive(p, 'No yard')) return free(p); if (yard(p)) return; p.bubble = 'ball'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, validRooms(R.YARD).length ? 'Yard time — no yard they are allowed into' : 'Stuck inside — no yard', 30); }
@@ -1006,7 +1007,9 @@ function decide(p) {
   return free(p);
 }
 function toilet(p) { const r = homeRoom(p), t = r ? objTiles([r], 'toilet')[0] : null; if (t == null) return idle(p, r?.tiles, 'Needs the toilet'); return setTask(p, { kind: 'toilet', tile: t, label: 'Using the toilet', dur: 3 }); }
-function shower(p) { const s = objs4(rooms4(R.SHOWERS), 'shower').filter(t => !taken(t, p)); if (!s.length) return false; return setTask(p, { kind: 'shower', tile: pick(s), label: 'Taking a shower', dur: 8 }); }
+// a shower in the inmate's own cell comes first, then any shower room they're allowed into
+function cellShower(p) { const r = homeRoom(p); return r ? objTiles([r], 'shower').filter(t => S.objS[t] === 2 && !taken(t, p))[0] : undefined; }
+function shower(p) { const own = cellShower(p); if (own != null) return setTask(p, { kind: 'shower', tile: own, label: 'Showering in their cell', dur: 8 }); const s = objs4(rooms4(R.SHOWERS), 'shower').filter(t => !taken(t, p)); if (!s.length) return false; return setTask(p, { kind: 'shower', tile: pick(s), label: 'Taking a shower', dur: 8 }); }
 function yard(p) {
   const y = rooms4(R.YARD); if (!y.length) return false;
   const gym = objTiles(y, 'weights').concat(objTiles(y, 'bench')).flatMap(t => freeNear(t, 'inmate', p).slice(0, 1));
@@ -2697,7 +2700,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 10 14:21 UTC</p>
+    <p class="mut small">Version: Dec 10 14:27 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
@@ -2715,7 +2718,7 @@ async function menuAction(a) {
   $('#titleBody').innerHTML = '<p class="mut">Connecting…</p>'; $('#title').classList.add('show');
   await Store.init(); showTitle();
 })();
-window.__pa = { setTplRot: r => { tplRot = r; }, TEMPLATES, tplAt, placeTemplate, planObj, OK, get servings() { return S.servings; }, toScreen: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cam.x + x * cam.s, y: r.top + cam.y + y * cam.s }; }, get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
+window.__pa = { planFloor, paintZone, setTplRot: r => { tplRot = r; }, TEMPLATES, tplAt, placeTemplate, planObj, OK, get servings() { return S.servings; }, toScreen: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cam.x + x * cam.s, y: r.top + cam.y + y * cam.s }; }, get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
 
 
 }
