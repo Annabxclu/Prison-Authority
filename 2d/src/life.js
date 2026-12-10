@@ -12,6 +12,10 @@ const actOf = (p, h = hourNow()) => regimeOf(p.rec && p.rec.cls)[h];
 const anyAct = (h, a) => S.regime[h] === a && inmates.some(p => p.rec && !(S.m.regimes || {})[p.rec.cls]) || inmates.some(p => housed(p) && actOf(p, h) === a);
 let cooks = [], doctors = [], visitors = [], visits = [];
 const sv = () => S.servings || (S.servings = {});
+const queuedAt = s => inmates.filter(p => p.task && p.task.kind === 'eat' && p.task.stage === 'queue' && p.task.serve === s).length;
+// the serving table with food on it (most first), otherwise the shortest queue
+function bestServe(serve) { return serve.slice().sort((a, b) => ((sv()[b] || 0) - queuedAt(b)) - ((sv()[a] || 0) - queuedAt(a)) || Math.random() - .5)[0]; }
+function queueSpot(s, p) { const inCan = new Set(validRooms(R.CANTEEN).flatMap(r => r.tiles)), stand = freeNear(s, 'inmate', p).filter(n => inCan.has(n)); return stand.length ? pick(stand) : nbrs(s).find(n => inCan.has(n) && !blocked(n, 'inmate')); }
 
 /* ---------- small helpers ---------- */
 const objTiles = (rs, k) => rs.flatMap(r => r.tiles.filter(t => S.objT[t] === OK[k] && S.objS[t] === 2));
@@ -82,7 +86,7 @@ function eat(p) {
   if (!can.length) { p.bubble = 'food'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, 'No canteen to eat in', 30); }
   if (p.n.hunger > 92) return idle(p, can.flatMap(r => r.tiles), 'Hanging around the canteen');
   const serve = objTiles(can, 'serving'); if (!serve.length) return idle(p, can.flatMap(r => r.tiles), 'No serving table in the canteen');
-  const inCan = new Set(can.flatMap(r => r.tiles)), s = pick(serve), stand = freeNear(s, 'inmate', p).filter(n => inCan.has(n)); const spot = stand.length ? pick(stand) : nbrs(s).find(n => inCan.has(n) && !blocked(n, 'inmate'));
+  const s = bestServe(serve), spot = queueSpot(s, p);
   return setTask(p, { kind: 'eat', stage: 'queue', serve: s, tile: spot ?? s, label: 'Queuing for food', dur: 15, jitter: true });
 }
 function free(p) {
@@ -124,7 +128,10 @@ function updateInmateLife(p, gm, hourChanged) {
     case 'eat':
       if (t.stage === 'queue') {
         if ((sv()[t.serve] || 0) > 0) { sv()[t.serve]--; p.hasTray = true; t.stage = 'seat'; const can = rooms.find(r => r.tiles.includes(t.serve)); const seats = can ? objTiles([can], 'table').flatMap(tb => freeNear(tb, 'inmate', p)) : []; t.tile = seats.length ? pick(seats) : tileOf(p); t.phase = 'go'; p.status = 'Taking their tray to a table'; goTo(p, t.tile, false); }
-        else { p.status = cooks.length ? 'Waiting for food to be served' : 'Waiting for food — no cooks'; p.bubble = 'food'; p.forcedBubble = true; }
+        else {
+          const other = objTiles(validRooms(R.CANTEEN), 'serving').find(s => s !== t.serve && (sv()[s] || 0) > 0);
+          if (other != null) { const spot = queueSpot(other, p); if (spot != null && goTo(p, spot, true)) { t.serve = other; t.tile = spot; t.phase = 'go'; p.status = 'Going to the serving table with food'; break; } }
+          p.status = cooks.length ? 'Waiting for food to be served' : 'Waiting for food — no cooks'; p.bubble = 'food'; p.forcedBubble = true; }
       } else { p.forcedBubble = false; p.status = 'Eating'; p.n.hunger += 5 * gm; if ((t.left -= gm) <= 0) { p.hasTray = false; p.n.hunger = Math.min(100, p.n.hunger); const can = validRooms(R.CANTEEN); idle(p, can.flatMap(r => r.tiles), 'Chatting in the canteen'); } }
       break;
   }
@@ -198,7 +205,7 @@ function updateCook(c, dt) {
     const want = eaters.length, have = Object.values(sv()).reduce((a, b) => a + b, 0) + cooks.filter(o => o.st !== 'idle').length * 8;
     if (soon && have < want) {
       const k = pick(kit), fridge = objTiles([k], 'fridge')[0], cooker = objTiles([k], 'cooker')[0];
-      c.job = { fridge, cooker, serve: pick(serve) }; const s = stand(fridge, c);
+      c.job = { fridge, cooker, serve: serve.slice().sort((a, b) => ((sv()[a] || 0) - queuedAt(a)) - ((sv()[b] || 0) - queuedAt(b)))[0] }; const s = stand(fridge, c);
       if (s != null && goTo(c, s)) { c.st = 'toFridge'; c.status = 'Getting ingredients from the fridge'; return; }
     }
     if (!c.path.length && Math.random() < dt * .3) goTo(c, randFree(kit[0].tiles) ?? tileOf(c), true);

@@ -56,6 +56,7 @@ function render(now) {
   for (const i of doorTiles) { const x = i % COLS, y = (i - x) / COLS; if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue; const p = center(i); const open = S.doorS[i] === 2 && !S.locked[i] && people.some(a => Math.abs(a.x - p.x) < T * 1.05 && Math.abs(a.y - p.y) < T * 1.05); drawDoor(c, i, x * T, y * T, open); }
   for (const j of S.jobs) if (j.prog > 0) { const x = (j.i % COLS) * T, y = Math.floor(j.i / COLS) * T; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x + 3, y - 6, T - 6, 5); c.fillStyle = '#f5c518'; c.fillRect(x + 3, y - 6, (T - 6) * j.prog, 5); }
   for (const p of S.pallets) drawPallet(c, p);
+  for (const k in (S.servings || {})) { const n = S.servings[k]; if (!n || S.objT[k] !== OK.serving) continue; const x = (k % COLS) * T + T - 4, y = Math.floor(k / COLS) * T + 2; c.fillStyle = '#1f6f43'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = "700 10px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + .5); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
   for (const p of inmates) if (p.searchProg > 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(p.x - 14, p.y - 26, 28, 5); c.fillStyle = p.sick ? '#8fe0a0' : '#7fb3ff'; c.fillRect(p.x - 14, p.y - 26, 28 * p.searchProg, 5); }
   drawVehicles(c);
   for (const d of dust) { c.fillStyle = d.steam ? `rgba(235,242,248,${d.life})` : `rgba(210,200,180,${d.life})`; c.beginPath(); c.arc(d.x, d.y, d.r * (1.6 - d.life), 0, 7); c.fill(); }
