@@ -885,6 +885,9 @@ const NEEDS = [['hunger', 'Hunger', 'food'], ['sleep', 'Sleep', 'sleep'], ['hygi
 const freshNeeds = () => ({ hunger: 55 + Math.random() * 30, sleep: 60 + Math.random() * 30, hygiene: 40 + Math.random() * 40, bladder: 50 + Math.random() * 40, rec: 40 + Math.random() * 40, family: 30 + Math.random() * 50, health: 100 });
 const hourNow = () => Math.floor((S.tmin % 1440) / 60);
 const actNow = () => S.regime[hourNow()];
+const regimeOf = cls => (S.m && S.m.regimes && cls && S.m.regimes[cls]) || S.regime;
+const actOf = (p, h = hourNow()) => regimeOf(p.rec && p.rec.cls)[h];
+const anyAct = (h, a) => S.regime[h] === a && inmates.some(p => p.rec && !(S.m.regimes || {})[p.rec.cls]) || inmates.some(p => housed(p) && actOf(p, h) === a);
 let cooks = [], doctors = [], visitors = [], visits = [];
 const sv = () => S.servings || (S.servings = {});
 
@@ -917,7 +920,7 @@ function setTask(p, t) {
 }
 function idle(p, tiles, label, dur) { const t = tiles && tiles.length ? randFree(tiles) : null; return setTask(p, { kind: 'idle', tile: t ?? inCell(p), label, dur: dur || 20, jitter: true }); }
 function decide(p) {
-  const act = actNow(); p.act = act; p.hasTray = false;
+  const act = actOf(p); p.act = act; p.hasTray = false;
   if (p.sol != null && punActive(p, 'Solitary')) {
     const r = roomAt(tileOf(p));
     if (r && r.tiles.includes(p.sol)) { if (act === 'Eat' && p.n.hunger < 80) { p.n.hunger = 95; } p.n.bladder = Math.max(p.n.bladder, 60); return setTask(p, { kind: act === 'Sleep' ? 'sleep' : 'idle', tile: act === 'Sleep' ? tileOf(p) : (randFree(r.tiles) ?? tileOf(p)), label: 'In solitary confinement', dur: 30, jitter: act !== 'Sleep' }); }
@@ -981,7 +984,7 @@ function updateInmateLife(p, gm, hourChanged) {
   updateNeeds(p, gm);
   if (p.alarmUntil > S.tmin) { p.bubble = '!'; p.forcedBubble = true; } else if (p.alarmUntil) { p.alarmUntil = 0; p.forcedBubble = false; }
   if (p.visit) { p.status = p.visit.on ? 'Visit from family' : 'Waiting for their visitor'; return; }
-  const act = actNow();
+  const act = actOf(p);
   if (!p.task || (hourChanged && act !== p.act) || p.redo) { if (decideBudget-- > 0) { p.redo = false; decide(p); } else p.redo = true; return; }
   const t = p.task;
   if (t.kind === 'stuck') { if (S.tmin >= t.until) p.redo = true; return; }
@@ -1008,10 +1011,11 @@ function updateInmateLife(p, gm, hourChanged) {
 /* ---------- Guards: intake searches, cell doors, patrols ---------- */
 let doorWant = new Map(), doorScan = 0; const unlockReq = new Map();
 function scanDoors() {
-  const act = actNow(), lockTime = act === 'Sleep' || act === 'Lockup'; doorWant = new Map();
+  doorWant = new Map();
   for (const r of validRooms(R.CELL)) {
     const occ = inmates.filter(p => p.processed !== false && r.beds.includes(p.home));
-    const want = lockTime || occ.some(p => confined(p) || (p.rec.cls === 'DeathRow' && !['Yard', 'Shower', 'Visits', 'Programs'].includes(act)));
+    const lockTime = occ.length > 0 && occ.every(p => ['Sleep', 'Lockup'].includes(actOf(p)));
+    const want = lockTime || occ.some(p => confined(p) || (p.rec.cls === 'DeathRow' && !['Yard', 'Shower', 'Visits', 'Programs'].includes(actOf(p))));
     for (const d of r.doors) {
       if (S.doorT[d] !== 2) continue;
       const allIn = occ.length > 0 && occ.every(p => r.tiles.includes(tileOf(p)) && !p.path.length);
@@ -1068,8 +1072,8 @@ function updateCook(c, dt) {
   if (c.st === 'idle') {
     if (!kit.length || !serve.length) { c.status = !kit.length ? 'No working kitchen (cooker, fridge, sink)' : 'No serving table in a working canteen'; c.bubble = '?'; return; }
     c.bubble = null;
-    const soon = S.regime[h] === 'Eat' || S.regime[(h + 1) % 24] === 'Eat';
-    const want = inmates.filter(p => p.processed !== false).length, have = Object.values(sv()).reduce((a, b) => a + b, 0) + cooks.filter(o => o.st !== 'idle').length * 8;
+    const eaters = inmates.filter(p => housed(p) && (actOf(p, h) === 'Eat' || actOf(p, (h + 1) % 24) === 'Eat')), soon = eaters.length > 0;
+    const want = eaters.length, have = Object.values(sv()).reduce((a, b) => a + b, 0) + cooks.filter(o => o.st !== 'idle').length * 8;
     if (soon && have < want) {
       const k = pick(kit), fridge = objTiles([k], 'fridge')[0], cooker = objTiles([k], 'cooker')[0];
       c.job = { fridge, cooker, serve: pick(serve) }; const s = stand(fridge, c);
@@ -1110,12 +1114,13 @@ function dailyIllness() { let n = 0; for (const p of inmates) if (p.processed !=
 const SHIRTS = ['#c0392b', '#2e86c1', '#27ae60', '#8e44ad', '#d35400', '#566573', '#f1c40f', '#16a085'];
 function startVisits() {
   for (const r of validRooms(R.VISITATION)) for (const tb of objTiles([r], 'table')) {
+    if (visits.some(v => !v.done && v.table === tb)) continue;
     const sides = nbrs(tb).filter(t => r.tiles.includes(t) && !blocked(t, 'inmate')); if (sides.length < 2) continue;
-    const p = inmates.filter(x => housed(x) && !x.visit && !x.sick && x.home != null && !punActive(x, 'No visits') && !x.sol && !confined(x) && !busyInmate(x)).sort((a, b) => a.n.family - b.n.family)[0];
+    const p = inmates.filter(x => housed(x) && actOf(x) === 'Visits' && !x.visit && !x.sick && x.home != null && !punActive(x, 'No visits') && !x.sol && !confined(x) && !busyInmate(x)).sort((a, b) => a.n.family - b.n.family)[0];
     if (!p || p.n.family > 85) return;
     const v = person('visitor', (Math.random() < .5 ? 1 : COLS - 2) * T, (BUILD_ROWS + .5) * T); v.shirt = pick(SHIRTS);
     if (!goTo(v, sides[0], false)) continue;
-    const vis = { p, v, left: 25, on: false }; p.visit = vis; p.visitedToday = true; v.visit = vis; visitors.push(v); visits.push(vis);
+    const vis = { p, v, left: 25, on: false, table: tb }; p.visit = vis; p.visitedToday = true; v.visit = vis; visitors.push(v); visits.push(vis);
     p.task = { kind: 'visit', tile: sides[1], phase: 'go' }; if (!goTo(p, sides[1], false)) { endVisit(vis); continue; }
   }
 }
@@ -1123,7 +1128,7 @@ function endVisit(vis) { vis.done = true; vis.p.visit = null; vis.p.redo = true;
 function updateVisits(gm) {
   for (const vis of visits) {
     if (vis.done) continue;
-    if (actNow() !== 'Visits') { endVisit(vis); continue; }
+    if (actOf(vis.p) !== 'Visits') { endVisit(vis); continue; }
     if (!vis.p.path.length && !vis.v.path.length) { vis.on = true; vis.v.status = `Visiting ${vis.p.name}`; vis.left -= gm; vis.p.n.family += 2.5 * gm; vis.v.dir = Math.atan2(vis.p.y - vis.v.y, vis.p.x - vis.v.x); vis.p.dir = vis.v.dir + Math.PI; if (vis.left <= 0) endVisit(vis); }
     else vis.v.status = `Coming to visit ${vis.p.name}`;
   }
@@ -1134,9 +1139,9 @@ function updateVisits(gm) {
 /* ---------- Hour change ---------- */
 let lastHourSeen = -1;
 function onHour(h) {
-  const prev = S.regime[(h + 23) % 24], act = S.regime[h];
-  if (prev === 'Eat' && act !== 'Eat') S.servings = {};
-  if (act === 'Visits' && prev !== 'Visits') startVisits();
+  const ph = (h + 23) % 24;
+  if (anyAct(ph, 'Eat') && !anyAct(h, 'Eat')) S.servings = {};
+  if (anyAct(h, 'Visits')) startVisits();
   onHourManage(h);
 }
 
@@ -1324,9 +1329,8 @@ function logIncident(type, p, others, desc, punishOthers) {
 }
 function eligibleInc(p) { return housed(p) && p.home != null && !busyInmate(p) && !p.sol && !p.sick && !(p.task && p.task.kind === 'sleep'); }
 function rollIncidents() {
-  if (actNow() === 'Sleep') return;
   for (const p of inmates) {
-    if (!eligibleInc(p)) continue; const r = p.rec;
+    if (!eligibleInc(p) || actOf(p) === 'Sleep') continue; const r = p.rec;
     let rate = .004 * CLS_MULT[r.cls] * r.traits.reduce((m, t) => m * TRAITS[t].inc, 1) * ((p.mood || 60) < 30 ? 3 : (p.mood || 60) < 50 ? 1.6 : .7) * (r.beh < 40 ? 1.5 : 1);
     if (r.cls === 'Insane' && r.psych < 45) rate += .035 * (45 - r.psych) / 45;
     if (confined(p)) rate *= .4;
@@ -1503,7 +1507,7 @@ function seatsIn(r) {
 function startSessions() {
   endSessions();
   const pool = { teacher: teachers.slice(), psychologist: psychologists.slice(), psychiatrist: psychiatrists.slice() };
-  const want = inmates.filter(p => housed(p) && p.home != null && p.rec.prog && !p.sol && !confined(p) && !busyInmate(p) && !p.sick);
+  const want = inmates.filter(p => housed(p) && actOf(p) === 'Programs' && p.home != null && p.rec.prog && !p.sol && !confined(p) && !busyInmate(p) && !p.sick);
   for (const room of validRooms(9).concat(validRooms(8))) {
     const seats = seatsIn(room); if (!seats.length) continue;
     const counts = {}; for (const p of want) if (!p.session && PROGS[p.rec.prog].room === room.zone) counts[p.rec.prog] = (counts[p.rec.prog] || 0) + 1;
@@ -1634,10 +1638,9 @@ function newDay(day) {
 }
 function onHourManage(h) {
   rollIncidents();
-  const act = S.regime[h], prev = S.regime[(h + 23) % 24];
-  if (act === 'Programs' && prev !== 'Programs') startSessions();
-  else if (act === 'Programs' && sessions.length === 0) startSessions();
-  if (act !== 'Programs' && sessions.length) endSessions();
+  const ph = (h + 23) % 24, now = inmates.filter(p => housed(p) && actOf(p, h) === 'Programs'), fresh = now.some(p => actOf(p, ph) !== 'Programs');
+  if (now.length && (fresh || !sessions.length)) startSessions();
+  else if (!now.length && sessions.length) endSessions();
   if (h === 10) holdHearings(false);
   if (h === 14 && S.m.wantShake) { S.m.wantShake = false; startShakedown(false); }
 }
@@ -1841,15 +1844,29 @@ let toastT = 0;
 toastFn = m => { pushAlert(m); const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3600); };
 
 /* ---------- Regime and report ---------- */
+let regTab = 'default';
 function openRegime() {
-  const cells = S.regime.map((a, h) => `<button class="rg" data-rg="${h}" style="background:${ACT_COL[a]}"><span>${String(h).padStart(2, '0')}:00</span>${a}</button>`).join('');
-  openSheet(`<h2>Daily regime</h2><p class="mut small">Tap an hour to change what inmates do. Guards lock cell doors for Sleep and Lockup and unlock them otherwise.</p><div class="rgrid">${cells}</div>
-    <div class="legend">${ACTS.map(a => `<span><i style="background:${ACT_COL[a]}"></i>${a}: ${ACT_TXT[a]}</span>`).join('')}</div>
-    <div class="row" style="margin-top:10px"><button class="btn" data-rgreset="1">Reset to default</button></div>`);
+  const R2 = S.m.regimes || (S.m.regimes = {}), own = regTab !== 'default' && R2[regTab], reg = regTab === 'default' ? S.regime : own;
+  const tabsH = `<div class="tabs">${[['default', 'Default']].concat(CLS.map(c => [c, CLS_S[c]])).map(([k, l]) => `<button data-rtb="${k}" class="${regTab === k ? 'on' : ''}">${l}${k !== 'default' && R2[k] ? ' •' : ''}</button>`).join('')}</div>`;
+  let body;
+  if (regTab !== 'default' && !own) body = `<p><b>${CLS_L[regTab]}</b> follows the default schedule.</p><div class="row"><button class="btn pri" data-rgown="1">Give ${CLS_L[regTab].toLowerCase()} its own schedule</button></div>`;
+  else {
+    const who = regTab === 'default' ? `Every class without its own schedule${CLS.some(c => R2[c]) ? ` (all except ${CLS.filter(c => R2[c]).map(c => CLS_S[c]).join(', ')})` : ''}` : CLS_L[regTab];
+    body = `<p class="mut small"><b>${who}</b>. Tap an hour to change it. Guards lock cell doors when everyone in the cell is on Sleep or Lockup.</p><div class="rgrid">${reg.map((a, h) => `<button class="rg" data-rg="${h}" style="background:${ACT_COL[a]}"><span>${String(h).padStart(2, '0')}:00</span>${a}</button>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><button class="btn" data-rgreset="1">Reset to the standard day</button>${regTab !== 'default' ? '<button class="btn" data-rgdrop="1">Use the default schedule instead</button>' : ''}</div>`;
+  }
+  openSheet(`<h2>Daily regime</h2><p class="mut small">Each security class can have its own day — for example keep maximum security in the yard while minimum security eats, so they never mix. A dot marks classes with their own schedule.</p>${tabsH}${body}
+    <div class="legend">${ACTS.map(a => `<span><i style="background:${ACT_COL[a]}"></i>${a}: ${ACT_TXT[a]}</span>`).join('')}</div>`);
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-rg],[data-rgreset]'); if (!b) return;
-  if (b.dataset.rgreset) S.regime = defaultRegime(); else { const h = +b.dataset.rg; S.regime[h] = ACTS[(ACTS.indexOf(S.regime[h]) + 1) % ACTS.length]; }
+  const b = e.target.closest('[data-rg],[data-rgreset],[data-rtb],[data-rgown],[data-rgdrop]'); if (!b) return;
+  const R2 = S.m.regimes || (S.m.regimes = {});
+  if (b.dataset.rtb) regTab = b.dataset.rtb;
+  else if (b.dataset.rgown) R2[regTab] = S.regime.slice();
+  else if (b.dataset.rgdrop) delete R2[regTab];
+  else { const reg = regTab === 'default' ? S.regime : R2[regTab]; if (!reg) return;
+    if (b.dataset.rgreset) { const d = defaultRegime(); for (let h = 0; h < 24; h++) reg[h] = d[h]; }
+    else { const h = +b.dataset.rg; reg[h] = ACTS[(ACTS.indexOf(reg[h]) + 1) % ACTS.length]; } }
   inmates.forEach(p => p.redo = true); markDirty(); openRegime();
 });
 
@@ -1987,7 +2004,7 @@ function reportOverview() {
   if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'teacher') && !teachers.length) warn.push('Inmates signed up for classes — hire a teacher.');
   if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'psychologist') && !psychologists.length) warn.push('Inmates signed up for therapy — hire a psychologist.');
   if (live.some(p => p.rec.cls === 'Insane' || p.rec.cls === 'DeathRow') && !psychiatrists.length) warn.push('Death row and criminally insane inmates need a psychiatrist.');
-  if (!S.regime.includes('Programs') && live.some(p => p.rec.prog)) warn.push('Your regime has no Programs hours, so classes never run.');
+  for (const c of CLS) if (live.some(p => p.rec.cls === c && p.rec.prog) && !regimeOf(c).includes('Programs')) warn.push(`The ${CLS_L[c].toLowerCase()} regime has no Programs hours, so their classes never run.`);
   if (inmates.some(p => p.home == null && housed(p))) warn.push(`${inmates.filter(p => p.home == null && housed(p)).length} inmate(s) have no bed that accepts their class — check cell security.`);
   const sick = inmates.filter(p => p.sick).length, waiting = inmates.filter(p => p.processed === false).length, today = S.m.day.incN || 0;
   const rt = rating();

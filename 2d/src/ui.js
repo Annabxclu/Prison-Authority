@@ -179,14 +179,28 @@ let toastT = 0;
 toastFn = m => { pushAlert(m); const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3600); };
 
 /* ---------- Regime and report ---------- */
+let regTab = 'default';
 function openRegime() {
-  const cells = S.regime.map((a, h) => `<button class="rg" data-rg="${h}" style="background:${ACT_COL[a]}"><span>${String(h).padStart(2, '0')}:00</span>${a}</button>`).join('');
-  openSheet(`<h2>Daily regime</h2><p class="mut small">Tap an hour to change what inmates do. Guards lock cell doors for Sleep and Lockup and unlock them otherwise.</p><div class="rgrid">${cells}</div>
-    <div class="legend">${ACTS.map(a => `<span><i style="background:${ACT_COL[a]}"></i>${a}: ${ACT_TXT[a]}</span>`).join('')}</div>
-    <div class="row" style="margin-top:10px"><button class="btn" data-rgreset="1">Reset to default</button></div>`);
+  const R2 = S.m.regimes || (S.m.regimes = {}), own = regTab !== 'default' && R2[regTab], reg = regTab === 'default' ? S.regime : own;
+  const tabsH = `<div class="tabs">${[['default', 'Default']].concat(CLS.map(c => [c, CLS_S[c]])).map(([k, l]) => `<button data-rtb="${k}" class="${regTab === k ? 'on' : ''}">${l}${k !== 'default' && R2[k] ? ' •' : ''}</button>`).join('')}</div>`;
+  let body;
+  if (regTab !== 'default' && !own) body = `<p><b>${CLS_L[regTab]}</b> follows the default schedule.</p><div class="row"><button class="btn pri" data-rgown="1">Give ${CLS_L[regTab].toLowerCase()} its own schedule</button></div>`;
+  else {
+    const who = regTab === 'default' ? `Every class without its own schedule${CLS.some(c => R2[c]) ? ` (all except ${CLS.filter(c => R2[c]).map(c => CLS_S[c]).join(', ')})` : ''}` : CLS_L[regTab];
+    body = `<p class="mut small"><b>${who}</b>. Tap an hour to change it. Guards lock cell doors when everyone in the cell is on Sleep or Lockup.</p><div class="rgrid">${reg.map((a, h) => `<button class="rg" data-rg="${h}" style="background:${ACT_COL[a]}"><span>${String(h).padStart(2, '0')}:00</span>${a}</button>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><button class="btn" data-rgreset="1">Reset to the standard day</button>${regTab !== 'default' ? '<button class="btn" data-rgdrop="1">Use the default schedule instead</button>' : ''}</div>`;
+  }
+  openSheet(`<h2>Daily regime</h2><p class="mut small">Each security class can have its own day — for example keep maximum security in the yard while minimum security eats, so they never mix. A dot marks classes with their own schedule.</p>${tabsH}${body}
+    <div class="legend">${ACTS.map(a => `<span><i style="background:${ACT_COL[a]}"></i>${a}: ${ACT_TXT[a]}</span>`).join('')}</div>`);
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-rg],[data-rgreset]'); if (!b) return;
-  if (b.dataset.rgreset) S.regime = defaultRegime(); else { const h = +b.dataset.rg; S.regime[h] = ACTS[(ACTS.indexOf(S.regime[h]) + 1) % ACTS.length]; }
+  const b = e.target.closest('[data-rg],[data-rgreset],[data-rtb],[data-rgown],[data-rgdrop]'); if (!b) return;
+  const R2 = S.m.regimes || (S.m.regimes = {});
+  if (b.dataset.rtb) regTab = b.dataset.rtb;
+  else if (b.dataset.rgown) R2[regTab] = S.regime.slice();
+  else if (b.dataset.rgdrop) delete R2[regTab];
+  else { const reg = regTab === 'default' ? S.regime : R2[regTab]; if (!reg) return;
+    if (b.dataset.rgreset) { const d = defaultRegime(); for (let h = 0; h < 24; h++) reg[h] = d[h]; }
+    else { const h = +b.dataset.rg; reg[h] = ACTS[(ACTS.indexOf(reg[h]) + 1) % ACTS.length]; } }
   inmates.forEach(p => p.redo = true); markDirty(); openRegime();
 });

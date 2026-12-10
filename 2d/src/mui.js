@@ -132,7 +132,7 @@ function reportOverview() {
   if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'teacher') && !teachers.length) warn.push('Inmates signed up for classes — hire a teacher.');
   if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'psychologist') && !psychologists.length) warn.push('Inmates signed up for therapy — hire a psychologist.');
   if (live.some(p => p.rec.cls === 'Insane' || p.rec.cls === 'DeathRow') && !psychiatrists.length) warn.push('Death row and criminally insane inmates need a psychiatrist.');
-  if (!S.regime.includes('Programs') && live.some(p => p.rec.prog)) warn.push('Your regime has no Programs hours, so classes never run.');
+  for (const c of CLS) if (live.some(p => p.rec.cls === c && p.rec.prog) && !regimeOf(c).includes('Programs')) warn.push(`The ${CLS_L[c].toLowerCase()} regime has no Programs hours, so their classes never run.`);
   if (inmates.some(p => p.home == null && housed(p))) warn.push(`${inmates.filter(p => p.home == null && housed(p)).length} inmate(s) have no bed that accepts their class — check cell security.`);
   const sick = inmates.filter(p => p.sick).length, waiting = inmates.filter(p => p.processed === false).length, today = S.m.day.incN || 0;
   const rt = rating();

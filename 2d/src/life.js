@@ -7,6 +7,9 @@ const NEEDS = [['hunger', 'Hunger', 'food'], ['sleep', 'Sleep', 'sleep'], ['hygi
 const freshNeeds = () => ({ hunger: 55 + Math.random() * 30, sleep: 60 + Math.random() * 30, hygiene: 40 + Math.random() * 40, bladder: 50 + Math.random() * 40, rec: 40 + Math.random() * 40, family: 30 + Math.random() * 50, health: 100 });
 const hourNow = () => Math.floor((S.tmin % 1440) / 60);
 const actNow = () => S.regime[hourNow()];
+const regimeOf = cls => (S.m && S.m.regimes && cls && S.m.regimes[cls]) || S.regime;
+const actOf = (p, h = hourNow()) => regimeOf(p.rec && p.rec.cls)[h];
+const anyAct = (h, a) => S.regime[h] === a && inmates.some(p => p.rec && !(S.m.regimes || {})[p.rec.cls]) || inmates.some(p => housed(p) && actOf(p, h) === a);
 let cooks = [], doctors = [], visitors = [], visits = [];
 const sv = () => S.servings || (S.servings = {});
 
@@ -39,7 +42,7 @@ function setTask(p, t) {
 }
 function idle(p, tiles, label, dur) { const t = tiles && tiles.length ? randFree(tiles) : null; return setTask(p, { kind: 'idle', tile: t ?? inCell(p), label, dur: dur || 20, jitter: true }); }
 function decide(p) {
-  const act = actNow(); p.act = act; p.hasTray = false;
+  const act = actOf(p); p.act = act; p.hasTray = false;
   if (p.sol != null && punActive(p, 'Solitary')) {
     const r = roomAt(tileOf(p));
     if (r && r.tiles.includes(p.sol)) { if (act === 'Eat' && p.n.hunger < 80) { p.n.hunger = 95; } p.n.bladder = Math.max(p.n.bladder, 60); return setTask(p, { kind: act === 'Sleep' ? 'sleep' : 'idle', tile: act === 'Sleep' ? tileOf(p) : (randFree(r.tiles) ?? tileOf(p)), label: 'In solitary confinement', dur: 30, jitter: act !== 'Sleep' }); }
@@ -103,7 +106,7 @@ function updateInmateLife(p, gm, hourChanged) {
   updateNeeds(p, gm);
   if (p.alarmUntil > S.tmin) { p.bubble = '!'; p.forcedBubble = true; } else if (p.alarmUntil) { p.alarmUntil = 0; p.forcedBubble = false; }
   if (p.visit) { p.status = p.visit.on ? 'Visit from family' : 'Waiting for their visitor'; return; }
-  const act = actNow();
+  const act = actOf(p);
   if (!p.task || (hourChanged && act !== p.act) || p.redo) { if (decideBudget-- > 0) { p.redo = false; decide(p); } else p.redo = true; return; }
   const t = p.task;
   if (t.kind === 'stuck') { if (S.tmin >= t.until) p.redo = true; return; }
@@ -130,10 +133,11 @@ function updateInmateLife(p, gm, hourChanged) {
 /* ---------- Guards: intake searches, cell doors, patrols ---------- */
 let doorWant = new Map(), doorScan = 0; const unlockReq = new Map();
 function scanDoors() {
-  const act = actNow(), lockTime = act === 'Sleep' || act === 'Lockup'; doorWant = new Map();
+  doorWant = new Map();
   for (const r of validRooms(R.CELL)) {
     const occ = inmates.filter(p => p.processed !== false && r.beds.includes(p.home));
-    const want = lockTime || occ.some(p => confined(p) || (p.rec.cls === 'DeathRow' && !['Yard', 'Shower', 'Visits', 'Programs'].includes(act)));
+    const lockTime = occ.length > 0 && occ.every(p => ['Sleep', 'Lockup'].includes(actOf(p)));
+    const want = lockTime || occ.some(p => confined(p) || (p.rec.cls === 'DeathRow' && !['Yard', 'Shower', 'Visits', 'Programs'].includes(actOf(p))));
     for (const d of r.doors) {
       if (S.doorT[d] !== 2) continue;
       const allIn = occ.length > 0 && occ.every(p => r.tiles.includes(tileOf(p)) && !p.path.length);
@@ -190,8 +194,8 @@ function updateCook(c, dt) {
   if (c.st === 'idle') {
     if (!kit.length || !serve.length) { c.status = !kit.length ? 'No working kitchen (cooker, fridge, sink)' : 'No serving table in a working canteen'; c.bubble = '?'; return; }
     c.bubble = null;
-    const soon = S.regime[h] === 'Eat' || S.regime[(h + 1) % 24] === 'Eat';
-    const want = inmates.filter(p => p.processed !== false).length, have = Object.values(sv()).reduce((a, b) => a + b, 0) + cooks.filter(o => o.st !== 'idle').length * 8;
+    const eaters = inmates.filter(p => housed(p) && (actOf(p, h) === 'Eat' || actOf(p, (h + 1) % 24) === 'Eat')), soon = eaters.length > 0;
+    const want = eaters.length, have = Object.values(sv()).reduce((a, b) => a + b, 0) + cooks.filter(o => o.st !== 'idle').length * 8;
     if (soon && have < want) {
       const k = pick(kit), fridge = objTiles([k], 'fridge')[0], cooker = objTiles([k], 'cooker')[0];
       c.job = { fridge, cooker, serve: pick(serve) }; const s = stand(fridge, c);
@@ -232,12 +236,13 @@ function dailyIllness() { let n = 0; for (const p of inmates) if (p.processed !=
 const SHIRTS = ['#c0392b', '#2e86c1', '#27ae60', '#8e44ad', '#d35400', '#566573', '#f1c40f', '#16a085'];
 function startVisits() {
   for (const r of validRooms(R.VISITATION)) for (const tb of objTiles([r], 'table')) {
+    if (visits.some(v => !v.done && v.table === tb)) continue;
     const sides = nbrs(tb).filter(t => r.tiles.includes(t) && !blocked(t, 'inmate')); if (sides.length < 2) continue;
-    const p = inmates.filter(x => housed(x) && !x.visit && !x.sick && x.home != null && !punActive(x, 'No visits') && !x.sol && !confined(x) && !busyInmate(x)).sort((a, b) => a.n.family - b.n.family)[0];
+    const p = inmates.filter(x => housed(x) && actOf(x) === 'Visits' && !x.visit && !x.sick && x.home != null && !punActive(x, 'No visits') && !x.sol && !confined(x) && !busyInmate(x)).sort((a, b) => a.n.family - b.n.family)[0];
     if (!p || p.n.family > 85) return;
     const v = person('visitor', (Math.random() < .5 ? 1 : COLS - 2) * T, (BUILD_ROWS + .5) * T); v.shirt = pick(SHIRTS);
     if (!goTo(v, sides[0], false)) continue;
-    const vis = { p, v, left: 25, on: false }; p.visit = vis; p.visitedToday = true; v.visit = vis; visitors.push(v); visits.push(vis);
+    const vis = { p, v, left: 25, on: false, table: tb }; p.visit = vis; p.visitedToday = true; v.visit = vis; visitors.push(v); visits.push(vis);
     p.task = { kind: 'visit', tile: sides[1], phase: 'go' }; if (!goTo(p, sides[1], false)) { endVisit(vis); continue; }
   }
 }
@@ -245,7 +250,7 @@ function endVisit(vis) { vis.done = true; vis.p.visit = null; vis.p.redo = true;
 function updateVisits(gm) {
   for (const vis of visits) {
     if (vis.done) continue;
-    if (actNow() !== 'Visits') { endVisit(vis); continue; }
+    if (actOf(vis.p) !== 'Visits') { endVisit(vis); continue; }
     if (!vis.p.path.length && !vis.v.path.length) { vis.on = true; vis.v.status = `Visiting ${vis.p.name}`; vis.left -= gm; vis.p.n.family += 2.5 * gm; vis.v.dir = Math.atan2(vis.p.y - vis.v.y, vis.p.x - vis.v.x); vis.p.dir = vis.v.dir + Math.PI; if (vis.left <= 0) endVisit(vis); }
     else vis.v.status = `Coming to visit ${vis.p.name}`;
   }
@@ -256,8 +261,8 @@ function updateVisits(gm) {
 /* ---------- Hour change ---------- */
 let lastHourSeen = -1;
 function onHour(h) {
-  const prev = S.regime[(h + 23) % 24], act = S.regime[h];
-  if (prev === 'Eat' && act !== 'Eat') S.servings = {};
-  if (act === 'Visits' && prev !== 'Visits') startVisits();
+  const ph = (h + 23) % 24;
+  if (anyAct(ph, 'Eat') && !anyAct(h, 'Eat')) S.servings = {};
+  if (anyAct(h, 'Visits')) startVisits();
   onHourManage(h);
 }

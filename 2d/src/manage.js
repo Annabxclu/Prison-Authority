@@ -182,9 +182,8 @@ function logIncident(type, p, others, desc, punishOthers) {
 }
 function eligibleInc(p) { return housed(p) && p.home != null && !busyInmate(p) && !p.sol && !p.sick && !(p.task && p.task.kind === 'sleep'); }
 function rollIncidents() {
-  if (actNow() === 'Sleep') return;
   for (const p of inmates) {
-    if (!eligibleInc(p)) continue; const r = p.rec;
+    if (!eligibleInc(p) || actOf(p) === 'Sleep') continue; const r = p.rec;
     let rate = .004 * CLS_MULT[r.cls] * r.traits.reduce((m, t) => m * TRAITS[t].inc, 1) * ((p.mood || 60) < 30 ? 3 : (p.mood || 60) < 50 ? 1.6 : .7) * (r.beh < 40 ? 1.5 : 1);
     if (r.cls === 'Insane' && r.psych < 45) rate += .035 * (45 - r.psych) / 45;
     if (confined(p)) rate *= .4;
@@ -361,7 +360,7 @@ function seatsIn(r) {
 function startSessions() {
   endSessions();
   const pool = { teacher: teachers.slice(), psychologist: psychologists.slice(), psychiatrist: psychiatrists.slice() };
-  const want = inmates.filter(p => housed(p) && p.home != null && p.rec.prog && !p.sol && !confined(p) && !busyInmate(p) && !p.sick);
+  const want = inmates.filter(p => housed(p) && actOf(p) === 'Programs' && p.home != null && p.rec.prog && !p.sol && !confined(p) && !busyInmate(p) && !p.sick);
   for (const room of validRooms(9).concat(validRooms(8))) {
     const seats = seatsIn(room); if (!seats.length) continue;
     const counts = {}; for (const p of want) if (!p.session && PROGS[p.rec.prog].room === room.zone) counts[p.rec.prog] = (counts[p.rec.prog] || 0) + 1;
@@ -492,10 +491,9 @@ function newDay(day) {
 }
 function onHourManage(h) {
   rollIncidents();
-  const act = S.regime[h], prev = S.regime[(h + 23) % 24];
-  if (act === 'Programs' && prev !== 'Programs') startSessions();
-  else if (act === 'Programs' && sessions.length === 0) startSessions();
-  if (act !== 'Programs' && sessions.length) endSessions();
+  const ph = (h + 23) % 24, now = inmates.filter(p => housed(p) && actOf(p, h) === 'Programs'), fresh = now.some(p => actOf(p, ph) !== 'Programs');
+  if (now.length && (fresh || !sessions.length)) startSessions();
+  else if (!now.length && sessions.length) endSessions();
   if (h === 10) holdHearings(false);
   if (h === 14 && S.m.wantShake) { S.m.wantShake = false; startShakedown(false); }
 }
