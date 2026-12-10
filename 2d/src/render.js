@@ -75,7 +75,7 @@ function render(now) {
   // room labels at screen size
   ctx.font = "600 12px 'IBM Plex Sans',sans-serif"; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   if (cam.s > .45) for (const r of rooms) {
-    if (!r.zone) continue; const sx = cam.x + r.cx * cam.s, sy = cam.y + r.cy * cam.s; if (sx < -120 || sy < -30 || sx > v.w + 120 || sy > v.h + 30) continue;
+    if (!r.zone || (r.valid && tool !== 'zone' && selected !== r)) continue; const sx = cam.x + r.cx * cam.s, sy = cam.y + r.cy * cam.s; if (sx < -120 || sy < -30 || sx > v.w + 120 || sy > v.h + 30) continue;
     const Z = ROOMS[r.zone]; let t = Z.n + (r.valid ? ' ✓' : ' · needs ' + r.need[0]);
     if (r.valid && r.zone === R.CANTEEN) t += ` ${(r.obj.table || 0) * 4} seats`;
     const tw = ctx.measureText(t).width; ctx.fillStyle = r.valid ? 'rgba(18,60,30,.88)' : 'rgba(90,24,24,.88)'; rr(ctx, sx - tw / 2 - 7, sy - 10, tw + 14, 20, 6); ctx.fill();

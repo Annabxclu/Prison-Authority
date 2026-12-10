@@ -26,7 +26,7 @@ function toolIcon(t) { if (t === 'wall') return sub.wall === 2 ? ICONS.fence : I
 function hintText() {
   const two = ' Two fingers (or right-drag) move the map.';
   switch (tool) {
-    case 'look': return 'Look: tap a person or a room for details. Drag to move around, pinch or scroll to zoom.';
+    case 'look': return 'Look: tap a person or a room for details. Red labels show rooms that still need something. Drag to move around, pinch or scroll to zoom.';
     case 'found': return `Building: drag a rectangle to lay a concrete floor with brick walls around it (${fmt(FLOORS[1].c)}/tile + ${fmt(WALLS[1].c)}/wall).` + two;
     case 'wall': return `${WALLS[sub.wall].n}: drag a rectangle for its outline, or a straight line. ${fmt(WALLS[sub.wall].c)} per tile.` + two;
     case 'floor': return `${FLOORS[sub.floor].n}: drag to lay or replace floor. ${fmt(FLOORS[sub.floor].c)} per tile.` + two;
