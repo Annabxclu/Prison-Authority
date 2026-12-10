@@ -127,6 +127,14 @@ input[type=text],input[type=email],input[type=password]{width:100%;min-height:44
 .grade{display:inline-block;min-width:26px;text-align:center;border-radius:6px;padding:0 6px;font:700 16px 'IBM Plex Mono',monospace;color:#111}.gA{background:#4cc38a}.gB{background:#9ad06b}.gC{background:#e8b931}.gD{background:#e8913a}.gF{background:#e5484d}.g–{background:#555}
 @media (max-width:700px){#goalBtn{display:none}}
 
+/* collapsible toolbar */
+.docktog{pointer-events:auto;align-self:flex-end;min-height:34px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(14,18,22,.88);color:#cfd8e0;font-size:13px;cursor:pointer;margin-bottom:-2px}
+.docktog .dt-closed{display:none}
+.dock.min .hintbox,.dock.min .bar{display:none!important}
+.dock.min .docktog{align-self:flex-start;min-height:46px;padding:0 16px;font-size:15px;color:#ffcf9e;border-color:#a8692a;background:rgba(30,22,14,.92)}
+.dock.min .docktog .dt-open{display:none}.dock.min .docktog .dt-closed{display:inline}
+@media (max-width:700px){#game.dockmin .info{bottom:70px}}
+
 </style>
 </head>
 <body>
@@ -144,7 +152,7 @@ input[type=text],input[type=email],input[type=password]{width:100%;min-height:44
   <canvas id="mini" width="200" height="140" aria-label="Map overview — tap to jump"></canvas>
   <div class="info" id="info"><button class="x" id="infoClose" aria-label="Close">×</button><div id="infoBody"></div><div id="infoAct"></div></div>
   <div class="toast" id="toast"></div>
-  <div class="dock"><div class="hintbox" id="hint"></div><div class="bar sub" id="subbar"></div><div class="bar" id="bar"></div></div>
+  <div class="dock" id="dock"><button class="docktog" id="dockTog" aria-label="Hide the toolbar" aria-expanded="true"><span class="dt-open">Hide tools ▾</span><span class="dt-closed">Tools ▴</span></button><div class="hintbox" id="hint"></div><div class="bar sub" id="subbar"></div><div class="bar" id="bar"></div></div>
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
@@ -2214,6 +2222,17 @@ document.addEventListener('click', e => {
   if (b.dataset.omove) { pickObj = i; $('#hint').textContent = `Tap where the ${OBJ[S.objT[i]].n.toLowerCase()} should go. Press Esc or tap the same spot to cancel.`; }
   if (b.dataset.odel) { snapshot(); const x = i % COLS, y = (i - x) / COLS, n = OBJ[S.objT[i]].n; const ref = demolish({ x, y, w: 1, h: 1 }, 'obj'); selected = null; showInfo(); markDirty(); toastFn(`Removed the ${n.toLowerCase()}${ref ? ' — ' + fmt(ref) + ' back' : ''}`); }
 });
+
+/* ---------- Collapsible toolbar ---------- */
+function setDockMin(min) {
+  $('#dock').classList.toggle('min', min); $('#game').classList.toggle('dockmin', min);
+  $('#dockTog').setAttribute('aria-expanded', String(!min)); $('#dockTog').setAttribute('aria-label', min ? 'Show the toolbar' : 'Hide the toolbar');
+  if (min && tool !== 'look') { tool = 'look'; ghost = null; renderBar(); }
+  try { localStorage.setItem('pa2_dockmin', min ? '1' : ''); } catch (e) {}
+}
+document.addEventListener('click', e => { if (e.target.closest('#dockTog')) setDockMin(!$('#dock').classList.contains('min')); });
+document.addEventListener('keydown', e => { if (e.key === 't' && !e.target.closest('input,select,textarea')) setDockMin(!$('#dock').classList.contains('min')); });
+try { if (localStorage.getItem('pa2_dockmin')) setTimeout(() => setDockMin(true), 0); } catch (e) {}
 
 /* ================= Saving: Claude account, Firebase account, or this browser ================= */
 const sleep = ms => new Promise(r => setTimeout(r, ms));

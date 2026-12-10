@@ -112,3 +112,11 @@ input[type=text],input[type=email],input[type=password]{width:100%;min-height:44
 .gbar{height:6px;background:#0d1114;border-radius:3px;overflow:hidden;margin:6px 0 2px;max-width:260px}.gbar i{display:block;height:100%;background:#e8913a}
 .grade{display:inline-block;min-width:26px;text-align:center;border-radius:6px;padding:0 6px;font:700 16px 'IBM Plex Mono',monospace;color:#111}.gA{background:#4cc38a}.gB{background:#9ad06b}.gC{background:#e8b931}.gD{background:#e8913a}.gF{background:#e5484d}.g–{background:#555}
 @media (max-width:700px){#goalBtn{display:none}}
+
+/* collapsible toolbar */
+.docktog{pointer-events:auto;align-self:flex-end;min-height:34px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(14,18,22,.88);color:#cfd8e0;font-size:13px;cursor:pointer;margin-bottom:-2px}
+.docktog .dt-closed{display:none}
+.dock.min .hintbox,.dock.min .bar{display:none!important}
+.dock.min .docktog{align-self:flex-start;min-height:46px;padding:0 16px;font-size:15px;color:#ffcf9e;border-color:#a8692a;background:rgba(30,22,14,.92)}
+.dock.min .docktog .dt-open{display:none}.dock.min .docktog .dt-closed{display:inline}
+@media (max-width:700px){#game.dockmin .info{bottom:70px}}

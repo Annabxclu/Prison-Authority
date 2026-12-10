@@ -139,3 +139,14 @@ document.addEventListener('click', e => {
   if (b.dataset.omove) { pickObj = i; $('#hint').textContent = `Tap where the ${OBJ[S.objT[i]].n.toLowerCase()} should go. Press Esc or tap the same spot to cancel.`; }
   if (b.dataset.odel) { snapshot(); const x = i % COLS, y = (i - x) / COLS, n = OBJ[S.objT[i]].n; const ref = demolish({ x, y, w: 1, h: 1 }, 'obj'); selected = null; showInfo(); markDirty(); toastFn(`Removed the ${n.toLowerCase()}${ref ? ' — ' + fmt(ref) + ' back' : ''}`); }
 });
+
+/* ---------- Collapsible toolbar ---------- */
+function setDockMin(min) {
+  $('#dock').classList.toggle('min', min); $('#game').classList.toggle('dockmin', min);
+  $('#dockTog').setAttribute('aria-expanded', String(!min)); $('#dockTog').setAttribute('aria-label', min ? 'Show the toolbar' : 'Hide the toolbar');
+  if (min && tool !== 'look') { tool = 'look'; ghost = null; renderBar(); }
+  try { localStorage.setItem('pa2_dockmin', min ? '1' : ''); } catch (e) {}
+}
+document.addEventListener('click', e => { if (e.target.closest('#dockTog')) setDockMin(!$('#dock').classList.contains('min')); });
+document.addEventListener('keydown', e => { if (e.key === 't' && !e.target.closest('input,select,textarea')) setDockMin(!$('#dock').classList.contains('min')); });
+try { if (localStorage.getItem('pa2_dockmin')) setTimeout(() => setDockMin(true), 0); } catch (e) {}
