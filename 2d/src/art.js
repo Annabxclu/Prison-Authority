@@ -93,15 +93,20 @@ function drawPerson(c, a, now) {
   const body = a.kind === 'inmate' ? '#e87a1e' : a.kind === 'guard' ? '#2c4f8a' : '#f2c230';
   const dark = a.kind === 'inmate' ? '#b85a10' : a.kind === 'guard' ? '#1d3760' : '#c79a12';
   c.fillStyle = '#2a2a2a'; c.beginPath(); c.ellipse(3 * s, -4, 3.4, 2.3, 0, 0, 7); c.ellipse(-3 * s, 4, 3.4, 2.3, 0, 0, 7); c.fill();
-  const working = a.kind === 'worker' && a.st === 'work';
-  const armF = working ? Math.sin(a.work) * 3 + 6 : -4 * s, armB = a.kind === 'worker' && (a.carry || working) ? 6 : 4 * s;
+  const working = a.kind === 'worker' && a.st === 'work', frisk = a.kind === 'guard' && a.st === 'search';
+  if (a.handsUp) { // arms raised out to the sides while being searched
+    c.fillStyle = dark; c.beginPath(); c.ellipse(1, -12, 3, 4.5, 0, 0, 7); c.ellipse(1, 12, 3, 4.5, 0, 0, 7); c.fill();
+    c.fillStyle = a.skin; c.beginPath(); c.arc(1, -16.5, 2.4, 0, 7); c.arc(1, 16.5, 2.4, 0, 7); c.fill();
+  } else {
+  const armF = working ? Math.sin(a.work) * 3 + 6 : frisk ? 6 + Math.sin(now / 120) * 3 : -4 * s, armB = (a.kind === 'worker' && (a.carry || working)) ? 6 : frisk ? 6 - Math.sin(now / 120) * 3 : 4 * s;
   c.fillStyle = dark; c.beginPath(); c.ellipse(armF, -8.5, 4, 3, 0, 0, 7); c.ellipse(armB, 8.5, 4, 3, 0, 0, 7); c.fill();
   c.fillStyle = a.skin; c.beginPath(); c.arc(armF + 3.5, -8.5, 2.2, 0, 7); c.arc(armB + 3.5, 8.5, 2.2, 0, 7); c.fill();
+  }
   c.fillStyle = body; c.beginPath(); c.ellipse(0, 0, 6.5, 9.5, 0, 0, 7); c.fill(); c.strokeStyle = dark; c.lineWidth = 1.2; c.stroke();
   if (a.kind === 'worker') { c.strokeStyle = '#e6e9ec'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-2, -8.5); c.lineTo(-2, 8.5); c.stroke(); }
   if (a.kind === 'guard') { c.fillStyle = '#f2c230'; c.fillRect(1, -5, 2, 2); }
   if (a.kind === 'worker' && a.carry && !working) { c.fillStyle = a.carryCol || '#9a7048'; c.fillRect(7, -7, 9, 14); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.strokeRect(7, -7, 9, 14); c.beginPath(); c.moveTo(7, 0); c.lineTo(16, 0); c.stroke(); }
-  if (working) { c.save(); c.translate(armF + 5, -8.5); c.rotate(Math.sin(a.work) * .9); c.fillStyle = '#7a5a3a'; c.fillRect(0, -1, 9, 2); c.fillStyle = '#8f9aa5'; c.fillRect(8, -3, 3, 6); c.restore(); }
+  if (working) { const armF = Math.sin(a.work) * 3 + 6; c.save(); c.translate(armF + 5, -8.5); c.rotate(Math.sin(a.work) * .9); c.fillStyle = '#7a5a3a'; c.fillRect(0, -1, 9, 2); c.fillStyle = '#8f9aa5'; c.fillRect(8, -3, 3, 6); c.restore(); }
   c.fillStyle = a.skin; c.beginPath(); c.arc(1, 0, 5.2, 0, 7); c.fill();
   if (a.kind === 'worker') { c.fillStyle = '#f5c518'; c.beginPath(); c.arc(1, 0, 5.8, 0, 7); c.fill(); c.strokeStyle = '#c99a07'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-4, 0); c.lineTo(6, 0); c.stroke(); c.fillStyle = '#e0b20f'; c.fillRect(5, -4, 2.5, 8); }
   else if (a.kind === 'guard') { c.fillStyle = '#1d3760'; c.beginPath(); c.arc(1, 0, 5.6, 0, 7); c.fill(); c.fillStyle = '#14294a'; rr(c, 4.5, -4.5, 4.5, 9, 2); c.fill(); c.fillStyle = '#f2c230'; c.fillRect(0, -1, 2, 2); }

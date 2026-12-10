@@ -117,7 +117,28 @@ function updateDeliveries(dt) {
 function drawVehicles(c) { if (truck) drawTruckAt(c, truck.x, truck.y, truck.load); if (bus) drawBusAt(c, bus.x, (BUILD_ROWS + 1) * T + 2); }
 
 /* ---------- Guards ---------- */
-function updateGuard(g) {
+function updateGuard(g, dt) {
+  // intake searches come first
+  if (g.st === 'toSearch') {
+    const p = g.target; if (!inmates.includes(p) || p.processed) { g.st = 'idle'; g.target = null; return; }
+    if (!g.path.length) { g.st = 'search'; g.t = SEARCH_TIME; g.dir = Math.atan2(p.y - g.y, p.x - g.x); p.intake = 'searching'; p.handsUp = true; p.dir = g.dir + Math.PI; p.status = `Being searched by ${g.name}`; g.status = `Searching ${p.name}`; }
+    return;
+  }
+  if (g.st === 'search') {
+    const p = g.target; if (!inmates.includes(p)) { g.st = 'idle'; return; }
+    g.t -= dt; p.searchProg = 1 - g.t / SEARCH_TIME;
+    if (g.t <= 0) {
+      p.handsUp = false; p.searchProg = 0; p.processed = true; p.intake = 'done'; p.retarget = true; g.st = 'idle'; g.target = null; g.next = now + 800;
+      if (Math.random() < .15) { const item = pick(CONTRABAND); S.stats.contraband = (S.stats.contraband || 0) + 1; toastFn(`Intake search: ${g.name} found ${item} on ${p.name}`); p.flagged = item; }
+      assignCells(); markDirty();
+    }
+    return;
+  }
+  const waiting = inmates.find(p => !p.processed && p.intake === 'waiting' && !p.path.length && !guards.some(o => o.target === p));
+  if (waiting) {
+    const t = tileOf(waiting), x = t % COLS, y = (t - x) / COLS;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const n = I(x + dx, y + dy); if (inb(x + dx, y + dy) && !blocked(n, 'staff') && goTo(g, n)) { g.st = 'toSearch'; g.target = waiting; g.status = `Going to search ${waiting.name}`; return; } }
+  }
   if (g.path.length || now < (g.next || 0)) return;
   const pool = []; for (let k = 0; k < 40; k++) { const i = Math.floor(Math.random() * N); if (S.floorS[i] >= 2 && !blocked(i, 'staff')) pool.push(i); }
   goTo(g, pool.length ? pick(pool) : sidewalk(20 + Math.floor(Math.random() * 20)), true); g.next = now + 3000 + Math.random() * 6000; g.status = 'On patrol';
@@ -128,7 +149,7 @@ function cellSlots() { return validRooms(R.CELL).flatMap(r => r.beds); }
 function assignCells() {
   const slots = new Set(cellSlots()), taken = new Set();
   for (const p of inmates) { if (p.home != null && slots.has(p.home) && !taken.has(p.home)) taken.add(p.home); else if (p.home != null) { p.home = null; p.retarget = true; } }
-  for (const p of inmates) if (p.home == null) { const free = [...slots].find(s => !taken.has(s)); if (free != null) { p.home = free; taken.add(free); p.retarget = true; } }
+  for (const p of inmates) if (p.home == null && p.processed !== false) { const free = [...slots].find(s => !taken.has(s)); if (free != null) { p.home = free; taken.add(free); p.retarget = true; } }
 }
 const freeCells = () => { const used = new Set(inmates.map(p => p.home)); return cellSlots().filter(s => !used.has(s)).length; };
 function roomsChanged() { if (inmates) assignCells(); }
@@ -145,8 +166,21 @@ function targetFor(p, h) {
   if (a === 'shower') { const s = validRooms(R.SHOWERS); if (s.length) { const r = pick(s); const sh = r.tiles.filter(t => S.objT[t] === OK.shower && S.objS[t] === 2); p.status = 'Taking a shower'; return pick(sh.length ? sh : r.tiles); } p.status = 'Can\'t shower — no shower room'; p.bubble = 'shower'; return inCell(); }
   p.status = 'Free time in their cell'; return inCell();
 }
+function updateIntake(p) {
+  const rec = validRooms(R.RECEPTION);
+  if (!rec.length) { p.status = 'Waiting outside — no reception room to process them'; p.bubble = '?'; if (p.intake !== 'outside' && !p.path.length) { p.intake = 'outside'; goTo(p, sidewalk(Math.floor(COLS / 2) - 3 + Math.floor(Math.random() * 6)), true); } return; }
+  if (p.intake === 'new' || p.intake === 'outside') {
+    const r = pick(rec); const benches = r.tiles.filter(t => S.objT[t] === OK.bench && S.objS[t] === 2 && !inmates.some(o => o !== p && o.seat === t));
+    const t = benches.length ? benches[0] : randFree(r.tiles); p.seat = t;
+    if (t != null && goTo(p, t, false)) { p.intake = 'walking'; p.status = 'Walking to reception for intake'; p.bubble = null; } else { p.status = 'Can\'t reach reception'; p.bubble = '?'; }
+    return;
+  }
+  if (p.intake === 'walking' && !p.path.length) p.intake = 'waiting';
+  if (p.intake === 'waiting') { p.status = guards.length ? 'Waiting in reception to be searched' : 'Waiting in reception — no guards to search them'; p.bubble = guards.length ? null : '?'; }
+}
 let retargetBudget = 0;
 function updateInmate(p, h, dt) {
+  if (p.processed === false) { if (p.intake !== 'searching') updateIntake(p); return; }
   if ((p.retarget || p.hour !== h) && retargetBudget > 0) { retargetBudget--; p.retarget = false; p.hour = h; const t = targetFor(p, h); if (t != null && !goTo(p, t, !p.wantSleep)) p.bubble = p.bubble || '?'; }
   if (!p.path.length && p.wantSleep && tileOf(p) === p.home) { p.sleep = true; const c = center(p.home); p.x = c.x; p.y = c.y + 2; }
   if (!p.path.length && !p.sleep && p.status === 'In the yard' && Math.random() < dt * .25) { const r = roomAt(tileOf(p)); if (r && r.zone === R.YARD) goTo(p, randFree(r.tiles) ?? tileOf(p), true); }
@@ -155,14 +189,15 @@ function updateInmate(p, h, dt) {
 /* ---------- Bus ---------- */
 function callBus(auto) {
   if (bus) { if (!auto) toastFn('The bus is already on its way'); return; }
-  const n = Math.min(6, freeCells());
-  if (!n) { if (!auto) toastFn('Finish a cell first: walls, a door, a bed and a toilet, marked as a Cell'); return; }
+  if (!validRooms(R.RECEPTION).length) { if (!auto) toastFn('Build a Reception room first (desk, chair and bench) — new arrivals are searched there before going to cells'); return; }
+  const n = Math.min(6, freeCells() - inmates.filter(p => p.processed === false).length);
+  if (n <= 0) { if (!auto) toastFn('No empty cells: finish a cell (walls, door, bed, toilet, marked as a Cell)'); return; }
   bus = { x: -200, st: 'in', n, t: 0 }; if (!auto) toastFn(`A bus with ${n} inmate${n > 1 ? 's' : ''} is on its way`);
 }
 function updateBus(dt) {
   if (!bus) return; const stopX = Math.floor(COLS / 2) * T - 80;
   if (bus.st === 'in') { bus.x = Math.min(stopX, bus.x + 260 * dt); if (bus.x >= stopX) { bus.st = 'stop'; bus.t = 0; } }
-  else if (bus.st === 'stop') { bus.t += dt; if (bus.n > 0 && bus.t > .5) { bus.t = 0; bus.n--; const p = person('inmate', (Math.floor(COLS / 2) + .5) * T, (BUILD_ROWS + .5) * T); p.home = null; p.retarget = true; inmates.push(p); S.stats.arrivals++; assignCells(); } if (bus.n <= 0 && bus.t > 1) bus.st = 'out'; }
+  else if (bus.st === 'stop') { bus.t += dt; if (bus.n > 0 && bus.t > .5) { bus.t = 0; bus.n--; const p = person('inmate', (Math.floor(COLS / 2) + .5) * T, (BUILD_ROWS + .5) * T); p.home = null; p.processed = false; p.intake = 'new'; inmates.push(p); S.stats.arrivals++; assignCells(); } if (bus.n <= 0 && bus.t > 1) bus.st = 'out'; }
   else { bus.x += 300 * dt; if (bus.x > WW + 120) bus = null; }
 }
 
@@ -175,12 +210,12 @@ function hire(kind) {
 function dismiss(kind) { const list = kind === 'worker' ? workers : guards; if (!list.length) return; const p = list.pop(); if (kind === 'worker') releaseJobs(p); toastFn(`${p.name} has left`); }
 
 /* ---------- Save / load people ---------- */
-function savePeople() { return { workers: workers.length, guards: guards.length, inmates: inmates.map(p => ({ n: p.name, s: p.skin, h: p.hair, b: p.bald, home: p.home, x: Math.round(p.x), y: Math.round(p.y) })) }; }
+function savePeople() { return { workers: workers.length, guards: guards.length, inmates: inmates.map(p => ({ n: p.name, s: p.skin, h: p.hair, b: p.bald, home: p.home, x: Math.round(p.x), y: Math.round(p.y), pr: p.processed !== false, f: p.flagged || null })) }; }
 function loadPeople(o) {
   workers = []; guards = []; inmates = []; truck = null; bus = null;
   for (let k = 0; k < (o.workers ?? 6); k++) workers.push(person('worker', (2 + k * 1.3) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.guards ?? 2); k++) guards.push(person('guard', (COLS - 6 + k * 2) * T, (BUILD_ROWS + .5) * T));
-  for (const q of (o.inmates || [])) { const p = person('inmate', q.x, q.y); Object.assign(p, { name: q.n, skin: q.s, hair: q.h, bald: q.b, home: q.home, retarget: true }); inmates.push(p); }
+  for (const q of (o.inmates || [])) { const p = person('inmate', q.x, q.y); Object.assign(p, { name: q.n, skin: q.s, hair: q.h, bald: q.b, home: q.home, retarget: true, processed: q.pr !== false, intake: q.pr === false ? 'new' : 'done', flagged: q.f || null }); inmates.push(p); }
 }
 
 /* ---------- Day cycle & economy ---------- */

@@ -54,9 +54,12 @@ const ROOMS = [null,
   { n: 'Staff room', col: '#8fa8c0', need: [['chair', 1]] },
   { n: 'Office', col: '#b0b8c4', need: [['desk', 1], ['filing', 1]] },
   { n: 'Common room', col: '#f0d070', need: [['tv', 1], ['chair', 1]] },
-  { n: 'Deliveries', col: '#c8c8c8', outdoor: true, min: 4 }
+  { n: 'Deliveries', col: '#c8c8c8', outdoor: true, min: 4 },
+  { n: 'Reception', col: '#ff9f6b', need: [['desk', 1], ['chair', 1], ['bench', 1]] }
 ];
-const R = { CELL: 1, CANTEEN: 3, SHOWERS: 5, YARD: 6, DELIVERIES: 16 };
+const R = { CELL: 1, CANTEEN: 3, SHOWERS: 5, YARD: 6, DELIVERIES: 16, RECEPTION: 17 };
+const SEARCH_TIME = 6; // seconds at 1x for a guard to search a new arrival
+const CONTRABAND = ['a homemade knife', 'a phone', 'drugs hidden in a shoe', 'a lighter', 'cash sewn into a jacket', 'a lock pick'];
 const WORK_TIME = { floor: .45, wall: .8, door: 1.2, obj: .8 };
 const FUNDING = 75, WAGE = { worker: 40, guard: 60 }, HIRE = { worker: 500, guard: 800 };
 const SKIN = ['#f1c7a1', '#d9a47a', '#b97a52', '#8d5a3b', '#5e3b26'], HAIR = ['#2a1d14', '#5a3a1e', '#a46a2c', '#d8b26a', '#1a1a1a', '#7b7b7b'];

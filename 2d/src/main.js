@@ -8,12 +8,12 @@ function frame(t) {
   if (!S || !$('#game').classList.contains('show')) return;
   const dt = document.hidden ? 0 : dt0 * speed; now += dt * 1000;
   if (dt > 0) {
-    S.tmin += dt * 6; const day = Math.floor(S.tmin / 1440) + 1, h = Math.floor((S.tmin % 1440) / 60);
+    S.tmin += dt; /* 1x: one game minute per real second */ const day = Math.floor(S.tmin / 1440) + 1, h = Math.floor((S.tmin % 1440) / 60);
     if (day !== lastDay) { if (lastDay) newDay(day); lastDay = day; S.busDay = S.busDay || 0; }
     if (h >= 8 && S.busDay !== day) { S.busDay = day; callBus(true); }
     retargetBudget = 8;
     for (const w of workers) { updateWorker(w, dt); move(w, dt, 3.4); }
-    for (const g of guards) { updateGuard(g); move(g, dt, 2.1); }
+    for (const g of guards) { updateGuard(g, dt); move(g, dt, 2.1); }
     for (const p of inmates) { updateInmate(p, h, dt); move(p, dt, p.sleep ? 0 : 2.3); }
     updateDeliveries(dt); updateBus(dt); needSave = true;
   }
@@ -48,7 +48,12 @@ function starterBuilding() {
   paintZone({ x: ox + 20, y: oy + 1, w: 10, h: 10 }, R.YARD);
   for (let k = 0; k < 6; k++) { planObj(I(ox + 21 + k % 3 * 3, oy + 2 + Math.floor(k / 3) * 6), k < 3 ? OK.weights : OK.bench, 0); }
   paintZone({ x: 2, y: BUILD_ROWS - 3, w: 7, h: 3 }, R.DELIVERIES);
-  return { x: (ox + 15) * T, y: (oy + 6) * T };
+  // reception: new arrivals are searched here before going to their cells
+  const rx = ox + 4, ry = oy + 13;
+  planFoundation({ x: rx, y: ry, w: 7, h: 5 }); planDoor(I(rx + 3, ry), 1); planDoor(I(rx + 3, ry + 4), 1);
+  planObj(I(rx + 1, ry + 1), OK.desk, 0); planObj(I(rx + 1, ry + 2), OK.chair, 2); planObj(I(rx + 5, ry + 1), OK.bench, 1); planObj(I(rx + 5, ry + 3), OK.bench, 1);
+  paintZone({ x: rx + 1, y: ry + 1, w: 5, h: 3 }, R.RECEPTION);
+  return { x: (ox + 15) * T, y: (oy + 9) * T };
 }
 
 /* ---------- Title screen ---------- */
@@ -70,7 +75,7 @@ function renderTitle() {
       <label class="f">Name</label><input id="ngName" type="text" maxlength="40" value="${esc(g.name)}">
       <label class="f">Site size</label>${seg('size', [['Small', 'Small 72×49'], ['Large', 'Large 110×77']])}
       <label class="f">Starting money</label>${seg('money', [[80000, '$80k'], [150000, '$150k'], [500000, '$500k']])}
-      <label class="chk"><input type="checkbox" id="ngStarter" ${g.starter ? 'checked' : ''}> Start with a planned building (4 cells, canteen, yard) so workers begin straight away</label>
+      <label class="chk"><input type="checkbox" id="ngStarter" ${g.starter ? 'checked' : ''}> Start with a planned building (4 cells, canteen, reception, yard) so workers begin straight away</label>
       <button class="btn pri big" data-ng-go="1">Create prison</button></div>`;
 }
 document.addEventListener('click', async e => {
@@ -120,7 +125,7 @@ async function menuAction(a) {
     <li><b>Objects</b> furnish rooms. Use ↻ Turn (or R) to rotate before placing.</li>
     <li><b>Rooms</b> marks what a space is for. Its label turns green when it has everything it needs.</li>
     <li>Everything starts as a blue blueprint. A delivery truck brings pallets of materials; construction workers carry them over and build piece by piece.</li>
-    <li>When cells are finished, press <b>Bus</b> (or wait for 08:00) and inmates arrive. Each brings ${fmt(FUNDING)} a day.</li>
+    <li>Build a <b>Reception</b> (desk, chair and a bench). When cells are finished, press <b>Bus</b> (or wait for 08:00): new arrivals go to reception, a guard searches them, then they walk to their cells. Each inmate brings ${fmt(FUNDING)} a day.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
     <p class="mut small">This is Stage 1 of the 2D game: building, workers and deliveries. Prison life (needs, cooks, guards locking doors) and the management systems from the classic game come in the next stages.</p>`);
 }
