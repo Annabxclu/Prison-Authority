@@ -64,6 +64,8 @@ const ri = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
 const clamp = (v, a = 0, b = 100) => v < a ? a : v > b ? b : v;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const wpick = items => { let t = items.reduce((s, x) => s + x[1], 0), r = Math.random() * t; for (const [v, w] of items) if ((r -= w) <= 0) return v; return items[items.length - 1][0]; };
+const SANDBOX_OPTS = [['instant', 'Instant building', 'Everything you plan is finished at once — no waiting for workers or deliveries'], ['incidents', 'Incidents', 'Fights, arguments, escapes and other trouble happen'], ['escapes', 'Escape attempts', 'Unhappy inmates may try to escape'], ['illness', 'Illness', 'Inmates sometimes fall sick'], ['autobus', 'Daily bus', 'A bus brings new inmates at 08:00 each day'], ['needs', 'Needs drop', 'Hunger, hygiene and other needs drop over time (off = everyone stays content)']];
+function defaultSandbox() { return { instant: true, incidents: true, escapes: true, illness: true, autobus: true, needs: true }; }
 function newManage(test) { return { v: 1, seq: 1, incSeq: 1, test: !!test, intake: Object.assign({}, DEFAULT_INTAKE), policy: defaultPolicy(), shake: 'every3', day: { inc: {}, exp: {} }, hist: [], inc: [], parole: [], released: [], stats: { escapes: 0, paroled: 0, served: 0, executions: 0, commuted: 0, certs: 0, incidents: 0 }, lastShake: 0 }; }
 function ensureManage() { if (!S.m) S.m = newManage(false); const m = S.m; m.policy = Object.assign(defaultPolicy(), m.policy || {}); m.intake = Object.assign({}, DEFAULT_INTAKE, m.intake || {}); m.stats = Object.assign(newManage().stats, m.stats || {}); ['inc', 'parole', 'released', 'hist'].forEach(k => m[k] = m[k] || []); m.day = m.day || { inc: {}, exp: {} }; }
 function money(a, cat) {
@@ -186,6 +188,7 @@ function logIncident(type, p, others, desc, punishOthers) {
 }
 function eligibleInc(p) { return housed(p) && p.home != null && !busyInmate(p) && !p.sol && !p.sick && !(p.task && p.task.kind === 'sleep'); }
 function rollIncidents() {
+  if (S.m.sandbox && !S.m.sandbox.incidents) return;
   for (const p of inmates) {
     if (!eligibleInc(p) || actOf(p) === 'Sleep') continue; const r = p.rec;
     let rate = .004 * CLS_MULT[r.cls] * r.traits.reduce((m, t) => m * TRAITS[t].inc, 1) * ((p.mood || 60) < 30 ? 3 : (p.mood || 60) < 50 ? 1.6 : .7) * (r.beh < 40 ? 1.5 : 1);
@@ -201,7 +204,7 @@ function startIncident(p, force) {
   let opts = [['Argument', 30], ['Property damage', 12], ['Refusal to follow instructions', 10]];
   if (near.length && r.cls !== 'Protective') opts.push(['Fight', 28]);
   if (!cf && guards.some(g => !g.hurt && room && roomAt(tileOf(g)) === room)) opts.push(['Assault on staff', 5]);
-  if (!cf && (p.mood || 60) < 40 && (r.cls === 'Medium' || r.cls === 'Maximum')) opts.push(['Attempted escape', 7]);
+  if (!cf && (p.mood || 60) < 40 && (r.cls === 'Medium' || r.cls === 'Maximum') && !(S.m.sandbox && !S.m.sandbox.escapes)) opts.push(['Attempted escape', 7]);
   if (r.cls === 'Insane' && r.psych < 45) opts.push(['Psychotic episode', 45]);
   const type = force || wpick(opts);
   if (type === 'Fight') { const o = near.length ? pick(near) : null; if (!o) return startIncident(p, 'Argument'); return startFight(p, o); }
@@ -523,7 +526,7 @@ function testSpawn(cls, n) {
   for (let k = 0; k < n; k++) { const p = person('inmate', (Math.floor(COLS / 2) + .5 + k) * T, (BUILD_ROWS + .5) * T); p.home = null; p.processed = false; p.intake = 'new'; p.n = freshNeeds(); makeRecord(p, cls); inmates.push(p); }
   toastFn(`${n} ${CLS_L[cls].toLowerCase()} inmate${n > 1 ? 's' : ''} arrived at the gate`);
 }
-function testBuildAll() { let n = 0; for (let pass = 0; pass < 4; pass++) for (const j of S.jobs.slice()) if (jobReady(j)) { completeJob(j); n++; } releaseAllJobs(); S.pallets = []; toastFn(`Built ${n} pieces instantly`); }
+function testBuildAll(quiet) { let n = 0; for (let pass = 0; pass < 4; pass++) for (const j of S.jobs.slice()) if (jobReady(j)) { completeJob(j); n++; } releaseAllJobs(); S.pallets = []; if (!quiet) toastFn(`Built ${n} pieces instantly`); }
 function testIncident(type) {
   const c = inmates.filter(eligibleInc); if (!c.length) { toastFn('No inmates free to start an incident'); return; }
   let p = pick(c); if (type === 'Psychotic episode') { const ci = c.filter(x => x.rec.cls === 'Insane'); if (ci.length) p = pick(ci); }

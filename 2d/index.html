@@ -151,6 +151,7 @@ label.rg{gap:3px;padding:4px}
 .docktabs button.on{background:#3a2a17;color:#ffcf9e}
 .dockrow .docktog{align-self:auto;margin-bottom:0}
 .dock.min .docktabs{display:none}
+.srow:has([data-sbx]){flex-wrap:nowrap;gap:12px}.srow>div:first-child{flex:1;min-width:0}.srow [data-sbx]{flex:none;min-width:58px}
 
 </style>
 </head>
@@ -173,7 +174,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 10 16:04 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 11 13:29 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -970,6 +971,7 @@ function inCell(p) { const r = homeRoom(p); return r ? (randFree(r.tiles) ?? p.h
 /* ---------- Needs ---------- */
 function updateNeeds(p, gm) {
   const n = p.n;
+  if (S.m.sandbox && !S.m.sandbox.needs) { for (const k in n) n[k] = Math.max(n[k], 85); }
   n.hunger -= .1 * gm; n.sleep += p.sleep ? .3 * gm : -.06 * gm; n.hygiene -= .05 * gm * hygieneMul(); n.bladder -= .15 * gm; n.rec -= .06 * gm; n.family -= .015 * gm; if (p.sick) n.health -= .05 * gm;
   for (const k in n) n[k] = Math.max(0, Math.min(100, n[k]));
   p.mood = (n.hunger * 1.3 + n.sleep + n.hygiene * .8 + n.bladder * .7 + n.rec + n.family * .7 + n.health * 1.2) / 6.7;
@@ -1211,7 +1213,7 @@ function updateDoctor(d, dt) {
   else if ((d.t -= dt) <= 0) { p.sick = false; p.n.health = 100; p.searchProg = 0; p.redo = true; d.st = 'idle'; d.target = null; toastFn(`${d.name} treated ${p.name}`); }
   else p.searchProg = 1 - d.t / 4;
 }
-function dailyIllness() { let n = 0; for (const p of inmates) if (p.processed !== false && !p.sick && Math.random() < .05 + (p.n.hygiene < 25 ? .1 : 0)) { p.sick = true; p.n.health = 60; p.redo = true; n++; } if (n) toastFn(`${n} inmate${n > 1 ? 's are' : ' is'} feeling sick${doctors.length && validRooms(R.INFIRMARY).length ? ' and heading to the infirmary' : ' — you need a doctor and an infirmary'}`); }
+function dailyIllness() { if (S.m.sandbox && !S.m.sandbox.illness) return; let n = 0; for (const p of inmates) if (p.processed !== false && !p.sick && Math.random() < .05 + (p.n.hygiene < 25 ? .1 : 0)) { p.sick = true; p.n.health = 60; p.redo = true; n++; } if (n) toastFn(`${n} inmate${n > 1 ? 's are' : ' is'} feeling sick${doctors.length && validRooms(R.INFIRMARY).length ? ' and heading to the infirmary' : ' — you need a doctor and an infirmary'}`); }
 
 /* ---------- Family visits ---------- */
 const SHIRTS = ['#c0392b', '#2e86c1', '#27ae60', '#8e44ad', '#d35400', '#566573', '#f1c40f', '#16a085'];
@@ -1314,6 +1316,8 @@ const ri = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
 const clamp = (v, a = 0, b = 100) => v < a ? a : v > b ? b : v;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const wpick = items => { let t = items.reduce((s, x) => s + x[1], 0), r = Math.random() * t; for (const [v, w] of items) if ((r -= w) <= 0) return v; return items[items.length - 1][0]; };
+const SANDBOX_OPTS = [['instant', 'Instant building', 'Everything you plan is finished at once — no waiting for workers or deliveries'], ['incidents', 'Incidents', 'Fights, arguments, escapes and other trouble happen'], ['escapes', 'Escape attempts', 'Unhappy inmates may try to escape'], ['illness', 'Illness', 'Inmates sometimes fall sick'], ['autobus', 'Daily bus', 'A bus brings new inmates at 08:00 each day'], ['needs', 'Needs drop', 'Hunger, hygiene and other needs drop over time (off = everyone stays content)']];
+function defaultSandbox() { return { instant: true, incidents: true, escapes: true, illness: true, autobus: true, needs: true }; }
 function newManage(test) { return { v: 1, seq: 1, incSeq: 1, test: !!test, intake: Object.assign({}, DEFAULT_INTAKE), policy: defaultPolicy(), shake: 'every3', day: { inc: {}, exp: {} }, hist: [], inc: [], parole: [], released: [], stats: { escapes: 0, paroled: 0, served: 0, executions: 0, commuted: 0, certs: 0, incidents: 0 }, lastShake: 0 }; }
 function ensureManage() { if (!S.m) S.m = newManage(false); const m = S.m; m.policy = Object.assign(defaultPolicy(), m.policy || {}); m.intake = Object.assign({}, DEFAULT_INTAKE, m.intake || {}); m.stats = Object.assign(newManage().stats, m.stats || {}); ['inc', 'parole', 'released', 'hist'].forEach(k => m[k] = m[k] || []); m.day = m.day || { inc: {}, exp: {} }; }
 function money(a, cat) {
@@ -1436,6 +1440,7 @@ function logIncident(type, p, others, desc, punishOthers) {
 }
 function eligibleInc(p) { return housed(p) && p.home != null && !busyInmate(p) && !p.sol && !p.sick && !(p.task && p.task.kind === 'sleep'); }
 function rollIncidents() {
+  if (S.m.sandbox && !S.m.sandbox.incidents) return;
   for (const p of inmates) {
     if (!eligibleInc(p) || actOf(p) === 'Sleep') continue; const r = p.rec;
     let rate = .004 * CLS_MULT[r.cls] * r.traits.reduce((m, t) => m * TRAITS[t].inc, 1) * ((p.mood || 60) < 30 ? 3 : (p.mood || 60) < 50 ? 1.6 : .7) * (r.beh < 40 ? 1.5 : 1);
@@ -1451,7 +1456,7 @@ function startIncident(p, force) {
   let opts = [['Argument', 30], ['Property damage', 12], ['Refusal to follow instructions', 10]];
   if (near.length && r.cls !== 'Protective') opts.push(['Fight', 28]);
   if (!cf && guards.some(g => !g.hurt && room && roomAt(tileOf(g)) === room)) opts.push(['Assault on staff', 5]);
-  if (!cf && (p.mood || 60) < 40 && (r.cls === 'Medium' || r.cls === 'Maximum')) opts.push(['Attempted escape', 7]);
+  if (!cf && (p.mood || 60) < 40 && (r.cls === 'Medium' || r.cls === 'Maximum') && !(S.m.sandbox && !S.m.sandbox.escapes)) opts.push(['Attempted escape', 7]);
   if (r.cls === 'Insane' && r.psych < 45) opts.push(['Psychotic episode', 45]);
   const type = force || wpick(opts);
   if (type === 'Fight') { const o = near.length ? pick(near) : null; if (!o) return startIncident(p, 'Argument'); return startFight(p, o); }
@@ -1773,7 +1778,7 @@ function testSpawn(cls, n) {
   for (let k = 0; k < n; k++) { const p = person('inmate', (Math.floor(COLS / 2) + .5 + k) * T, (BUILD_ROWS + .5) * T); p.home = null; p.processed = false; p.intake = 'new'; p.n = freshNeeds(); makeRecord(p, cls); inmates.push(p); }
   toastFn(`${n} ${CLS_L[cls].toLowerCase()} inmate${n > 1 ? 's' : ''} arrived at the gate`);
 }
-function testBuildAll() { let n = 0; for (let pass = 0; pass < 4; pass++) for (const j of S.jobs.slice()) if (jobReady(j)) { completeJob(j); n++; } releaseAllJobs(); S.pallets = []; toastFn(`Built ${n} pieces instantly`); }
+function testBuildAll(quiet) { let n = 0; for (let pass = 0; pass < 4; pass++) for (const j of S.jobs.slice()) if (jobReady(j)) { completeJob(j); n++; } releaseAllJobs(); S.pallets = []; if (!quiet) toastFn(`Built ${n} pieces instantly`); }
 function testIncident(type) {
   const c = inmates.filter(eligibleInc); if (!c.length) { toastFn('No inmates free to start an incident'); return; }
   let p = pick(c); if (type === 'Psychotic episode') { const ci = c.filter(x => x.rec.cls === 'Insane'); if (ci.length) p = pick(ci); }
@@ -2378,6 +2383,14 @@ document.addEventListener('click', e => { if (e.target.closest('#dockTog')) setD
 document.addEventListener('keydown', e => { if (e.key === 't' && !e.target.closest('input,select,textarea')) setDockMin(!$('#dock').classList.contains('min')); });
 try { if (localStorage.getItem('pa2_dockmin')) setTimeout(() => setDockMin(true), 0); } catch (e) {}
 
+/* ---------- Sandbox settings ---------- */
+function openSandbox() {
+  const sb = S.m.sandbox || (S.m.sandbox = defaultSandbox());
+  openSheet(`<h2>Sandbox settings</h2><p class="mut small">Build freely with unlimited money. Switch parts of the simulation on or off at any time — changes apply straight away. Test tools (spawn inmates, skip time, start incidents) are in the menu too.</p>
+    ${SANDBOX_OPTS.map(([k, l, d]) => `<div class="srow"><div><b>${l}</b><div class="mut small">${d}</div></div><button class="chip ${sb[k] ? 'on' : ''}" data-sbx="${k}" aria-pressed="${!!sb[k]}">${sb[k] ? 'On' : 'Off'}</button></div>`).join('')}`);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-sbx]'); if (!b) return; const sb = S.m.sandbox; sb[b.dataset.sbx] = !sb[b.dataset.sbx]; markDirty(); openSandbox(); });
+
 /* ================= Ready-made rooms: tap to plan a whole room (walls, floor, door, furniture, room type) ================= */
 // # brick wall  x fence  . floor  D door  J jail door  S staff door  G gate
 // b bed  t toilet  h shower  T table  c cooker  n bench  f fridge  k sink  w washer  W workbench  d desk  o chair  m medical bed  F filing  v TV  g weights  p phone  P plant  s serving table
@@ -2726,7 +2739,8 @@ function frame(t) {
   if (dt > 0) {
     S.tmin += dt; /* 1x: one game minute per real second */ const day = Math.floor(S.tmin / 1440) + 1, h = Math.floor((S.tmin % 1440) / 60);
     if (day !== lastDay) { if (lastDay) newDay(day); lastDay = day; S.busDay = S.busDay || 0; }
-    if (h >= 8 && S.busDay !== day) { S.busDay = day; callBus(true); }
+    if (h >= 8 && S.busDay !== day) { S.busDay = day; if (!(S.m.sandbox && !S.m.sandbox.autobus)) callBus(true); }
+    if (S.m.sandbox && S.m.sandbox.instant && S.jobs.length && now > (window.__sbT || 0)) { window.__sbT = now + 700; testBuildAll(true); }
     const hourChanged = h !== lastHourSeen; if (hourChanged) { if (lastHourSeen >= 0) { onHour(h); checkGoals(); } lastHourSeen = h; }
     decideBudget = 10; if (now > doorScan) { scanDoors(); doorScan = now + 1200; }
     for (const w of workers) { updateWorker(w, dt); move(w, dt, 3.4); }
@@ -2748,7 +2762,7 @@ function frame(t) {
 }
 function hud() {
   const day = Math.floor(S.tmin / 1440) + 1, m = S.tmin % 1440;
-  $('#money').textContent = S.m.test ? 'Test mode' : fmt(S.money); $('#money').classList.toggle('neg', S.money < 0 && !S.m.test); $('#money').classList.toggle('test', !!S.m.test);
+  $('#money').textContent = S.m.sandbox ? 'Sandbox' : S.m.test ? 'Test mode' : fmt(S.money); $('#money').classList.toggle('neg', S.money < 0 && !S.m.test); $('#money').classList.toggle('test', !!S.m.test);
   $('#clock').innerHTML = `Day ${day} <b>${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}</b>`;
   const busy = workers.filter(w => w.st !== 'idle').length, pal = S.pallets.reduce((s, p) => s + p.u, 0);
   const moodAvg = inmates.length ? Math.round(inmates.reduce((s, p) => s + (p.mood || 60), 0) / inmates.length) : null;
@@ -2802,7 +2816,7 @@ function starterBuilding() {
 
 /* ---------- Title screen ---------- */
 let SLOTS = null;
-let UI_NG = { name: 'Stonegate Prison', size: 'Small', money: 150000, starter: true, test: false };
+let UI_NG = { name: 'Stonegate Prison', size: 'Small', money: 150000, starter: true, test: false, sandbox: false };
 async function showTitle() {
   $('#game').classList.remove('show'); $('#title').classList.add('show'); renderTitle();
   try { SLOTS = await Store.list(); } catch (e) { SLOTS = []; toastFn('Could not load saves: ' + fbErr(e)); }
@@ -2820,13 +2834,14 @@ function renderTitle() {
       <label class="f">Site size</label>${seg('size', [['Small', 'Small 72×49'], ['Large', 'Large 110×77']])}
       <label class="f">Starting money</label>${seg('money', [[80000, '$80k'], [150000, '$150k'], [500000, '$500k']])}
       <label class="chk"><input type="checkbox" id="ngStarter" ${g.starter ? 'checked' : ''}> Start with a planned prison (4 cells, canteen, kitchen, reception, showers, yard, classroom, office, solitary and a perimeter fence) so workers begin straight away</label>
+      <label class="chk"><input type="checkbox" id="ngSandbox" ${g.sandbox ? 'checked' : ''}> Sandbox mode — unlimited money, instant building, and switches for incidents, illness, escapes and more</label>
       <label class="chk"><input type="checkbox" id="ngTest" ${g.test ? 'checked' : ''}> Test mode — free building and hiring, plus test tools in the menu</label>
       <button class="btn pri big" data-ng-go="1">Create prison</button></div>`;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-ng],[data-ng-go],[data-load],[data-del],[data-acct]'); if (!b) return;
   if (b.dataset.ng) { UI_NG[b.dataset.ng] = b.dataset.ng === 'money' ? +b.dataset.v : b.dataset.v; UI_NG.name = $('#ngName').value; renderTitle(); }
-  if (b.dataset.ngGo) { UI_NG.name = ($('#ngName').value || 'New Prison').trim().slice(0, 40); UI_NG.starter = $('#ngStarter').checked; UI_NG.test = $('#ngTest').checked; newGame(); }
+  if (b.dataset.ngGo) { UI_NG.name = ($('#ngName').value || 'New Prison').trim().slice(0, 40); UI_NG.starter = $('#ngStarter').checked; UI_NG.test = $('#ngTest').checked; UI_NG.sandbox = $('#ngSandbox').checked; newGame(); }
   if (b.dataset.load) { b.disabled = true; b.textContent = 'Loading…'; try { await Store.load(b.dataset.load); enterGame(); } catch (err) { toastFn('Could not load: ' + fbErr(err)); renderTitle(); } }
   if (b.dataset.del) { if (b.dataset.sure) { await Store.del(b.dataset.del); showTitle(); } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; } }
   if (b.dataset.acct) {
@@ -2839,7 +2854,8 @@ document.addEventListener('click', async e => {
   }
 });
 function newGame() {
-  newWorld({ name: UI_NG.name, size: UI_NG.size, money: UI_NG.money, test: UI_NG.test });
+  newWorld({ name: UI_NG.name, size: UI_NG.size, money: UI_NG.money, test: UI_NG.test || UI_NG.sandbox });
+  if (UI_NG.sandbox) S.m.sandbox = defaultSandbox();
   loadPeople({}); recomputeRooms(); resetChunks();
   let focus = { x: WW / 2, y: (BUILD_ROWS - 12) * T };
   if (UI_NG.starter) focus = starterBuilding();
@@ -2859,11 +2875,11 @@ function enterGame(focus) {
 /* ---------- In-game menu ---------- */
 function openMenu() {
   openSheet(`<h2>${esc(S.name)}</h2><p class="mut small">${Store.describe()}.</p>
-    <div class="col">${S.m.test ? '<button class="btn pri" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="goals">Goals and rating</button><button class="btn" data-menu="alerts">Alerts</button><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="mini">${miniOn ? 'Hide' : 'Show'} the map overview</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
+    <div class="col">${S.m.sandbox ? '<button class="btn pri" data-menu="sandbox">Sandbox settings</button>' : ''}${S.m.test ? '<button class="btn' + (S.m.sandbox ? '' : ' pri') + '" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="goals">Goals and rating</button><button class="btn" data-menu="alerts">Alerts</button><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="mini">${miniOn ? 'Hide' : 'Show'} the map overview</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
 }
 async function menuAction(a) {
   if (a === 'save') { await Store.save(); toastFn(Store.mode === 'none' ? 'Saving is unavailable here' : 'Saved'); }
-  if (a === 'test') openTest(); if (a === 'goals') openGoals(); if (a === 'alerts') openAlerts();
+  if (a === 'test') openTest(); if (a === 'sandbox') openSandbox(); if (a === 'goals') openGoals(); if (a === 'alerts') openAlerts();
   if (a === 'mini') { miniOn = !miniOn; $('#mini').classList.toggle('show', miniOn); miniDirty = true; closeSheet(); }
   if (a === 'exit') { closeSheet(); await Store.save(); showTitle(); }
   if (a === 'help') openSheet(`<h2>How to play</h2><ol class="help">
@@ -2881,7 +2897,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 10 16:04 UTC</p>
+    <p class="mut small">Version: Dec 11 13:29 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 

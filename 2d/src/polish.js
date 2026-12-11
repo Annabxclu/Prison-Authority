@@ -150,3 +150,11 @@ function setDockMin(min) {
 document.addEventListener('click', e => { if (e.target.closest('#dockTog')) setDockMin(!$('#dock').classList.contains('min')); });
 document.addEventListener('keydown', e => { if (e.key === 't' && !e.target.closest('input,select,textarea')) setDockMin(!$('#dock').classList.contains('min')); });
 try { if (localStorage.getItem('pa2_dockmin')) setTimeout(() => setDockMin(true), 0); } catch (e) {}
+
+/* ---------- Sandbox settings ---------- */
+function openSandbox() {
+  const sb = S.m.sandbox || (S.m.sandbox = defaultSandbox());
+  openSheet(`<h2>Sandbox settings</h2><p class="mut small">Build freely with unlimited money. Switch parts of the simulation on or off at any time — changes apply straight away. Test tools (spawn inmates, skip time, start incidents) are in the menu too.</p>
+    ${SANDBOX_OPTS.map(([k, l, d]) => `<div class="srow"><div><b>${l}</b><div class="mut small">${d}</div></div><button class="chip ${sb[k] ? 'on' : ''}" data-sbx="${k}" aria-pressed="${!!sb[k]}">${sb[k] ? 'On' : 'Off'}</button></div>`).join('')}`);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-sbx]'); if (!b) return; const sb = S.m.sandbox; sb[b.dataset.sbx] = !sb[b.dataset.sbx]; markDirty(); openSandbox(); });

@@ -31,6 +31,7 @@ function inCell(p) { const r = homeRoom(p); return r ? (randFree(r.tiles) ?? p.h
 /* ---------- Needs ---------- */
 function updateNeeds(p, gm) {
   const n = p.n;
+  if (S.m.sandbox && !S.m.sandbox.needs) { for (const k in n) n[k] = Math.max(n[k], 85); }
   n.hunger -= .1 * gm; n.sleep += p.sleep ? .3 * gm : -.06 * gm; n.hygiene -= .05 * gm * hygieneMul(); n.bladder -= .15 * gm; n.rec -= .06 * gm; n.family -= .015 * gm; if (p.sick) n.health -= .05 * gm;
   for (const k in n) n[k] = Math.max(0, Math.min(100, n[k]));
   p.mood = (n.hunger * 1.3 + n.sleep + n.hygiene * .8 + n.bladder * .7 + n.rec + n.family * .7 + n.health * 1.2) / 6.7;
@@ -272,7 +273,7 @@ function updateDoctor(d, dt) {
   else if ((d.t -= dt) <= 0) { p.sick = false; p.n.health = 100; p.searchProg = 0; p.redo = true; d.st = 'idle'; d.target = null; toastFn(`${d.name} treated ${p.name}`); }
   else p.searchProg = 1 - d.t / 4;
 }
-function dailyIllness() { let n = 0; for (const p of inmates) if (p.processed !== false && !p.sick && Math.random() < .05 + (p.n.hygiene < 25 ? .1 : 0)) { p.sick = true; p.n.health = 60; p.redo = true; n++; } if (n) toastFn(`${n} inmate${n > 1 ? 's are' : ' is'} feeling sick${doctors.length && validRooms(R.INFIRMARY).length ? ' and heading to the infirmary' : ' — you need a doctor and an infirmary'}`); }
+function dailyIllness() { if (S.m.sandbox && !S.m.sandbox.illness) return; let n = 0; for (const p of inmates) if (p.processed !== false && !p.sick && Math.random() < .05 + (p.n.hygiene < 25 ? .1 : 0)) { p.sick = true; p.n.health = 60; p.redo = true; n++; } if (n) toastFn(`${n} inmate${n > 1 ? 's are' : ' is'} feeling sick${doctors.length && validRooms(R.INFIRMARY).length ? ' and heading to the infirmary' : ' — you need a doctor and an infirmary'}`); }
 
 /* ---------- Family visits ---------- */
 const SHIRTS = ['#c0392b', '#2e86c1', '#27ae60', '#8e44ad', '#d35400', '#566573', '#f1c40f', '#16a085'];
