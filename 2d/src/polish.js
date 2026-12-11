@@ -198,3 +198,38 @@ function edgeScroll(ms) {
   cam.x += Math.max(-1.5, Math.min(1.5, dx)) * sp; cam.y += Math.max(-1.5, Math.min(1.5, dy)) * sp; clampCam();
   updateGhost(drag.t0, tileAt(p));
 }
+
+/* ---------- Expanding the map: buy a strip of land on any side ---------- */
+const LAND_PER_TILE = 10, MAX_COLS = 220, MAX_ROWS = 170;
+const EXPAND = { left: ['Left', 16], right: ['Right', 16], up: ['Top', 12], down: ['Bottom (above the road)', 12] };
+function expandCost(dir) { const [, n] = EXPAND[dir]; return n * (dir === 'left' || dir === 'right' ? BUILD_ROWS : COLS) * LAND_PER_TILE; }
+function canExpand(dir) { const [, n] = EXPAND[dir]; return dir === 'left' || dir === 'right' ? COLS + n <= MAX_COLS : ROWS + n <= MAX_ROWS; }
+function expandMap(dir) {
+  const [, n] = EXPAND[dir]; if (!canExpand(dir)) { toastFn('The map is as big as it can get on that side'); return; }
+  const cost = expandCost(dir); if (!spend(cost, 'Land')) return;
+  const oc = COLS, obr = BUILD_ROWS, nc = oc + (dir === 'left' || dir === 'right' ? n : 0), nr = ROWS + (dir === 'up' || dir === 'down' ? n : 0);
+  const dx = dir === 'left' ? n : 0, dyT = dir === 'up' ? n : 0, dyD = dir === 'down' ? n : 0;
+  const mxy = (x, y) => [x + dx, y + dyT + (y >= obr ? dyD : 0)];
+  const mi = i => { if (i == null || i < 0) return i; const x = i % oc, y = (i - x) / oc, [a, b] = mxy(x, y); return b * nc + a; };
+  const mpx = (px, py) => { const y = Math.floor(py / T); return [px + dx * T, py + (dyT + (y >= obr ? dyD : 0)) * T]; };
+  const servings = {}; for (const k in (S.servings || {})) servings[mi(+k)] = S.servings[k];
+  const o = JSON.parse(serialize());
+  for (const k of ARR) { const a = unb64(o[k]), b = new Uint8Array(nc * nr); for (let i = 0; i < a.length; i++) if (a[i]) b[mi(i)] = a[i]; o[k] = b64(b); }
+  o.cols = nc; o.rows = nr;
+  o.jobs.forEach(j => j.i = mi(j.i)); (o.pallets || []).forEach(p => p.i = mi(p.i));
+  for (const q of (o.people.inmates || [])) { q.home = mi(q.home); q.sol = q.sol == null ? q.sol : mi(q.sol); [q.x, q.y] = mpx(q.x, q.y); }
+  (o.m.notes || []).forEach(t => { [t.x, t.y] = mxy(t.x, t.y); });
+  const keepBus = S.busDay;
+  deserialize(JSON.stringify(o)); S.servings = servings; S.busDay = keepBus;
+  // a few trees on the new land
+  const fresh = []; for (let y = 0; y < BUILD_ROWS - 1; y++) for (let x = 0; x < COLS; x++) { const ox = x - dx, oy = y - dyT; const old = ox >= 0 && ox < oc && (oy < 0 ? false : oy < obr ? true : (dir === 'down' ? y >= obr + dyD : false)); if (!old && !(dir === 'down' && y >= obr + dyD)) fresh.push(I(x, y)); }
+  for (let k = 0; k < fresh.length / 60; k++) { const i = pick(fresh); if (!S.objT[i]) { S.objT[i] = OK.tree; S.objS[i] = 2; S.objR[i] = Math.floor(Math.random() * 4); } }
+  const v = view(), cx = (v.w / 2 - cam.x) / cam.s + dx * T, cy = (v.h / 2 - cam.y) / cam.s + dyT * T;
+  enterGame({ x: cx, y: cy }); markDirty();
+  toastFn(`Bought more land on the ${EXPAND[dir][0].toLowerCase().replace(/ \(.*\)/, '')} — the map is now ${COLS}×${BUILD_ROWS}${cost && !S.m.test ? ` (${fmt(cost)})` : ''}`);
+}
+function openExpand() {
+  openSheet(`<h2>Expand the map</h2><p class="mut small">Buy a strip of land on any side to make room for more buildings. Everything you've built stays where it is. Land costs ${fmt(LAND_PER_TILE)} per tile. The map is ${COLS}×${BUILD_ROWS} now (largest ${MAX_COLS}×${MAX_ROWS - 3}).</p>
+    ${Object.keys(EXPAND).map(d => `<div class="srow"><div><b>${EXPAND[d][0]}</b><div class="mut small">+${EXPAND[d][1]} ${d === 'left' || d === 'right' ? 'columns' : 'rows'} · ${S.m.test ? 'free' : fmt(expandCost(d))}</div></div><button class="btn ${canExpand(d) ? 'pri' : ''}" data-expand="${d}" ${canExpand(d) ? '' : 'disabled'}>${canExpand(d) ? 'Buy land' : 'At the limit'}</button></div>`).join('')}`);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-expand]'); if (!b) return; closeSheet(); expandMap(b.dataset.expand); });
