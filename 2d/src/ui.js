@@ -103,7 +103,7 @@ function bindInput() {
     if (pinch && pointers.size === 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; const ns = Math.max(fitS * .9, Math.min(2.4, pinch.s * d / pinch.d)); const wx = (pinch.mx - pinch.cx) / pinch.s, wy = (pinch.my - pinch.cy) / pinch.s; cam.s = ns; cam.x = mx - wx * ns; cam.y = my - wy * ns; clampCam(); return; }
     if (!drag) return; if (Math.hypot(p.x - drag.p0.x, p.y - drag.p0.y) > 8) drag.moved = true;
     if (drag.pan) { if (drag.moved) { cam.x = drag.cx + p.x - drag.p0.x; cam.y = drag.cy + p.y - drag.p0.y; clampCam(); } return; }
-    updateGhost(drag.t0, tileAt(p));
+    drag.last = p; updateGhost(drag.t0, tileAt(p));
   });
   const end = e => {
     pointers.delete(e.pointerId); if (pinch) { if (pointers.size < 2) pinch = null; drag = null; ghost = null; return; }

@@ -174,7 +174,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 11 13:34 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 11 13:38 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -1896,7 +1896,7 @@ function bindInput() {
     if (pinch && pointers.size === 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; const ns = Math.max(fitS * .9, Math.min(2.4, pinch.s * d / pinch.d)); const wx = (pinch.mx - pinch.cx) / pinch.s, wy = (pinch.my - pinch.cy) / pinch.s; cam.s = ns; cam.x = mx - wx * ns; cam.y = my - wy * ns; clampCam(); return; }
     if (!drag) return; if (Math.hypot(p.x - drag.p0.x, p.y - drag.p0.y) > 8) drag.moved = true;
     if (drag.pan) { if (drag.moved) { cam.x = drag.cx + p.x - drag.p0.x; cam.y = drag.cy + p.y - drag.p0.y; clampCam(); } return; }
-    updateGhost(drag.t0, tileAt(p));
+    drag.last = p; updateGhost(drag.t0, tileAt(p));
   });
   const end = e => {
     pointers.delete(e.pointerId); if (pinch) { if (pointers.size < 2) pinch = null; drag = null; ghost = null; return; }
@@ -2417,6 +2417,20 @@ function initMiniDrag() {
   m.addEventListener('pointerup', e => { if (d && d.moved) { miniDragged = true; try { localStorage.setItem('pa2_minipos', JSON.stringify(d.pos)); } catch (er) {} } d = null; m.style.cursor = ''; });
 }
 
+/* ---------- Edge scrolling while dragging a build ---------- */
+function edgeScroll(ms) {
+  if (!drag || drag.pan || !drag.last || !S) return;
+  const v = view(), p = drag.last, rc = cv.getBoundingClientRect();
+  const dockTop = $('#dock').classList.contains('min') ? v.h : Math.min(v.h, $('#bar').getBoundingClientRect().top - rc.top - 6);
+  const top = 70, m = 56; let dx = 0, dy = 0;
+  if (p.x < m) dx = (m - p.x) / m; else if (p.x > v.w - m) dx = -(p.x - (v.w - m)) / m;
+  if (p.y < top + m) dy = (top + m - p.y) / m; else if (p.y > dockTop - m) dy = -(p.y - (dockTop - m)) / m;
+  if (!dx && !dy) return;
+  const sp = Math.min(40, ms) * .55; // pixels per frame, faster the closer to the edge
+  cam.x += Math.max(-1.5, Math.min(1.5, dx)) * sp; cam.y += Math.max(-1.5, Math.min(1.5, dy)) * sp; clampCam();
+  updateGhost(drag.t0, tileAt(p));
+}
+
 /* ================= Ready-made rooms: tap to plan a whole room (walls, floor, door, furniture, room type) ================= */
 // # brick wall  x fence  . floor  D door  J jail door  S staff door  G gate
 // b bed  t toilet  h shower  T table  c cooker  n bench  f fridge  k sink  w washer  W workbench  d desk  o chair  m medical bed  F filing  v TV  g weights  p phone  P plant  s serving table
@@ -2781,6 +2795,7 @@ function frame(t) {
   }
   for (let k = dust.length - 1; k >= 0; k--) { dust[k].life -= dt0 * 1.2; if (dust[k].life <= 0) dust.splice(k, 1); }
   if (followSel && selected && selected.x != null && (inmates.includes(selected) || agents().includes(selected))) lookAt(selected.x, selected.y); else if (followSel && selected && selected.x != null) followSel = false;
+  edgeScroll(dt0 * 1000);
   render(now);
   if (frameN % 15 === 0) drawMini();
   if (frameN++ % 10 === 0) hud();
@@ -2924,7 +2939,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 11 13:34 UTC</p>
+    <p class="mut small">Version: Dec 11 13:38 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 

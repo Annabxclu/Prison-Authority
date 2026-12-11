@@ -184,3 +184,17 @@ function initMiniDrag() {
   });
   m.addEventListener('pointerup', e => { if (d && d.moved) { miniDragged = true; try { localStorage.setItem('pa2_minipos', JSON.stringify(d.pos)); } catch (er) {} } d = null; m.style.cursor = ''; });
 }
+
+/* ---------- Edge scrolling while dragging a build ---------- */
+function edgeScroll(ms) {
+  if (!drag || drag.pan || !drag.last || !S) return;
+  const v = view(), p = drag.last, rc = cv.getBoundingClientRect();
+  const dockTop = $('#dock').classList.contains('min') ? v.h : Math.min(v.h, $('#bar').getBoundingClientRect().top - rc.top - 6);
+  const top = 70, m = 56; let dx = 0, dy = 0;
+  if (p.x < m) dx = (m - p.x) / m; else if (p.x > v.w - m) dx = -(p.x - (v.w - m)) / m;
+  if (p.y < top + m) dy = (top + m - p.y) / m; else if (p.y > dockTop - m) dy = -(p.y - (dockTop - m)) / m;
+  if (!dx && !dy) return;
+  const sp = Math.min(40, ms) * .55; // pixels per frame, faster the closer to the edge
+  cam.x += Math.max(-1.5, Math.min(1.5, dx)) * sp; cam.y += Math.max(-1.5, Math.min(1.5, dy)) * sp; clampCam();
+  updateGhost(drag.t0, tileAt(p));
+}

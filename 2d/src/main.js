@@ -26,6 +26,7 @@ function frame(t) {
   }
   for (let k = dust.length - 1; k >= 0; k--) { dust[k].life -= dt0 * 1.2; if (dust[k].life <= 0) dust.splice(k, 1); }
   if (followSel && selected && selected.x != null && (inmates.includes(selected) || agents().includes(selected))) lookAt(selected.x, selected.y); else if (followSel && selected && selected.x != null) followSel = false;
+  edgeScroll(dt0 * 1000);
   render(now);
   if (frameN % 15 === 0) drawMini();
   if (frameN++ % 10 === 0) hud();
