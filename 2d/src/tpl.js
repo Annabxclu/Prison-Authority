@@ -1,7 +1,7 @@
 /* ================= Ready-made rooms: tap to plan a whole room (walls, floor, door, furniture, room type) ================= */
 // # brick wall  x fence  . floor  D door  J jail door  S staff door  G gate
 // b bed  t toilet  h shower  T table  c cooker  n bench  f fridge  k sink  w washer  W workbench  d desk  o chair  m medical bed  F filing  v TV  g weights  p phone  P plant  s serving table
-const TPL_OBJ = { b: 'bed', t: 'toilet', h: 'shower', T: 'table', c: 'cooker', n: 'bench', f: 'fridge', k: 'sink', w: 'washer', W: 'workbench', d: 'desk', o: 'chair', m: 'medbed', F: 'filing', v: 'tv', g: 'weights', p: 'phone', P: 'plant', s: 'serving' };
+const TPL_OBJ = { C: 'couch', b: 'bed', t: 'toilet', h: 'shower', T: 'table', c: 'cooker', n: 'bench', f: 'fridge', k: 'sink', w: 'washer', W: 'workbench', d: 'desk', o: 'chair', m: 'medbed', F: 'filing', v: 'tv', g: 'weights', p: 'phone', P: 'plant', s: 'serving' };
 const TPL_DOOR = { D: 1, J: 2, S: 3, G: 4 };
 const TEMPLATES = [
   { n: 'Cell', z: 1, floor: 1, m: ['#####', '#b.t#', '#...#', '#...#', '##J##'] },
@@ -18,8 +18,8 @@ const TEMPLATES = [
   { n: 'Workshop', z: 8, floor: 1, m: ['#######', '#W.W.W#', '#.....#', '#.....#', '###D###'] },
   { n: 'Laundry', z: 7, floor: 2, m: ['######', '#www.#', '#....#', '#....#', '###D##'] },
   { n: 'Visitation', z: 11, floor: 3, m: ['#######', '#.oTo.#', '#.....#', '#.oTo.#', '#D#####'] },
-  { n: 'Common room', z: 15, floor: 4, m: ['#######', '#..v..#', '#.o.o.#', '#.o.o.#', '###D###'] },
-  { n: 'Staff room', z: 13, floor: 4, m: ['######', '#oo.P#', '#....#', '#....#', '###S##'] },
+  { n: 'Common room', z: 15, floor: 4, m: ['#######', '#..v..#', '#.C.C.#', '#.o.o.#', '###D###'] },
+  { n: 'Staff room', z: 13, floor: 4, m: ['######', '#CC.P#', '#....#', '#....#', '###S##'] },
   { n: 'Office', z: 14, floor: 3, m: ['######', '#dF.P#', '#....#', '##S###'] },
   { n: 'Reception', z: 17, floor: 2, m: ['###D####', '#d.....#', '#o..nn.#', '#......#', '###S####'] }
 ];

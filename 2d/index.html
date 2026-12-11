@@ -175,7 +175,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 11 14:59 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 11 15:04 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -227,7 +227,8 @@ const OBJ = [null,
   { k: 'phone', n: 'Phone booth', c: 200, out: true },
   { k: 'plant', n: 'Plant', c: 40, out: true },
   { k: 'tree', n: 'Tree', c: 80, out: true },
-  { k: 'serving', n: 'Serving table', c: 200 }
+  { k: 'serving', n: 'Serving table', c: 200 },
+  { k: 'couch', n: 'Couch', c: 250, walk: true }
 ];
 const OK = {}; OBJ.forEach((o, i) => { if (o) OK[o.k] = i; });
 const ROOMS = [null,
@@ -537,6 +538,7 @@ function drawObj(c, o, x, y, rot, plan) {
     case 'washer': c.fillStyle = col('#f4f6f8'); rr(c, 4, 4, 24, 24, 3); c.fill(); c.strokeStyle = '#aeb8c0'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = col('#2f5f8f'); c.beginPath(); c.arc(16, 17, 7, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(14, 15, 2.5, 0, 7); c.fill(); c.fillStyle = col('#8a949c'); c.fillRect(7, 6, 6, 2); break;
     case 'workbench': c.fillStyle = col('#8a6a4c'); rr(c, 2, 6, 28, 20, 2); c.fill(); c.fillStyle = col('#5c4632'); c.fillRect(2, 22, 28, 4); c.fillStyle = col('#8f9aa5'); c.fillRect(6, 10, 10, 2); c.fillRect(14, 8, 2, 6); c.fillStyle = col('#c0392b'); c.fillRect(20, 10, 6, 4); break;
     case 'desk': c.fillStyle = col('#9a7552'); rr(c, 2, 8, 28, 18, 2); c.fill(); c.fillStyle = col('#2d3136'); c.fillRect(11, 10, 10, 6); c.fillStyle = col('#fff'); c.fillRect(5, 18, 7, 5); c.fillRect(20, 18, 6, 4); break;
+    case 'couch': c.fillStyle = col('#2e5d7a'); rr(c, 2, 5, 28, 8, 3); c.fill(); c.fillStyle = col('#3d7aa0'); rr(c, 2, 11, 28, 15, 3); c.fill(); c.fillStyle = col('#4b8fb8'); rr(c, 5, 13, 10, 10, 2); c.fill(); rr(c, 17, 13, 10, 10, 2); c.fill(); c.fillStyle = col('#2e5d7a'); rr(c, 1, 8, 4, 18, 2); c.fill(); rr(c, 27, 8, 4, 18, 2); c.fill(); break;
     case 'chair': c.fillStyle = col('#3f4a56'); rr(c, 9, 9, 14, 14, 3); c.fill(); c.fillStyle = col('#2c343c'); c.fillRect(9, 7, 14, 4); break;
     case 'medbed': c.fillStyle = col('#c9d1d6'); rr(c, 5, 2, 22, 28, 3); c.fill(); c.fillStyle = col('#fff'); rr(c, 7, 4, 18, 24, 2); c.fill(); c.fillStyle = col('#7cc49a'); rr(c, 7, 13, 18, 15, 2); c.fill(); c.fillStyle = col('#e5484d'); c.fillRect(14, 6, 4, 4); break;
     case 'filing': c.fillStyle = col('#7d8790'); rr(c, 7, 4, 18, 24, 2); c.fill(); c.fillStyle = col('#5f6870'); for (let k = 0; k < 3; k++) c.fillRect(9, 7 + k * 7, 14, 5); c.fillStyle = col('#d0d6db'); for (let k = 0; k < 3; k++) c.fillRect(14, 9 + k * 7, 4, 1.5); break;
@@ -1068,7 +1070,7 @@ function free(p) {
   const reach = rooms4(R.YARD).concat(rooms4(R.COMMON), rooms4(R.CANTEEN));
   if (n.family < 55 && !punActive(p, 'No phone')) { const ph = objs4(reach, 'phone').flatMap(t => freeNear(t, 'inmate', p).slice(0, 1)); if (ph.length) return setTask(p, { kind: 'phone', tile: pick(ph), label: 'On the phone to family', dur: 10 }); }
   if (n.rec < 70) {
-    const com = rooms4(R.COMMON); const tv = objs4(com, 'chair').filter(t => !taken(t, p));
+    const com = rooms4(R.COMMON); const tv = objs4(com, 'chair').concat(objs4(com, 'couch')).filter(t => !taken(t, p));
     if (tv.length) return setTask(p, { kind: 'rec', tile: pick(tv), label: 'Watching TV in the common room', dur: 25, rate: 1.4 });
     if (!punActive(p, 'No yard') && yard(p)) return;
   }
@@ -2440,7 +2442,7 @@ function edgeScroll(ms) {
 /* ================= Ready-made rooms: tap to plan a whole room (walls, floor, door, furniture, room type) ================= */
 // # brick wall  x fence  . floor  D door  J jail door  S staff door  G gate
 // b bed  t toilet  h shower  T table  c cooker  n bench  f fridge  k sink  w washer  W workbench  d desk  o chair  m medical bed  F filing  v TV  g weights  p phone  P plant  s serving table
-const TPL_OBJ = { b: 'bed', t: 'toilet', h: 'shower', T: 'table', c: 'cooker', n: 'bench', f: 'fridge', k: 'sink', w: 'washer', W: 'workbench', d: 'desk', o: 'chair', m: 'medbed', F: 'filing', v: 'tv', g: 'weights', p: 'phone', P: 'plant', s: 'serving' };
+const TPL_OBJ = { C: 'couch', b: 'bed', t: 'toilet', h: 'shower', T: 'table', c: 'cooker', n: 'bench', f: 'fridge', k: 'sink', w: 'washer', W: 'workbench', d: 'desk', o: 'chair', m: 'medbed', F: 'filing', v: 'tv', g: 'weights', p: 'phone', P: 'plant', s: 'serving' };
 const TPL_DOOR = { D: 1, J: 2, S: 3, G: 4 };
 const TEMPLATES = [
   { n: 'Cell', z: 1, floor: 1, m: ['#####', '#b.t#', '#...#', '#...#', '##J##'] },
@@ -2457,8 +2459,8 @@ const TEMPLATES = [
   { n: 'Workshop', z: 8, floor: 1, m: ['#######', '#W.W.W#', '#.....#', '#.....#', '###D###'] },
   { n: 'Laundry', z: 7, floor: 2, m: ['######', '#www.#', '#....#', '#....#', '###D##'] },
   { n: 'Visitation', z: 11, floor: 3, m: ['#######', '#.oTo.#', '#.....#', '#.oTo.#', '#D#####'] },
-  { n: 'Common room', z: 15, floor: 4, m: ['#######', '#..v..#', '#.o.o.#', '#.o.o.#', '###D###'] },
-  { n: 'Staff room', z: 13, floor: 4, m: ['######', '#oo.P#', '#....#', '#....#', '###S##'] },
+  { n: 'Common room', z: 15, floor: 4, m: ['#######', '#..v..#', '#.C.C.#', '#.o.o.#', '###D###'] },
+  { n: 'Staff room', z: 13, floor: 4, m: ['######', '#CC.P#', '#....#', '#....#', '###S##'] },
   { n: 'Office', z: 14, floor: 3, m: ['######', '#dF.P#', '#....#', '##S###'] },
   { n: 'Reception', z: 17, floor: 2, m: ['###D####', '#d.....#', '#o..nn.#', '#......#', '###S####'] }
 ];
@@ -2945,7 +2947,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 11 14:59 UTC</p>
+    <p class="mut small">Version: Dec 11 15:04 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 

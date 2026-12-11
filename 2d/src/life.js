@@ -126,7 +126,7 @@ function free(p) {
   const reach = rooms4(R.YARD).concat(rooms4(R.COMMON), rooms4(R.CANTEEN));
   if (n.family < 55 && !punActive(p, 'No phone')) { const ph = objs4(reach, 'phone').flatMap(t => freeNear(t, 'inmate', p).slice(0, 1)); if (ph.length) return setTask(p, { kind: 'phone', tile: pick(ph), label: 'On the phone to family', dur: 10 }); }
   if (n.rec < 70) {
-    const com = rooms4(R.COMMON); const tv = objs4(com, 'chair').filter(t => !taken(t, p));
+    const com = rooms4(R.COMMON); const tv = objs4(com, 'chair').concat(objs4(com, 'couch')).filter(t => !taken(t, p));
     if (tv.length) return setTask(p, { kind: 'rec', tile: pick(tv), label: 'Watching TV in the common room', dur: 25, rate: 1.4 });
     if (!punActive(p, 'No yard') && yard(p)) return;
   }

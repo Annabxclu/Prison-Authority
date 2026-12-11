@@ -45,7 +45,8 @@ const OBJ = [null,
   { k: 'phone', n: 'Phone booth', c: 200, out: true },
   { k: 'plant', n: 'Plant', c: 40, out: true },
   { k: 'tree', n: 'Tree', c: 80, out: true },
-  { k: 'serving', n: 'Serving table', c: 200 }
+  { k: 'serving', n: 'Serving table', c: 200 },
+  { k: 'couch', n: 'Couch', c: 250, walk: true }
 ];
 const OK = {}; OBJ.forEach((o, i) => { if (o) OK[o.k] = i; });
 const ROOMS = [null,
