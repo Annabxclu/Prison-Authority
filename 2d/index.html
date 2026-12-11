@@ -152,6 +152,7 @@ label.rg{gap:3px;padding:4px}
 .dockrow .docktog{align-self:auto;margin-bottom:0}
 .dock.min .docktabs{display:none}
 .srow:has([data-sbx]){flex-wrap:nowrap;gap:12px}.srow>div:first-child{flex:1;min-width:0}.srow [data-sbx]{flex:none;min-width:58px}
+.intake-sw{background:#1b2a20;border:1px solid #2a5a3f;border-radius:10px;padding:10px;margin-bottom:10px;flex-wrap:nowrap;gap:12px}.intake-sw.off{background:#2a1717;border-color:#5a2a2a}.intake-sw .chip{flex:none}
 
 </style>
 </head>
@@ -174,7 +175,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 11 13:38 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 11 14:59 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -902,6 +903,7 @@ function updateInmate(p, gm, hourChanged) {
 
 /* ---------- Bus ---------- */
 function callBus(auto) {
+  if (S.m.intakeClosed) { if (!auto) toastFn('Intake is closed — open it in Manage › Policy › Intake to call the bus'); return; }
   if (bus) { if (!auto) toastFn('The bus is already on its way'); return; }
   if (!validRooms(R.RECEPTION).length) { if (!auto) toastFn('Build a Reception room first (desk, chair and bench) — new arrivals are searched there before going to cells'); return; }
   const load = pickBusLoad(6), n = load.length;
@@ -2120,7 +2122,9 @@ function openPolicy() {
   if (ptab === 'intake') {
     const beds = {}; CLS.forEach(c => beds[c] = 0); const used = new Set(inmates.map(p => p.home));
     for (const r of validRooms(R.CELL)) { const sec = roomSec(r); for (const b of r.beds) if (!used.has(b)) CLS.forEach(c => { if (secAccepts(sec, c)) beds[c]++; }); }
-    body = `<p class="mut small">How often each class arrives on the bus. A class only arrives when a cell that accepts it is free — tap a cell to set who can live there (General cells take minimum, medium and maximum).</p>` +
+    const closed = !!S.m.intakeClosed;
+    body = `<div class="srow intake-sw ${closed ? 'off' : ''}"><div><b>Intake is ${closed ? 'closed' : 'open'}</b><div class="mut small">${closed ? 'No daily bus — no new inmates arrive until you open intake again. Inmates already here stay.' : 'A bus brings new inmates at 08:00 each day when beds are free.'}</div></div><button class="chip ${closed ? '' : 'on'}" data-intake="1" aria-pressed="${!closed}">${closed ? 'Open intake' : 'Close intake'}</button></div>
+      <p class="mut small">How often each class arrives on the bus. A class only arrives when a cell that accepts it is free — tap a cell to set who can live there (General cells take minimum, medium and maximum).</p>` +
       CLS.map(c => `<div class="srow"><div>${tag(c)} <b>${CLS_L[c]}</b><div class="mut small">${fmt(FUND_RATE[c])}/day funding · ${beds[c]} free bed${beds[c] === 1 ? '' : 's'}</div></div><div class="row"><button class="btn" data-iw="${c}|-1">−</button><span class="mono wnum">${S.m.intake[c] ? S.m.intake[c].toFixed(S.m.intake[c] < 1 ? 1 : 0) : 'Off'}</span><button class="btn" data-iw="${c}|1">+</button></div></div>`).join('');
   } else if (ptab === 'disc') {
     body = `<p class="mut small">What happens automatically after each kind of incident. Punishments stack: a cell lockdown starts after any solitary time ends. Solitary needs a Solitary room (walls and a door); without a free one the inmate is confined to their cell instead.</p>` +
@@ -2230,11 +2234,13 @@ document.addEventListener('click', e => {
   markDirty();
 });
 
+document.addEventListener('click', e => { const b = e.target.closest('[data-intake]'); if (!b) return; S.m.intakeClosed = !S.m.intakeClosed; toastFn(S.m.intakeClosed ? 'Intake closed — no more buses until you open it again' : 'Intake open — the bus comes at 08:00 each day'); markDirty(); openPolicy(); });
+
 /* ================= Stage 4: polish — alerts feed, goals, rating, cell moves, follow camera, night lights ================= */
 let alertsSeen = 0, pickMove = null, followSel = false;
 
 /* ---------- Alerts: every notable message is kept in a feed; tap to jump to who it's about ---------- */
-const QUIET = /^(Not enough money|Removed |Moved the |That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
+const QUIET = /^(Not enough money|Intake |Removed |Moved the |That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
 function subjectOf(msg) { let best = null; for (const a of agents()) if (a.name && msg.includes(a.name) && (!best || msg.indexOf(a.name) < msg.indexOf(best.name))) best = a; return best; }
 function pushAlert(msg) {
   if (!S || !S.m || QUIET.test(msg)) return;
@@ -2779,7 +2785,7 @@ function frame(t) {
   if (dt > 0) {
     S.tmin += dt; /* 1x: one game minute per real second */ const day = Math.floor(S.tmin / 1440) + 1, h = Math.floor((S.tmin % 1440) / 60);
     if (day !== lastDay) { if (lastDay) newDay(day); lastDay = day; S.busDay = S.busDay || 0; }
-    if (h >= 8 && S.busDay !== day) { S.busDay = day; if (!(S.m.sandbox && !S.m.sandbox.autobus)) callBus(true); }
+    if (h >= 8 && S.busDay !== day) { S.busDay = day; if (!(S.m.sandbox && !S.m.sandbox.autobus) && !S.m.intakeClosed) callBus(true); }
     if (S.m.sandbox && S.m.sandbox.instant && S.jobs.length && now > (window.__sbT || 0)) { window.__sbT = now + 700; testBuildAll(true); }
     const hourChanged = h !== lastHourSeen; if (hourChanged) { if (lastHourSeen >= 0) { onHour(h); checkGoals(); } lastHourSeen = h; }
     decideBudget = 10; if (now > doorScan) { scanDoors(); doorScan = now + 1200; }
@@ -2807,7 +2813,7 @@ function hud() {
   $('#clock').innerHTML = `Day ${day} <b>${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}</b>`;
   const busy = workers.filter(w => w.st !== 'idle').length, pal = S.pallets.reduce((s, p) => s + p.u, 0);
   const moodAvg = inmates.length ? Math.round(inmates.reduce((s, p) => s + (p.mood || 60), 0) / inmates.length) : null;
-  $('#counts').innerHTML = `<span style="color:${ACT_COL[actNow()]};filter:brightness(1.6)">${ACT_TXT[actNow()]}</span>${moodAvg != null ? `<span>Mood ${moodAvg}%</span>` : ''}<span>${S.jobs.length} jobs</span><span>${busy}/${workers.length} workers busy</span><span>${pal} materials</span><span>${inmates.length} inmates</span>${S.m.day.incN ? `<span>${S.m.day.incN} incident${S.m.day.incN > 1 ? 's' : ''} today</span>` : ''}<span>${freeCells()} empty beds</span>${inmates.length ? `<span>Rating ${rating().g}</span>` : ''}`;
+  $('#counts').innerHTML = `<span style="color:${ACT_COL[actNow()]};filter:brightness(1.6)">${ACT_TXT[actNow()]}</span>${moodAvg != null ? `<span>Mood ${moodAvg}%</span>` : ''}<span>${S.jobs.length} jobs</span><span>${busy}/${workers.length} workers busy</span><span>${pal} materials</span><span>${inmates.length} inmates</span>${S.m.intakeClosed ? '<span style="color:#ffb0b0">Intake closed</span>' : ''}${S.m.day.incN ? `<span>${S.m.day.incN} incident${S.m.day.incN > 1 ? 's' : ''} today</span>` : ''}<span>${freeCells()} empty beds</span>${inmates.length ? `<span>Rating ${rating().g}</span>` : ''}`;
   if (selected) showInfo();
 }
 
@@ -2939,7 +2945,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 11 13:38 UTC</p>
+    <p class="mut small">Version: Dec 11 14:59 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 

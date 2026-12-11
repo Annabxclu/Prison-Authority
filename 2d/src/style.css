@@ -138,3 +138,4 @@ label.rg{gap:3px;padding:4px}
 .dockrow .docktog{align-self:auto;margin-bottom:0}
 .dock.min .docktabs{display:none}
 .srow:has([data-sbx]){flex-wrap:nowrap;gap:12px}.srow>div:first-child{flex:1;min-width:0}.srow [data-sbx]{flex:none;min-width:58px}
+.intake-sw{background:#1b2a20;border:1px solid #2a5a3f;border-radius:10px;padding:10px;margin-bottom:10px;flex-wrap:nowrap;gap:12px}.intake-sw.off{background:#2a1717;border-color:#5a2a2a}.intake-sw .chip{flex:none}

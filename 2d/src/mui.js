@@ -73,7 +73,9 @@ function openPolicy() {
   if (ptab === 'intake') {
     const beds = {}; CLS.forEach(c => beds[c] = 0); const used = new Set(inmates.map(p => p.home));
     for (const r of validRooms(R.CELL)) { const sec = roomSec(r); for (const b of r.beds) if (!used.has(b)) CLS.forEach(c => { if (secAccepts(sec, c)) beds[c]++; }); }
-    body = `<p class="mut small">How often each class arrives on the bus. A class only arrives when a cell that accepts it is free — tap a cell to set who can live there (General cells take minimum, medium and maximum).</p>` +
+    const closed = !!S.m.intakeClosed;
+    body = `<div class="srow intake-sw ${closed ? 'off' : ''}"><div><b>Intake is ${closed ? 'closed' : 'open'}</b><div class="mut small">${closed ? 'No daily bus — no new inmates arrive until you open intake again. Inmates already here stay.' : 'A bus brings new inmates at 08:00 each day when beds are free.'}</div></div><button class="chip ${closed ? '' : 'on'}" data-intake="1" aria-pressed="${!closed}">${closed ? 'Open intake' : 'Close intake'}</button></div>
+      <p class="mut small">How often each class arrives on the bus. A class only arrives when a cell that accepts it is free — tap a cell to set who can live there (General cells take minimum, medium and maximum).</p>` +
       CLS.map(c => `<div class="srow"><div>${tag(c)} <b>${CLS_L[c]}</b><div class="mut small">${fmt(FUND_RATE[c])}/day funding · ${beds[c]} free bed${beds[c] === 1 ? '' : 's'}</div></div><div class="row"><button class="btn" data-iw="${c}|-1">−</button><span class="mono wnum">${S.m.intake[c] ? S.m.intake[c].toFixed(S.m.intake[c] < 1 ? 1 : 0) : 'Off'}</span><button class="btn" data-iw="${c}|1">+</button></div></div>`).join('');
   } else if (ptab === 'disc') {
     body = `<p class="mut small">What happens automatically after each kind of incident. Punishments stack: a cell lockdown starts after any solitary time ends. Solitary needs a Solitary room (walls and a door); without a free one the inmate is confined to their cell instead.</p>` +
@@ -182,3 +184,5 @@ document.addEventListener('click', e => {
   if (t === 'sick') { const c = inmates.filter(p => housed(p) && !p.sick); if (c.length) { const p = pick(c); p.sick = true; p.n.health = 55; p.redo = true; toastFn(`${p.name} is sick`); } }
   markDirty();
 });
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-intake]'); if (!b) return; S.m.intakeClosed = !S.m.intakeClosed; toastFn(S.m.intakeClosed ? 'Intake closed — no more buses until you open it again' : 'Intake open — the bus comes at 08:00 each day'); markDirty(); openPolicy(); });

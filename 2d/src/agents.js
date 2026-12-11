@@ -146,6 +146,7 @@ function updateInmate(p, gm, hourChanged) {
 
 /* ---------- Bus ---------- */
 function callBus(auto) {
+  if (S.m.intakeClosed) { if (!auto) toastFn('Intake is closed — open it in Manage › Policy › Intake to call the bus'); return; }
   if (bus) { if (!auto) toastFn('The bus is already on its way'); return; }
   if (!validRooms(R.RECEPTION).length) { if (!auto) toastFn('Build a Reception room first (desk, chair and bench) — new arrivals are searched there before going to cells'); return; }
   const load = pickBusLoad(6), n = load.length;
