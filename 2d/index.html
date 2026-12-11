@@ -167,14 +167,14 @@ label.rg{gap:3px;padding:4px}
     <div class="pill small" id="counts"></div>
     <div class="pill small" id="saveText"></div>
   </div>
-  <canvas id="mini" width="200" height="140" aria-label="Map overview — tap to jump"></canvas>
+  <canvas id="mini" width="200" height="140" aria-label="Map overview — tap to jump, drag to move" title="Tap to jump there · drag to move the map overview"></canvas>
   <div class="info" id="info"><button class="x" id="infoClose" aria-label="Close">×</button><div id="infoBody"></div><div id="infoAct"></div></div>
   <div class="toast" id="toast"></div>
   <div class="dock" id="dock"><div class="dockrow"><div class="docktabs" id="dockTabs" role="tablist"><button data-btab="build" class="on" role="tab">Build</button><button data-btab="manage" role="tab">Manage</button></div><button class="docktog" id="dockTog" aria-label="Hide the toolbar" aria-expanded="true"><span class="dt-open">Hide tools ▾</span><span class="dt-closed">Tools ▴</span></button></div><div class="hintbox" id="hint"></div><div class="bar sub" id="subbar"></div><div class="bar" id="bar"></div></div>
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 11 13:29 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 11 13:34 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -2391,6 +2391,32 @@ function openSandbox() {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-sbx]'); if (!b) return; const sb = S.m.sandbox; sb[b.dataset.sbx] = !sb[b.dataset.sbx]; markDirty(); openSandbox(); });
 
+/* ---------- Movable map overview ---------- */
+let miniDragged = false;
+function applyMiniPos(pos) {
+  const m = $('#mini'); if (!m) return; const g = $('#game'), W = g.clientWidth, H = g.clientHeight, w = m.offsetWidth || 200, h = m.offsetHeight || 140;
+  m.style.right = m.style.bottom = 'auto';
+  if (pos && pos.x != null) { m.style.left = Math.max(4, Math.min(W - w - 4, pos.x * W)) + 'px'; m.style.top = Math.max(4, Math.min(H - h - 4, pos.y * H)) + 'px'; }
+  else { m.style.left = m.style.top = ''; m.style.right = ''; }
+}
+function setMiniPos(k) {
+  const g = $('#game'), W = g.clientWidth, H = g.clientHeight, m = $('#mini'), w = m.offsetWidth || 200, h = m.offsetHeight || 140, bot = ($('#dock').getBoundingClientRect().top - g.getBoundingClientRect().top) || H - 160;
+  const pos = { tr: { x: (W - w - 10) / W, y: 62 / H }, tl: { x: 10 / W, y: 110 / H }, br: { x: (W - w - 10) / W, y: (bot - h - 10) / H }, bl: { x: 10 / W, y: (bot - h - 50) / H } }[k];
+  try { localStorage.setItem('pa2_minipos', JSON.stringify(pos)); } catch (e) {}
+  applyMiniPos(pos);
+}
+function initMiniDrag() {
+  const m = $('#mini'); let d = null;
+  try { const p = JSON.parse(localStorage.getItem('pa2_minipos') || 'null'); if (p) setTimeout(() => applyMiniPos(p), 0); } catch (e) {}
+  window.addEventListener('resize', () => { try { const p = JSON.parse(localStorage.getItem('pa2_minipos') || 'null'); if (p) applyMiniPos(p); } catch (e) {} });
+  m.addEventListener('pointerdown', e => { const r = m.getBoundingClientRect(); d = { sx: e.clientX, sy: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, moved: false }; m.setPointerCapture(e.pointerId); e.stopPropagation(); });
+  m.addEventListener('pointermove', e => {
+    if (!d) return; if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return; d.moved = true;
+    const g = $('#game').getBoundingClientRect(); const pos = { x: (e.clientX - g.left - d.ox) / g.width, y: (e.clientY - g.top - d.oy) / g.height }; applyMiniPos(pos); d.pos = pos; m.style.cursor = 'grabbing';
+  });
+  m.addEventListener('pointerup', e => { if (d && d.moved) { miniDragged = true; try { localStorage.setItem('pa2_minipos', JSON.stringify(d.pos)); } catch (er) {} } d = null; m.style.cursor = ''; });
+}
+
 /* ================= Ready-made rooms: tap to plan a whole room (walls, floor, door, furniture, room type) ================= */
 // # brick wall  x fence  . floor  D door  J jail door  S staff door  G gate
 // b bed  t toilet  h shower  T table  c cooker  n bench  f fridge  k sink  w washer  W workbench  d desk  o chair  m medical bed  F filing  v TV  g weights  p phone  P plant  s serving table
@@ -2868,19 +2894,20 @@ function enterGame(focus) {
   cam.s = Math.max(fitS, Math.min(1.2, v.w / (v.w < 700 ? 12 : 20) / T));
   if (!focus) { const built = []; for (let i = 0; i < N; i += 7) if (S.floorS[i]) built.push(i); focus = built.length ? center(built[Math.floor(built.length / 2)]) : { x: WW / 2, y: (BUILD_ROWS - 10) * T }; }
   lookAt(focus.x, focus.y); tool = 'look'; pickMove = null; followSel = false; renderBar(); setSpeed(1); hud();
-  alertsSeen = S.m.alerts && S.m.alerts.length ? S.m.alerts[0].t : S.tmin; updateBell(); updateGoalPill();
+  alertsSeen = S.m.alerts && S.m.alerts.length ? S.m.alerts[0].t : S.tmin; updateBell(); updateGoalPill(); setTimeout(() => { try { const mp = JSON.parse(localStorage.getItem('pa2_minipos') || 'null'); if (mp) applyMiniPos(mp); } catch (e) {} }, 50);
   miniOn = v.w > 700; $('#mini').classList.toggle('show', miniOn); miniDirty = true;
 }
 
 /* ---------- In-game menu ---------- */
 function openMenu() {
   openSheet(`<h2>${esc(S.name)}</h2><p class="mut small">${Store.describe()}.</p>
-    <div class="col">${S.m.sandbox ? '<button class="btn pri" data-menu="sandbox">Sandbox settings</button>' : ''}${S.m.test ? '<button class="btn' + (S.m.sandbox ? '' : ' pri') + '" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="goals">Goals and rating</button><button class="btn" data-menu="alerts">Alerts</button><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="mini">${miniOn ? 'Hide' : 'Show'} the map overview</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
+    <div class="col">${S.m.sandbox ? '<button class="btn pri" data-menu="sandbox">Sandbox settings</button>' : ''}${S.m.test ? '<button class="btn' + (S.m.sandbox ? '' : ' pri') + '" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="goals">Goals and rating</button><button class="btn" data-menu="alerts">Alerts</button><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="mini">${miniOn ? 'Hide' : 'Show'} the map overview</button><div class="mut small" style="margin-top:4px">Map overview position (or drag it anywhere)</div><div class="chips"><button class="chip" data-menu="minipos:tr">Top right</button><button class="chip" data-menu="minipos:tl">Top left</button><button class="chip" data-menu="minipos:br">Bottom right</button><button class="chip" data-menu="minipos:bl">Bottom left</button></div><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
 }
 async function menuAction(a) {
   if (a === 'save') { await Store.save(); toastFn(Store.mode === 'none' ? 'Saving is unavailable here' : 'Saved'); }
   if (a === 'test') openTest(); if (a === 'sandbox') openSandbox(); if (a === 'goals') openGoals(); if (a === 'alerts') openAlerts();
   if (a === 'mini') { miniOn = !miniOn; $('#mini').classList.toggle('show', miniOn); miniDirty = true; closeSheet(); }
+  if (a && a.startsWith('minipos:')) { setMiniPos(a.slice(8)); miniOn = true; $('#mini').classList.add('show'); miniDirty = true; closeSheet(); }
   if (a === 'exit') { closeSheet(); await Store.save(); showTitle(); }
   if (a === 'help') openSheet(`<h2>How to play</h2><ol class="help">
     <li><b>Building</b> lays a concrete floor with brick walls round it. Use <b>Walls</b> inside to split it into rooms.</li>
@@ -2897,7 +2924,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 11 13:29 UTC</p>
+    <p class="mut small">Version: Dec 11 13:34 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
@@ -2908,7 +2935,8 @@ async function menuAction(a) {
   new ResizeObserver(() => { if (S) resize(); }).observe(cv);
   $('#spd').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSpeed(+b.dataset.s); });
   $('#menuBtn').onclick = openMenu; $('#undoBtn').onclick = () => { undo(); markDirty(); };
-  mini.addEventListener('click', e => { const r = mini.getBoundingClientRect(); lookAt((e.clientX - r.left) / r.width * WW, (e.clientY - r.top) / r.height * WH); });
+  initMiniDrag();
+  mini.addEventListener('click', e => { if (miniDragged) { miniDragged = false; return; } const r = mini.getBoundingClientRect(); lookAt((e.clientX - r.left) / r.width * WW, (e.clientY - r.top) / r.height * WH); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && S && $('#game').classList.contains('show')) Store.save(); });
   window.addEventListener('pagehide', () => { if (S && $('#game').classList.contains('show')) Store.save(); });
   requestAnimationFrame(frame);

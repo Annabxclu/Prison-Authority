@@ -158,3 +158,29 @@ function openSandbox() {
     ${SANDBOX_OPTS.map(([k, l, d]) => `<div class="srow"><div><b>${l}</b><div class="mut small">${d}</div></div><button class="chip ${sb[k] ? 'on' : ''}" data-sbx="${k}" aria-pressed="${!!sb[k]}">${sb[k] ? 'On' : 'Off'}</button></div>`).join('')}`);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-sbx]'); if (!b) return; const sb = S.m.sandbox; sb[b.dataset.sbx] = !sb[b.dataset.sbx]; markDirty(); openSandbox(); });
+
+/* ---------- Movable map overview ---------- */
+let miniDragged = false;
+function applyMiniPos(pos) {
+  const m = $('#mini'); if (!m) return; const g = $('#game'), W = g.clientWidth, H = g.clientHeight, w = m.offsetWidth || 200, h = m.offsetHeight || 140;
+  m.style.right = m.style.bottom = 'auto';
+  if (pos && pos.x != null) { m.style.left = Math.max(4, Math.min(W - w - 4, pos.x * W)) + 'px'; m.style.top = Math.max(4, Math.min(H - h - 4, pos.y * H)) + 'px'; }
+  else { m.style.left = m.style.top = ''; m.style.right = ''; }
+}
+function setMiniPos(k) {
+  const g = $('#game'), W = g.clientWidth, H = g.clientHeight, m = $('#mini'), w = m.offsetWidth || 200, h = m.offsetHeight || 140, bot = ($('#dock').getBoundingClientRect().top - g.getBoundingClientRect().top) || H - 160;
+  const pos = { tr: { x: (W - w - 10) / W, y: 62 / H }, tl: { x: 10 / W, y: 110 / H }, br: { x: (W - w - 10) / W, y: (bot - h - 10) / H }, bl: { x: 10 / W, y: (bot - h - 50) / H } }[k];
+  try { localStorage.setItem('pa2_minipos', JSON.stringify(pos)); } catch (e) {}
+  applyMiniPos(pos);
+}
+function initMiniDrag() {
+  const m = $('#mini'); let d = null;
+  try { const p = JSON.parse(localStorage.getItem('pa2_minipos') || 'null'); if (p) setTimeout(() => applyMiniPos(p), 0); } catch (e) {}
+  window.addEventListener('resize', () => { try { const p = JSON.parse(localStorage.getItem('pa2_minipos') || 'null'); if (p) applyMiniPos(p); } catch (e) {} });
+  m.addEventListener('pointerdown', e => { const r = m.getBoundingClientRect(); d = { sx: e.clientX, sy: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, moved: false }; m.setPointerCapture(e.pointerId); e.stopPropagation(); });
+  m.addEventListener('pointermove', e => {
+    if (!d) return; if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return; d.moved = true;
+    const g = $('#game').getBoundingClientRect(); const pos = { x: (e.clientX - g.left - d.ox) / g.width, y: (e.clientY - g.top - d.oy) / g.height }; applyMiniPos(pos); d.pos = pos; m.style.cursor = 'grabbing';
+  });
+  m.addEventListener('pointerup', e => { if (d && d.moved) { miniDragged = true; try { localStorage.setItem('pa2_minipos', JSON.stringify(d.pos)); } catch (er) {} } d = null; m.style.cursor = ''; });
+}

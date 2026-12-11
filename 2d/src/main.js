@@ -139,19 +139,20 @@ function enterGame(focus) {
   cam.s = Math.max(fitS, Math.min(1.2, v.w / (v.w < 700 ? 12 : 20) / T));
   if (!focus) { const built = []; for (let i = 0; i < N; i += 7) if (S.floorS[i]) built.push(i); focus = built.length ? center(built[Math.floor(built.length / 2)]) : { x: WW / 2, y: (BUILD_ROWS - 10) * T }; }
   lookAt(focus.x, focus.y); tool = 'look'; pickMove = null; followSel = false; renderBar(); setSpeed(1); hud();
-  alertsSeen = S.m.alerts && S.m.alerts.length ? S.m.alerts[0].t : S.tmin; updateBell(); updateGoalPill();
+  alertsSeen = S.m.alerts && S.m.alerts.length ? S.m.alerts[0].t : S.tmin; updateBell(); updateGoalPill(); setTimeout(() => { try { const mp = JSON.parse(localStorage.getItem('pa2_minipos') || 'null'); if (mp) applyMiniPos(mp); } catch (e) {} }, 50);
   miniOn = v.w > 700; $('#mini').classList.toggle('show', miniOn); miniDirty = true;
 }
 
 /* ---------- In-game menu ---------- */
 function openMenu() {
   openSheet(`<h2>${esc(S.name)}</h2><p class="mut small">${Store.describe()}.</p>
-    <div class="col">${S.m.sandbox ? '<button class="btn pri" data-menu="sandbox">Sandbox settings</button>' : ''}${S.m.test ? '<button class="btn' + (S.m.sandbox ? '' : ' pri') + '" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="goals">Goals and rating</button><button class="btn" data-menu="alerts">Alerts</button><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="mini">${miniOn ? 'Hide' : 'Show'} the map overview</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
+    <div class="col">${S.m.sandbox ? '<button class="btn pri" data-menu="sandbox">Sandbox settings</button>' : ''}${S.m.test ? '<button class="btn' + (S.m.sandbox ? '' : ' pri') + '" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="goals">Goals and rating</button><button class="btn" data-menu="alerts">Alerts</button><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="mini">${miniOn ? 'Hide' : 'Show'} the map overview</button><div class="mut small" style="margin-top:4px">Map overview position (or drag it anywhere)</div><div class="chips"><button class="chip" data-menu="minipos:tr">Top right</button><button class="chip" data-menu="minipos:tl">Top left</button><button class="chip" data-menu="minipos:br">Bottom right</button><button class="chip" data-menu="minipos:bl">Bottom left</button></div><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
 }
 async function menuAction(a) {
   if (a === 'save') { await Store.save(); toastFn(Store.mode === 'none' ? 'Saving is unavailable here' : 'Saved'); }
   if (a === 'test') openTest(); if (a === 'sandbox') openSandbox(); if (a === 'goals') openGoals(); if (a === 'alerts') openAlerts();
   if (a === 'mini') { miniOn = !miniOn; $('#mini').classList.toggle('show', miniOn); miniDirty = true; closeSheet(); }
+  if (a && a.startsWith('minipos:')) { setMiniPos(a.slice(8)); miniOn = true; $('#mini').classList.add('show'); miniDirty = true; closeSheet(); }
   if (a === 'exit') { closeSheet(); await Store.save(); showTitle(); }
   if (a === 'help') openSheet(`<h2>How to play</h2><ol class="help">
     <li><b>Building</b> lays a concrete floor with brick walls round it. Use <b>Walls</b> inside to split it into rooms.</li>
@@ -179,7 +180,8 @@ async function menuAction(a) {
   new ResizeObserver(() => { if (S) resize(); }).observe(cv);
   $('#spd').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSpeed(+b.dataset.s); });
   $('#menuBtn').onclick = openMenu; $('#undoBtn').onclick = () => { undo(); markDirty(); };
-  mini.addEventListener('click', e => { const r = mini.getBoundingClientRect(); lookAt((e.clientX - r.left) / r.width * WW, (e.clientY - r.top) / r.height * WH); });
+  initMiniDrag();
+  mini.addEventListener('click', e => { if (miniDragged) { miniDragged = false; return; } const r = mini.getBoundingClientRect(); lookAt((e.clientX - r.left) / r.width * WW, (e.clientY - r.top) / r.height * WH); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && S && $('#game').classList.contains('show')) Store.save(); });
   window.addEventListener('pagehide', () => { if (S && $('#game').classList.contains('show')) Store.save(); });
   requestAnimationFrame(frame);
