@@ -177,7 +177,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 13:03 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 13:11 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -351,7 +351,7 @@ function planFoundation(r) {
 function planDoor(i, type) {
   if (S.doorT[i]) { toastFn('There is already a door here'); return; }
   if (!S.wallT[i]) { toastFn('Doors go into a wall or fence — tap one'); return; }
-  { const x = i % COLS, y = (i - x) / COLS; for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const n = I(x + dx, y + dy); if (inb(x + dx, y + dy) && S.objT[n] && !OBJ[S.objT[n]].walk) { toastFn('Something is in the way of that doorway — move it first'); return; } } }
+  { const x = i % COLS, y = (i - x) / COLS; for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const n = I(x + dx, y + dy); if (inb(x + dx, y + dy)) clearTree(n); if (inb(x + dx, y + dy) && S.objT[n] && !OBJ[S.objT[n]].walk) { toastFn('Something is in the way of that doorway — move it first'); return; } } }
   if (!spend(DOORS[type].c)) return;
   S.doorT[i] = type; S.doorS[i] = 1; addJob('door', i); dirty(i);
 }
@@ -2206,7 +2206,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-btab]'); if (!b) return;
   barTab = b.dataset.btab; try { localStorage.setItem('pa2_bartab', barTab); } catch (er) {}
   if (barTab === 'manage' && tool !== 'look') { tool = 'look'; ghost = null; }
-  renderBar(); $('#bar').scrollLeft = 0;
+  try { if ($('#dock').classList.contains('min')) setDockMin(false); renderBar(); } catch (er) { tool = 'look'; ghost = null; try { renderBar(); } catch (e2) {} showErr(er); }
+  $('#bar').scrollLeft = 0;
 });
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-strict]'); if (!b) return; S.m.strictRegime = !S.m.strictRegime; inmates.forEach(p => p.redo = true); markDirty(); openRegime(); });
@@ -2663,6 +2664,17 @@ function openExpand() {
     ${Object.keys(EXPAND).map(d => `<div class="srow"><div><b>${EXPAND[d][0]}</b><div class="mut small">+${EXPAND[d][1]} ${d === 'left' || d === 'right' ? 'columns' : 'rows'} · ${S.m.test ? 'free' : fmt(expandCost(d))}</div></div><button class="btn ${canExpand(d) ? 'pri' : ''}" data-expand="${d}" ${canExpand(d) ? '' : 'disabled'}>${canExpand(d) ? 'Buy land' : 'At the limit'}</button></div>`).join('')}`);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-expand]'); if (!b) return; closeSheet(); expandMap(b.dataset.expand); });
+
+/* ---------- show unexpected errors on screen so they can be reported ---------- */
+let lastErrShown = 0;
+function showErr(e) {
+  const msg = (e && (e.message || e.reason && e.reason.message || e)) + ''; if (Date.now() - lastErrShown < 4000) return; lastErrShown = Date.now();
+  let el = document.getElementById('errbox'); if (!el) { el = document.createElement('div'); el.id = 'errbox'; el.setAttribute('role', 'alert'); el.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:9999;background:#5c1a1a;color:#fff;border:1px solid #c44;border-radius:10px;padding:10px 14px;font:14px system-ui;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.5)'; el.onclick = () => el.remove(); document.body.appendChild(el); }
+  el.textContent = 'Something went wrong: ' + msg.slice(0, 160) + ' (tap to close — a screenshot of this helps fix it)';
+  clearTimeout(el._t); el._t = setTimeout(() => el.remove(), 15000);
+}
+window.addEventListener('error', e => { if (e.message && !/ResizeObserver|Script error/.test(e.message)) showErr(e.error || e.message); });
+window.addEventListener('unhandledrejection', e => { const m = e.reason && (e.reason.message || e.reason) + ''; if (m && !/fetch|network|firebase|Failed to load/i.test(m)) showErr(e.reason); });
 
 /* ================= Ready-made rooms: tap to plan a whole room (walls, floor, door, furniture, room type) ================= */
 // # brick wall  x fence  . floor  D door  J jail door  S staff door  G gate
@@ -3371,7 +3383,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 12 13:03 UTC</p>
+    <p class="mut small">Version: Dec 12 13:11 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 

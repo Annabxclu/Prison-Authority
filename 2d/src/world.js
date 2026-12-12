@@ -80,7 +80,7 @@ function planFoundation(r) {
 function planDoor(i, type) {
   if (S.doorT[i]) { toastFn('There is already a door here'); return; }
   if (!S.wallT[i]) { toastFn('Doors go into a wall or fence — tap one'); return; }
-  { const x = i % COLS, y = (i - x) / COLS; for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const n = I(x + dx, y + dy); if (inb(x + dx, y + dy) && S.objT[n] && !OBJ[S.objT[n]].walk) { toastFn('Something is in the way of that doorway — move it first'); return; } } }
+  { const x = i % COLS, y = (i - x) / COLS; for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const n = I(x + dx, y + dy); if (inb(x + dx, y + dy)) clearTree(n); if (inb(x + dx, y + dy) && S.objT[n] && !OBJ[S.objT[n]].walk) { toastFn('Something is in the way of that doorway — move it first'); return; } } }
   if (!spend(DOORS[type].c)) return;
   S.doorT[i] = type; S.doorS[i] = 1; addJob('door', i); dirty(i);
 }

@@ -251,7 +251,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-btab]'); if (!b) return;
   barTab = b.dataset.btab; try { localStorage.setItem('pa2_bartab', barTab); } catch (er) {}
   if (barTab === 'manage' && tool !== 'look') { tool = 'look'; ghost = null; }
-  renderBar(); $('#bar').scrollLeft = 0;
+  try { if ($('#dock').classList.contains('min')) setDockMin(false); renderBar(); } catch (er) { tool = 'look'; ghost = null; try { renderBar(); } catch (e2) {} showErr(er); }
+  $('#bar').scrollLeft = 0;
 });
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-strict]'); if (!b) return; S.m.strictRegime = !S.m.strictRegime; inmates.forEach(p => p.redo = true); markDirty(); openRegime(); });

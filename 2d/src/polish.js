@@ -236,3 +236,14 @@ function openExpand() {
     ${Object.keys(EXPAND).map(d => `<div class="srow"><div><b>${EXPAND[d][0]}</b><div class="mut small">+${EXPAND[d][1]} ${d === 'left' || d === 'right' ? 'columns' : 'rows'} · ${S.m.test ? 'free' : fmt(expandCost(d))}</div></div><button class="btn ${canExpand(d) ? 'pri' : ''}" data-expand="${d}" ${canExpand(d) ? '' : 'disabled'}>${canExpand(d) ? 'Buy land' : 'At the limit'}</button></div>`).join('')}`);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-expand]'); if (!b) return; closeSheet(); expandMap(b.dataset.expand); });
+
+/* ---------- show unexpected errors on screen so they can be reported ---------- */
+let lastErrShown = 0;
+function showErr(e) {
+  const msg = (e && (e.message || e.reason && e.reason.message || e)) + ''; if (Date.now() - lastErrShown < 4000) return; lastErrShown = Date.now();
+  let el = document.getElementById('errbox'); if (!el) { el = document.createElement('div'); el.id = 'errbox'; el.setAttribute('role', 'alert'); el.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:9999;background:#5c1a1a;color:#fff;border:1px solid #c44;border-radius:10px;padding:10px 14px;font:14px system-ui;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.5)'; el.onclick = () => el.remove(); document.body.appendChild(el); }
+  el.textContent = 'Something went wrong: ' + msg.slice(0, 160) + ' (tap to close — a screenshot of this helps fix it)';
+  clearTimeout(el._t); el._t = setTimeout(() => el.remove(), 15000);
+}
+window.addEventListener('error', e => { if (e.message && !/ResizeObserver|Script error/.test(e.message)) showErr(e.error || e.message); });
+window.addEventListener('unhandledrejection', e => { const m = e.reason && (e.reason.message || e.reason) + ''; if (m && !/fetch|network|firebase|Failed to load/i.test(m)) showErr(e.reason); });
