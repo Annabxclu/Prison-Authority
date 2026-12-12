@@ -175,7 +175,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 03:47 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 04:14 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -2171,10 +2171,13 @@ function openPolicy() {
   if (ptab === 'intake') {
     const beds = {}; CLS.forEach(c => beds[c] = 0); const used = new Set(inmates.map(p => p.home));
     for (const r of validRooms(R.CELL)) { const sec = roomSec(r); for (const b of r.beds) if (!used.has(b)) CLS.forEach(c => { if (secAccepts(sec, c)) beds[c]++; }); }
+    const bySec = {}, cellsBySec = {}; let totalBeds = 0, freeTotal = 0;
+    for (const r of validRooms(R.CELL)) { const sec = roomSec(r), f = r.beds.filter(b => !used.has(b)).length; totalBeds += r.beds.length; freeTotal += f; bySec[sec] = (bySec[sec] || 0) + f; cellsBySec[sec] = (cellsBySec[sec] || 0) + 1; }
+    const bedLine = `<div class="card" style="margin-bottom:10px"><b>${freeTotal} free bed${freeTotal === 1 ? '' : 's'}</b> <span class="mut small">of ${totalBeds} beds in ${validRooms(R.CELL).length} working cells</span><div class="mut small" style="margin-top:4px">${Object.keys(bySec).sort().map(s => `${SEC_OPTS[s][1]} cells: ${bySec[s]} free`).join(' · ') || 'No working cells yet'}</div><div class="mut small">General beds can take minimum, medium or maximum, so they appear under all three classes below — they are the same beds, not extra ones.</div></div>`;
     const closed = !!S.m.intakeClosed;
     body = `<div class="srow intake-sw ${closed ? 'off' : ''}"><div><b>Intake is ${closed ? 'closed' : 'open'}</b><div class="mut small">${closed ? 'No daily bus — no new inmates arrive until you open intake again. Inmates already here stay.' : 'A bus brings new inmates at 08:00 each day when beds are free.'}</div></div><button class="chip ${closed ? '' : 'on'}" data-intake="1" aria-pressed="${!closed}">${closed ? 'Open intake' : 'Close intake'}</button></div>
-      <p class="mut small">How often each class arrives on the bus. A class only arrives when a cell that accepts it is free — tap a cell to set who can live there (General cells take minimum, medium and maximum).</p>` +
-      CLS.map(c => `<div class="srow"><div>${tag(c)} <b>${CLS_L[c]}</b><div class="mut small">${fmt(FUND_RATE[c])}/day funding · ${beds[c]} free bed${beds[c] === 1 ? '' : 's'}</div></div><div class="row"><button class="btn" data-iw="${c}|-1">−</button><span class="mono wnum">${S.m.intake[c] ? S.m.intake[c].toFixed(S.m.intake[c] < 1 ? 1 : 0) : 'Off'}</span><button class="btn" data-iw="${c}|1">+</button></div></div>`).join('');
+      ${bedLine}<p class="mut small">How often each class arrives on the bus. A class only arrives when a cell that accepts it is free — tap a cell to set who can live there (General cells take minimum, medium and maximum).</p>` +
+      CLS.map(c => `<div class="srow"><div>${tag(c)} <b>${CLS_L[c]}</b><div class="mut small">${fmt(FUND_RATE[c])}/day funding · ${beds[c]} bed${beds[c] === 1 ? '' : 's'} they could use</div></div><div class="row"><button class="btn" data-iw="${c}|-1">−</button><span class="mono wnum">${S.m.intake[c] ? S.m.intake[c].toFixed(S.m.intake[c] < 1 ? 1 : 0) : 'Off'}</span><button class="btn" data-iw="${c}|1">+</button></div></div>`).join('');
   } else if (ptab === 'disc') {
     body = `<p class="mut small">What happens automatically after each kind of incident. Punishments stack: a cell lockdown starts after any solitary time ends. Solitary needs a Solitary room (walls and a door); without a free one the inmate is confined to their cell instead.</p>` +
       INC_TYPES.map((t, k) => `<div class="prow"><b>${t}</b><div class="chips">${(S.m.policy[t] || []).map(([s, n], j) => `<button class="chip" data-pdel="${k}|${j}">${n < 0 ? punText(s, n) : s + (PUN[s].u ? ` ${n}${PUN[s].u === 'h' ? 'h' : 'd'}` : '')} ×</button>`).join('') || '<span class="mut small">No action</span>'}</div>
@@ -3031,7 +3034,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 12 03:47 UTC</p>
+    <p class="mut small">Version: Dec 12 04:14 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
