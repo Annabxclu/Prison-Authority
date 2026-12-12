@@ -251,4 +251,14 @@ window.addEventListener('unhandledrejection', e => { const m = e.reason && (e.re
 document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('input,select,textarea')) setTimeout(() => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }, 60); });
 window.addEventListener('scroll', () => { if (window.scrollY && !document.activeElement.closest('input,select,textarea')) window.scrollTo(0, 0); });
 
-try { localStorage.removeItem('pa2_lift'); } catch (e) {}
+/* ---------- Screen fit: raise the toolbar if the bottom of the screen is hidden ---------- */
+let liftSaved = 0; try { liftSaved = +(localStorage.getItem('pa2_lift') || 0) || 0; } catch (e) {}
+const liftNow = () => liftSaved;
+function applyLift() { document.documentElement.style.setProperty('--lift', Math.max(0, Math.min(700, liftSaved)) + 'px'); }
+function setLift(v) { liftSaved = Math.max(0, Math.min(700, v)); try { localStorage.setItem('pa2_lift', String(liftSaved)); } catch (e) {} applyLift(); }
+function openFit() {
+  openSheet(`<h2>Screen fit</h2><p class="mut small">If the toolbar at the bottom is cut off, raise it until you can see the Build/Manage tabs and all the tool buttons. Your choice is remembered on this device.</p>
+    <div class="srow"><div><b>Toolbar raised by</b><div class="mut small">${liftSaved} px</div></div></div>
+    <div class="chips" style="margin:10px 0"><button class="chip" data-menu="lift:-40">▼ Lower</button><button class="chip" data-menu="lift:40">▲ Raise</button><button class="chip" data-menu="lift:120">▲▲ Raise a lot</button><button class="chip" data-menu="lift:0">Reset</button></div>`);
+}
+applyLift();

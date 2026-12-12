@@ -17,7 +17,7 @@ button,input,select{font:inherit;color:inherit}
 .spd button.on{background:var(--acc);color:#111;font-weight:600}
 #mini{position:absolute;right:10px;top:62px;width:200px;height:140px;border-radius:10px;border:2px solid rgba(255,255,255,.15);display:none;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 #mini.show{display:block}
-.dock{position:absolute;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.dock{position:absolute;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom) + var(--lift,0px));display:flex;flex-direction:column;gap:6px;pointer-events:none}
 .bar{pointer-events:auto;display:flex;gap:6px;overflow-x:auto;background:rgba(14,18,22,.92);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.35);scrollbar-width:none}
 .bar::-webkit-scrollbar{display:none}
 .bar button{flex:none;min-width:66px;height:62px;border:1px solid transparent;border-radius:10px;background:#20272e;color:#dfe6ec;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;padding:0 8px;white-space:nowrap}
