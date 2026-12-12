@@ -70,7 +70,7 @@ function render(now) {
   for (const p of S.pallets) drawPallet(c, p);
   for (const k in (S.servings || {})) { const n = S.servings[k]; if (!n || S.objT[k] !== OK.serving) continue; const x = (k % COLS) * T + T - 4, y = Math.floor(k / COLS) * T + 2; c.fillStyle = '#1f6f43'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = "700 10px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + .5); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
   for (const p of inmates) if (p.searchProg > 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(p.x - 14, p.y - 26, 28, 5); c.fillStyle = p.sick ? '#8fe0a0' : '#7fb3ff'; c.fillRect(p.x - 14, p.y - 26, 28 * p.searchProg, 5); }
-  drawVehicles(c);
+  drawBodies(c); drawVehicles(c);
   for (const d of dust) { c.fillStyle = d.steam ? `rgba(235,242,248,${d.life})` : `rgba(210,200,180,${d.life})`; c.beginPath(); c.arc(d.x, d.y, d.r * (1.6 - d.life), 0, 7); c.fill(); }
   const vis = people.filter(a => a.x > wx0 - 40 && a.x < wx1 + 40 && a.y > wy0 - 40 && a.y < wy1 + 40).sort((a, b) => a.y - b.y);
   vis.forEach(a => drawPerson(c, a, now));

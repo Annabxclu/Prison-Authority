@@ -212,6 +212,7 @@ function updateGuard(g, dt) {
   if (g.st === 'escortIn') { const p = g.target; if (!p || !inmates.includes(p) || !p.intakeEscort) { g.st = 'idle'; g.target = null; } else { if (now > (g.repath || 0) && Math.hypot(p.x - g.x, p.y - g.y) > T * 1.4) { g.repath = now + 600; goTo(g, tileOf(p)); } g.status = `Escorting ${p.name} to their cell`; return; } }
   if (g.st === 'attend') { const p = g.target; if (!p || !inmates.includes(p) || !p.execTrip) { g.st = 'idle'; g.target = null; } else { g.status = g.path.length ? `Escorting ${p.name} to the execution room` : 'Present at an execution'; return; } }
   if (g.hurt) { if (S.tmin > g.hurt) g.hurt = null; else { g.status = 'Injured — recovering'; g.path = []; return; } }
+  if (g.st === 'toBody' || g.st === 'carryBody') return updateBodyGuard(g);
   if (g.st === 'respond') return updateResponder(g, dt);
   if (g.st === 'escort') return updateEscort(g, dt);
   if ((g.st === 'toShake' || g.st === 'shake') && updateShakeGuard(g, dt)) return;
@@ -220,6 +221,7 @@ function updateGuard(g, dt) {
   if (g.st === 'keys') { g.t -= dt; if (g.t <= 0) { S.locked[g.door] = g.doorAct === 'lock' ? 1 : 0; doorWant.delete(g.door); g.st = 'idle'; g.door = null; markDirty(); } return; }
   const waiting = inmates.find(p => p.processed === false && p.intake === 'waiting' && !p.path.length && !guards.some(o => o.target === p));
   if (waiting) { for (const n of nbrs(tileOf(waiting))) if (!blocked(n, 'staff') && goTo(g, n)) { g.st = 'toSearch'; g.target = waiting; g.status = `Going to search ${waiting.name}`; return; } }
+  if (guardBodyJob(g)) return;
   const esc = needEscort(); if (esc) { g.st = 'escort'; g.target = esc; g.repath = 0; g.status = `Going to escort ${esc.name}`; return; }
   for (const [d, a] of doorWant) {
     if (guards.some(o => o.door === d)) continue;

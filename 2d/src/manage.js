@@ -221,6 +221,7 @@ function startIncident(p, force) {
   if (type === 'Psychotic episode') return startEpisode(p);
   if (type === 'Assault on staff') {
     const g = guards.filter(g => !g.hurt).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (!g) return startIncident(p, 'Argument');
+    if (Math.random() < (['Maximum', 'Insane'].includes(p.rec.cls) || p.rec.traits.includes('Aggressive') ? .12 : .03) && (p.mood || 60) < 40) return killStaff(p, g);
     g.hurt = S.tmin + 60; g.st = 'idle'; g.path = []; g.status = 'Injured — recovering'; g.target = null; g.door = null;
     logIncident(type, p, [], `attacked guard ${g.name}`); toastFn(`${p.name} attacked guard ${g.name}`); alarm(p); return;
   }
@@ -322,7 +323,7 @@ function murder(a, b) {
   if (r.cls !== 'DeathRow') { r.life = true; r.release = 0; r.parole = 0; if (r.cls !== 'Insane') r.cls = 'Maximum'; hist(a, 'Charged with murder — now serving a life sentence (maximum security).'); assignCells(); }
   for (const o of inmates) if (o !== a && o !== b && o.rec && Math.hypot(o.x - b.x, o.y - b.y) < 10 * T) o.rec.stress = (o.rec.stress || 0) + 20;
   for (const o of inmates) if (o !== a && o !== b && o.n && Math.hypot(o.x - b.x, o.y - b.y) < 10 * T) o.n.health = Math.max(0, o.n.health - 5);
-  hist(b, `Killed by ${a.name}.`); removeInmate(b, 'Killed');
+  hist(b, `Killed by ${a.name}.`); addBody(b, 'inmate', `Killed by ${a.name}`); removeInmate(b, 'Killed');
   toastFn(`Murder: ${b.name} was killed by ${a.name}. $10,000 penalty — ${a.name} now faces a life sentence`);
 }
 function endEpisode(p, g) {
@@ -577,7 +578,7 @@ function processAppeal(p, day) {
     if (Math.random() < .05 + a.legal * .02) { a.exec = null; a.stage = 2; a.next = day + ri(5, 9); a.log.unshift({ d: day, x: 'Last-minute stay granted by the court. New federal review scheduled.' }); hist(p, 'Execution stayed by the court.'); toastFn(`The court stayed the execution of ${p.name}`); return; }
     a.log.unshift({ d: day, x: 'Sentence carried out.' }); hist(p, 'Death sentence carried out.'); S.m.stats.executions++;
     inmates.forEach(o => { if (o !== p && o.n && o.rec && o.rec.cls === 'DeathRow') o.n.family = Math.max(0, o.n.family - 15); });
-    toastFn(`Death sentence carried out: ${p.name} (${r.id})`); removeInmate(p, 'Executed'); return;
+    toastFn(`Death sentence carried out: ${p.name} (${r.id})`); addBody(p, 'inmate', 'Executed'); removeInmate(p, 'Executed'); return;
   }
   if (day < a.next) return;
   const stage = APPEAL_STAGES[a.stage];
@@ -628,6 +629,7 @@ function testIncident(type) {
   const c = inmates.filter(eligibleInc); if (!c.length) { toastFn('No inmates free to start an incident'); return; }
   let p = pick(c); if (type === 'Psychotic episode') { const ci = c.filter(x => x.rec.cls === 'Insane'); if (ci.length) p = pick(ci); }
   if (type === 'Fight' || type === 'Lethal attack') { const room = roomAt(tileOf(p)); const o = c.find(x => x !== p && roomAt(tileOf(x)) === room) || c.find(x => x !== p); if (!o) { toastFn('Need two inmates for a fight'); return; } return startFight(p, o, type === 'Lethal attack'); }
+  if (type === 'Murder of a guard') { const g = guards.slice().sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (!g) { toastFn('No guards'); return; } return killStaff(p, g); }
   startIncident(p, type);
 }
 function testSkip(mins) {

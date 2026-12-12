@@ -177,7 +177,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 12:57 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 13:03 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -231,7 +231,8 @@ const OBJ = [null,
   { k: 'tree', n: 'Tree', c: 80, out: true },
   { k: 'serving', n: 'Serving table', c: 200 },
   { k: 'couch', n: 'Couch', c: 250, walk: true },
-  { k: 'gurney', n: 'Execution table', c: 1500, walk: true }
+  { k: 'gurney', n: 'Execution table', c: 1500, walk: true },
+  { k: 'slab', n: 'Morgue fridge', c: 400, walk: true }
 ];
 const OK = {}; OBJ.forEach((o, i) => { if (o) OK[o.k] = i; });
 const ROOMS = [null,
@@ -252,9 +253,10 @@ const ROOMS = [null,
   { n: 'Common room', col: '#f0d070', need: [['tv', 1], ['chair', 1]] },
   { n: 'Deliveries', col: '#c8c8c8', outdoor: true, min: 4 },
   { n: 'Reception', col: '#ff9f6b', need: [['desk', 1], ['chair', 1], ['bench', 1]] },
-  { n: 'Execution room', col: '#8d96a3', need: [['gurney', 1], ['chair', 2]] }
+  { n: 'Execution room', col: '#8d96a3', need: [['gurney', 1], ['chair', 2]] },
+  { n: 'Morgue', col: '#6f8fa8', need: [['slab', 1]] }
 ];
-const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, WORKSHOP: 8, CLASSROOM: 9, INFIRMARY: 10, VISITATION: 11, SOLITARY: 12, STAFFROOM: 13, OFFICE: 14, COMMON: 15, DELIVERIES: 16, RECEPTION: 17, EXECUTION: 18 };
+const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, WORKSHOP: 8, CLASSROOM: 9, INFIRMARY: 10, VISITATION: 11, SOLITARY: 12, STAFFROOM: 13, OFFICE: 14, COMMON: 15, DELIVERIES: 16, RECEPTION: 17, EXECUTION: 18, MORGUE: 19 };
 const SEARCH_TIME = 6; // seconds at 1x for a guard to search a new arrival
 const CONTRABAND = ['a homemade knife', 'a phone', 'drugs hidden in a shoe', 'a lighter', 'cash sewn into a jacket', 'a lock pick'];
 const WORK_TIME = { floor: .45, wall: .8, door: 1.2, obj: .8 };
@@ -297,7 +299,7 @@ function newWorld(cfg) {
 /* ---------- Walkability ---------- */
 // who: 'inmate', 'visitor' or 'staff' (staff have keys to every door)
 function blocked(i, who) {
-  if ((who === 'inmate' || who === 'inmateKey') && restricted(i)) return true;
+  if ((who === 'inmate' || who === 'inmateKey') && (restricted(i) || S.zone[i] === R.MORGUE)) return true;
   if (S.doorS[i] === 1 && who === 'staff') return false; // planned doorway: staff can step through the gap
   if (S.doorS[i] === 2) return who !== 'staff' && ((!DOORS[S.doorT[i]].inmates && who !== 'arrival') || ((who === 'inmate' || who === 'arrival') && S.locked[i] >= 1));
   if (S.wallS[i] === 2) return true;
@@ -558,6 +560,7 @@ function drawObj(c, o, x, y, rot, plan) {
     case 'washer': c.fillStyle = col('#f4f6f8'); rr(c, 4, 4, 24, 24, 3); c.fill(); c.strokeStyle = '#aeb8c0'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = col('#2f5f8f'); c.beginPath(); c.arc(16, 17, 7, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(14, 15, 2.5, 0, 7); c.fill(); c.fillStyle = col('#8a949c'); c.fillRect(7, 6, 6, 2); break;
     case 'workbench': c.fillStyle = col('#8a6a4c'); rr(c, 2, 6, 28, 20, 2); c.fill(); c.fillStyle = col('#5c4632'); c.fillRect(2, 22, 28, 4); c.fillStyle = col('#8f9aa5'); c.fillRect(6, 10, 10, 2); c.fillRect(14, 8, 2, 6); c.fillStyle = col('#c0392b'); c.fillRect(20, 10, 6, 4); break;
     case 'desk': c.fillStyle = col('#9a7552'); rr(c, 2, 8, 28, 18, 2); c.fill(); c.fillStyle = col('#2d3136'); c.fillRect(11, 10, 10, 6); c.fillStyle = col('#fff'); c.fillRect(5, 18, 7, 5); c.fillRect(20, 18, 6, 4); break;
+    case 'slab': c.fillStyle = col('#7d8791'); rr(c, 3, 2, 26, 28, 3); c.fill(); c.fillStyle = col('#c3cad1'); rr(c, 5, 4, 22, 24, 2); c.fill(); c.strokeStyle = col('#8f99a3'); c.lineWidth = 1; for (let k = 8; k < 28; k += 4) { c.beginPath(); c.moveTo(6, k); c.lineTo(26, k); c.stroke(); } c.fillStyle = col('#4a525b'); c.fillRect(13, 28, 6, 2); break;
     case 'gurney': c.fillStyle = col('#5b6470'); c.fillRect(6, 4, 3, 24); c.fillRect(23, 4, 3, 24); c.fillStyle = col('#d9dee3'); rr(c, 7, 3, 18, 26, 3); c.fill(); c.fillStyle = col('#eef1f4'); rr(c, 10, 4, 12, 6, 2); c.fill(); c.fillStyle = col('#3a4048'); c.fillRect(7, 14, 18, 2); c.fillRect(7, 21, 18, 2); break;
     case 'couch': c.fillStyle = col('#2e5d7a'); rr(c, 2, 5, 28, 8, 3); c.fill(); c.fillStyle = col('#3d7aa0'); rr(c, 2, 11, 28, 15, 3); c.fill(); c.fillStyle = col('#4b8fb8'); rr(c, 5, 13, 10, 10, 2); c.fill(); rr(c, 17, 13, 10, 10, 2); c.fill(); c.fillStyle = col('#2e5d7a'); rr(c, 1, 8, 4, 18, 2); c.fill(); rr(c, 27, 8, 4, 18, 2); c.fill(); break;
     case 'chair': c.fillStyle = col('#3f4a56'); rr(c, 9, 9, 14, 14, 3); c.fill(); c.fillStyle = col('#2c343c'); c.fillRect(9, 7, 14, 4); break;
@@ -728,7 +731,7 @@ function render(now) {
   for (const p of S.pallets) drawPallet(c, p);
   for (const k in (S.servings || {})) { const n = S.servings[k]; if (!n || S.objT[k] !== OK.serving) continue; const x = (k % COLS) * T + T - 4, y = Math.floor(k / COLS) * T + 2; c.fillStyle = '#1f6f43'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = "700 10px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + .5); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
   for (const p of inmates) if (p.searchProg > 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(p.x - 14, p.y - 26, 28, 5); c.fillStyle = p.sick ? '#8fe0a0' : '#7fb3ff'; c.fillRect(p.x - 14, p.y - 26, 28 * p.searchProg, 5); }
-  drawVehicles(c);
+  drawBodies(c); drawVehicles(c);
   for (const d of dust) { c.fillStyle = d.steam ? `rgba(235,242,248,${d.life})` : `rgba(210,200,180,${d.life})`; c.beginPath(); c.arc(d.x, d.y, d.r * (1.6 - d.life), 0, 7); c.fill(); }
   const vis = people.filter(a => a.x > wx0 - 40 && a.x < wx1 + 40 && a.y > wy0 - 40 && a.y < wy1 + 40).sort((a, b) => a.y - b.y);
   vis.forEach(a => drawPerson(c, a, now));
@@ -1189,6 +1192,7 @@ function updateGuard(g, dt) {
   if (g.st === 'escortIn') { const p = g.target; if (!p || !inmates.includes(p) || !p.intakeEscort) { g.st = 'idle'; g.target = null; } else { if (now > (g.repath || 0) && Math.hypot(p.x - g.x, p.y - g.y) > T * 1.4) { g.repath = now + 600; goTo(g, tileOf(p)); } g.status = `Escorting ${p.name} to their cell`; return; } }
   if (g.st === 'attend') { const p = g.target; if (!p || !inmates.includes(p) || !p.execTrip) { g.st = 'idle'; g.target = null; } else { g.status = g.path.length ? `Escorting ${p.name} to the execution room` : 'Present at an execution'; return; } }
   if (g.hurt) { if (S.tmin > g.hurt) g.hurt = null; else { g.status = 'Injured — recovering'; g.path = []; return; } }
+  if (g.st === 'toBody' || g.st === 'carryBody') return updateBodyGuard(g);
   if (g.st === 'respond') return updateResponder(g, dt);
   if (g.st === 'escort') return updateEscort(g, dt);
   if ((g.st === 'toShake' || g.st === 'shake') && updateShakeGuard(g, dt)) return;
@@ -1197,6 +1201,7 @@ function updateGuard(g, dt) {
   if (g.st === 'keys') { g.t -= dt; if (g.t <= 0) { S.locked[g.door] = g.doorAct === 'lock' ? 1 : 0; doorWant.delete(g.door); g.st = 'idle'; g.door = null; markDirty(); } return; }
   const waiting = inmates.find(p => p.processed === false && p.intake === 'waiting' && !p.path.length && !guards.some(o => o.target === p));
   if (waiting) { for (const n of nbrs(tileOf(waiting))) if (!blocked(n, 'staff') && goTo(g, n)) { g.st = 'toSearch'; g.target = waiting; g.status = `Going to search ${waiting.name}`; return; } }
+  if (guardBodyJob(g)) return;
   const esc = needEscort(); if (esc) { g.st = 'escort'; g.target = esc; g.repath = 0; g.status = `Going to escort ${esc.name}`; return; }
   for (const [d, a] of doorWant) {
     if (guards.some(o => o.door === d)) continue;
@@ -1531,6 +1536,7 @@ function startIncident(p, force) {
   if (type === 'Psychotic episode') return startEpisode(p);
   if (type === 'Assault on staff') {
     const g = guards.filter(g => !g.hurt).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (!g) return startIncident(p, 'Argument');
+    if (Math.random() < (['Maximum', 'Insane'].includes(p.rec.cls) || p.rec.traits.includes('Aggressive') ? .12 : .03) && (p.mood || 60) < 40) return killStaff(p, g);
     g.hurt = S.tmin + 60; g.st = 'idle'; g.path = []; g.status = 'Injured — recovering'; g.target = null; g.door = null;
     logIncident(type, p, [], `attacked guard ${g.name}`); toastFn(`${p.name} attacked guard ${g.name}`); alarm(p); return;
   }
@@ -1632,7 +1638,7 @@ function murder(a, b) {
   if (r.cls !== 'DeathRow') { r.life = true; r.release = 0; r.parole = 0; if (r.cls !== 'Insane') r.cls = 'Maximum'; hist(a, 'Charged with murder — now serving a life sentence (maximum security).'); assignCells(); }
   for (const o of inmates) if (o !== a && o !== b && o.rec && Math.hypot(o.x - b.x, o.y - b.y) < 10 * T) o.rec.stress = (o.rec.stress || 0) + 20;
   for (const o of inmates) if (o !== a && o !== b && o.n && Math.hypot(o.x - b.x, o.y - b.y) < 10 * T) o.n.health = Math.max(0, o.n.health - 5);
-  hist(b, `Killed by ${a.name}.`); removeInmate(b, 'Killed');
+  hist(b, `Killed by ${a.name}.`); addBody(b, 'inmate', `Killed by ${a.name}`); removeInmate(b, 'Killed');
   toastFn(`Murder: ${b.name} was killed by ${a.name}. $10,000 penalty — ${a.name} now faces a life sentence`);
 }
 function endEpisode(p, g) {
@@ -1887,7 +1893,7 @@ function processAppeal(p, day) {
     if (Math.random() < .05 + a.legal * .02) { a.exec = null; a.stage = 2; a.next = day + ri(5, 9); a.log.unshift({ d: day, x: 'Last-minute stay granted by the court. New federal review scheduled.' }); hist(p, 'Execution stayed by the court.'); toastFn(`The court stayed the execution of ${p.name}`); return; }
     a.log.unshift({ d: day, x: 'Sentence carried out.' }); hist(p, 'Death sentence carried out.'); S.m.stats.executions++;
     inmates.forEach(o => { if (o !== p && o.n && o.rec && o.rec.cls === 'DeathRow') o.n.family = Math.max(0, o.n.family - 15); });
-    toastFn(`Death sentence carried out: ${p.name} (${r.id})`); removeInmate(p, 'Executed'); return;
+    toastFn(`Death sentence carried out: ${p.name} (${r.id})`); addBody(p, 'inmate', 'Executed'); removeInmate(p, 'Executed'); return;
   }
   if (day < a.next) return;
   const stage = APPEAL_STAGES[a.stage];
@@ -1938,6 +1944,7 @@ function testIncident(type) {
   const c = inmates.filter(eligibleInc); if (!c.length) { toastFn('No inmates free to start an incident'); return; }
   let p = pick(c); if (type === 'Psychotic episode') { const ci = c.filter(x => x.rec.cls === 'Insane'); if (ci.length) p = pick(ci); }
   if (type === 'Fight' || type === 'Lethal attack') { const room = roomAt(tileOf(p)); const o = c.find(x => x !== p && roomAt(tileOf(x)) === room) || c.find(x => x !== p); if (!o) { toastFn('Need two inmates for a fight'); return; } return startFight(p, o, type === 'Lethal attack'); }
+  if (type === 'Murder of a guard') { const g = guards.slice().sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (!g) { toastFn('No guards'); return; } return killStaff(p, g); }
   startIncident(p, type);
 }
 function testSkip(mins) {
@@ -2133,7 +2140,7 @@ function showInfo() {
     if (a.zone === R.CELL && a.valid) { const who = inmates.filter(p => a.beds.includes(p.home)); h += `<div style="margin-top:4px">${who.length ? 'Occupied by ' + who.map(p => (p.rec ? tag(p.rec.cls) + ' ' : '') + esc(p.name)).join(', ') : 'Empty'} · ${SEC_OPTS[roomSec(a)][1]}${areaSec(a) ? ' (area)' : ''}</div>`; }
     if (a.zone === R.SOLITARY && a.valid) { const who = inmates.find(p => p.sol != null && a.tiles.includes(p.sol)); h += `<div style="margin-top:4px">${who ? 'Holding ' + esc(who.name) : 'Empty'}</div>`; }
   } else {
-    const roleName = { inmate: 'Inmate', guard: 'Guard', worker: 'Construction worker', cook: 'Cook', doctor: 'Doctor', visitor: 'Visitor', teacher: 'Teacher', psychologist: 'Psychologist', psychiatrist: 'Psychiatrist' }[a.kind];
+    const roleName = { inmate: 'Inmate', guard: 'Guard', worker: 'Construction worker', cook: 'Cook', doctor: 'Doctor', visitor: 'Visitor', examiner: 'Medical examiner', teacher: 'Teacher', psychologist: 'Psychologist', psychiatrist: 'Psychiatrist' }[a.kind];
     h = `<h3>${esc(a.name)}</h3><div class="mut">${roleName}${a.sick ? ' · <span class="bad">sick</span>' : ''}${a.flagged ? ` · <span class="bad">had ${esc(a.flagged)} at intake</span>` : ''}</div><div style="margin-top:4px">${esc(a.status)}</div>`;
     if (a.kind === 'inmate' && a.n) h += `<div class="needs">${NEEDS.map(([k, l]) => { const v = Math.round(a.n[k]); return `<span>${l}</span><i><b style="width:${v}%;background:${v < 30 ? '#e5484d' : v < 55 ? '#e8b931' : '#4cc38a'}"></b></i>`; }).join('')}<span>Mood</span><i><b style="width:${Math.round(a.mood || 0)}%;background:#7fb3ff"></b></i></div>`;
     if (a.kind === 'inmate') h += inmateDetails(a);
@@ -2394,7 +2401,7 @@ function reportMoney() {
 function openTest() {
   openSheet(`<h2>Test tools</h2><p class="mut small">Test mode: building and hiring are free. Use these to try every system quickly.</p>
     <h3>Send inmates to the gate</h3><div class="chips">${CLS.map(c => `<button class="chip" data-tsp="${c}|1">${tag(c)} ×1</button><button class="chip" data-tsp="${c}|5">×5</button>`).join('')}</div>
-    <h3>Start an incident</h3><div class="chips">${['Fight', 'Lethal attack', 'Attempted escape', 'Psychotic episode', 'Argument', 'Property damage', 'Assault on staff', 'Theft', 'Threatening another inmate', 'Gambling', 'Drug use', 'Bribery attempt', 'Hunger strike', 'Disturbance'].map(t => `<button class="chip" data-tinc="${t}">${t}</button>`).join('')}</div>
+    <h3>Start an incident</h3><div class="chips">${['Fight', 'Lethal attack', 'Murder of a guard', 'Attempted escape', 'Psychotic episode', 'Argument', 'Property damage', 'Assault on staff', 'Theft', 'Threatening another inmate', 'Gambling', 'Drug use', 'Bribery attempt', 'Hunger strike', 'Disturbance'].map(t => `<button class="chip" data-tinc="${t}">${t}</button>`).join('')}</div>
     <h3>Time and systems</h3><div class="chips"><button class="chip" data-tt="build">Finish all building now</button><button class="chip" data-tt="hour">Skip 1 hour</button><button class="chip" data-tt="day">Skip 1 day</button><button class="chip" data-tt="parole">Parole hearings now</button><button class="chip" data-tt="appeal">Death row rulings now</button><button class="chip" data-tt="shake">Search cells now</button><button class="chip" data-tt="prog">Start classes now</button><button class="chip" data-tt="sick">Make someone sick</button><button class="chip" data-tt="breakdown">Cause a breakdown</button></div>`);
 }
 document.addEventListener('click', e => {
@@ -2660,13 +2667,14 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-expa
 /* ================= Ready-made rooms: tap to plan a whole room (walls, floor, door, furniture, room type) ================= */
 // # brick wall  x fence  . floor  D door  J jail door  S staff door  G gate
 // b bed  t toilet  h shower  T table  c cooker  n bench  f fridge  k sink  w washer  W workbench  d desk  o chair  m medical bed  F filing  v TV  g weights  p phone  P plant  s serving table
-const TPL_OBJ = { X: 'gurney', C: 'couch', b: 'bed', t: 'toilet', h: 'shower', T: 'table', c: 'cooker', n: 'bench', f: 'fridge', k: 'sink', w: 'washer', W: 'workbench', d: 'desk', o: 'chair', m: 'medbed', F: 'filing', v: 'tv', g: 'weights', p: 'phone', P: 'plant', s: 'serving' };
+const TPL_OBJ = { M: 'slab', X: 'gurney', C: 'couch', b: 'bed', t: 'toilet', h: 'shower', T: 'table', c: 'cooker', n: 'bench', f: 'fridge', k: 'sink', w: 'washer', W: 'workbench', d: 'desk', o: 'chair', m: 'medbed', F: 'filing', v: 'tv', g: 'weights', p: 'phone', P: 'plant', s: 'serving' };
 const TPL_DOOR = { D: 1, J: 2, S: 3, G: 4 };
 const TEMPLATES = [
   { n: 'Cell', z: 1, floor: 1, m: ['#####', '#b.t#', '#...#', '#...#', '##J##'] },
   { n: 'Double cell', z: 1, floor: 1, m: ['#####', '#b.b#', '#...#', '#t..#', '#...#', '##J##'] },
   { n: 'Death row cell', z: 1, sec: 5, floor: 11, m: ['#####', '#b.t#', '#...#', '#h.v#', '#g.p#', '##J##'] },
   { n: 'Execution room', z: 18, floor: 1, m: ['#######', '#o.o.o#', '#.....#', '#..X..#', '#.....#', '###S###'] },
+  { n: 'Morgue', z: 19, floor: 2, m: ['######', '#M.M.#', '#....#', '#....#', '##S###'] },
   { n: 'Solitary', z: 12, floor: 1, m: ['####', '#..#', '#..#', '#J##'] },
   { n: 'Holding cell', z: 2, floor: 1, m: ['######', '#nnnn#', '#....#', '#....#', '##J###'] },
   { n: 'Canteen', z: 3, floor: 2, m: ['##########', '#s.......#', '#........#', '#.T..T.T.#', '#........#', '#.T..T.T.#', '#........#', '####D#####'] },
@@ -3029,6 +3037,84 @@ document.addEventListener('click', e => {
   markDirty(); openPolicy();
 });
 
+/* ================= Morgue: bodies wait here until the medical examiner takes them away ================= */
+const bodyList = () => S.m.bodies || (S.m.bodies = []);
+let examiner = null, morgueHour = -1;
+function morgueSlabs() { return objTiles(validRooms(R.MORGUE), 'slab'); }
+function freeSlab() { const used = new Set(bodyList().map(b => b.slab).filter(x => x != null)); guards.forEach(g => { if (g.slab != null) used.add(g.slab); }); return morgueSlabs().find(t => !used.has(t)) ?? null; }
+function addBody(a, who, cause) {
+  const b = { id: (S.m.bseq = (S.m.bseq || 0) + 1), name: a.name, who, cause, x: a.x, y: a.y, skin: a.skin, st: 'scene', t: S.tmin, due: S.tmin + 360, slab: null };
+  bodyList().push(b);
+  if (!morgueSlabs().length) toastFn(`${a.name}'s body will stay where it is until the medical examiner comes (about 6 hours). Build a morgue with a morgue fridge so guards can move bodies out of sight`);
+  return b;
+}
+// guards: pick up a body and carry it to a free morgue fridge
+function guardBodyJob(g) {
+  const b = bodyList().find(b => b.st === 'scene' && !guards.some(o => o.body === b)); if (!b) return false;
+  const slab = freeSlab(); if (slab == null) return false;
+  if (!goTo(g, Math.floor(b.y / T) * COLS + Math.floor(b.x / T))) return false;
+  g.st = 'toBody'; g.body = b; g.slab = slab; g.status = `Going to collect ${b.name}'s body`; return true;
+}
+function updateBodyGuard(g) {
+  const b = g.body; const drop = () => { if (b && b.st === 'carried') { b.st = 'scene'; b.x = g.x; b.y = g.y; } g.body = null; g.slab = null; g.st = 'idle'; };
+  if (!b || !bodyList().includes(b) || b.st === 'taken') return drop();
+  if (g.st === 'toBody') { if (g.path.length) return; b.st = 'carried'; if (!goTo(g, g.slab)) return drop(); g.st = 'carryBody'; g.status = `Carrying ${b.name}'s body to the morgue`; return; }
+  if (g.path.length) return;
+  const c = center(g.slab); b.st = 'morgue'; b.slab = g.slab; b.x = c.x; b.y = c.y; b.due = Math.max(S.tmin + 90, Math.min(b.due, S.tmin + 180));
+  g.body = null; g.slab = null; g.st = 'idle'; g.next = now + 800; markDirty();
+}
+// the medical examiner arrives from the road, examines the body and takes it away
+function callExaminer(b) {
+  const side = Math.random() < .5 ? 1 : COLS - 2, v = person('examiner', side * T, (BUILD_ROWS + .5) * T); v.shirt = '#2b2f36';
+  const t = Math.floor(b.y / T) * COLS + Math.floor(b.x / T);
+  const spot = [t].concat(nbrs(t)).find(n => !blocked(n, 'staff') && goTo(v, n, false, 'staff'));
+  if (spot == null) { finishBody(b, true); return; }
+  v.mx = { b, st: 'in', side }; v.status = `Medical examiner — coming for ${b.name}`; visitors.push(v); examiner = v;
+}
+function finishBody(b, quiet) {
+  S.m.bodies = bodyList().filter(x => x !== b); S.m.stats.bodies = (S.m.stats.bodies || 0) + 1;
+  toastFn(`The medical examiner took ${b.name}'s body away${quiet ? '' : ''}`); markDirty();
+}
+function updateMorgue(dt) {
+  const L = bodyList();
+  for (const b of L) if (b.st === 'carried') { const g = guards.find(x => x.body === b); if (!g) b.st = 'scene'; else { b.x = g.x; b.y = g.y + 3; } }
+  if (examiner) {
+    const v = examiner, m = v.mx;
+    if (!visitors.includes(v)) { if (m.st === 'out') finishBody(m.b); examiner = null; }
+    else if (m.st === 'in' && !v.path.length) { if (m.b.st === 'carried') return; m.st = 'exam'; m.t = 7; v.dir = Math.atan2(m.b.y - v.y, m.b.x - v.x); v.status = `Examining ${m.b.name}'s body`; }
+    else if (m.st === 'exam') { v.working = true; m.t -= dt; if (m.t <= 0) { v.working = false; m.st = 'out'; m.b.st = 'taken'; v.leaving = true; v.status = `Taking ${m.b.name}'s body away`; goTo(v, sidewalk(m.side), false, 'staff'); } }
+    else if (m.st === 'out') { m.b.x = v.x; m.b.y = v.y + 3; }
+  } else {
+    for (const b of L.filter(b => b.st === 'taken')) S.m.bodies = bodyList().filter(x => x !== b);
+    const b = bodyList().find(b => (b.st === 'scene' || b.st === 'morgue') && S.tmin >= b.due && !guards.some(g => g.body === b)); if (b) callExaminer(b);
+  }
+  const h = hourNow(); if (h !== morgueHour) { morgueHour = h;
+    for (const b of bodyList()) if (b.st === 'scene') for (const o of inmates) if (o.rec && Math.hypot(o.x - b.x, o.y - b.y) < 6 * T) { o.rec.stress = (o.rec.stress || 0) + 3; if (o.n) o.n.rec = Math.max(0, o.n.rec - 4); } }
+}
+function drawBodies(c) {
+  for (const b of bodyList()) {
+    c.save(); c.translate(b.x, b.y); if (b.st === 'carried' || b.st === 'taken') c.rotate(Math.PI / 2);
+    if (b.st !== 'morgue') { c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(1, 2, 9, 13, 0, 0, 7); c.fill(); }
+    c.fillStyle = '#eef0f2'; c.strokeStyle = '#9aa3ab'; c.lineWidth = 1.2; rr(c, -7, -12, 14, 24, 6); c.fill(); c.stroke();
+    c.fillStyle = '#f7f8f9'; c.beginPath(); c.arc(0, -7.5, 4.6, 0, 7); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(120,130,140,.5)'; c.beginPath(); c.moveTo(-4, -1); c.lineTo(4, -1); c.moveTo(-4, 5); c.lineTo(4, 5); c.stroke();
+    if (b.st === 'morgue' || b.st === 'scene') { c.fillStyle = '#f2c230'; c.fillRect(-2, 10, 4, 3); }
+    c.restore();
+  }
+}
+// an inmate kills a guard
+function killStaff(p, g) {
+  if (!g || !guards.includes(g)) return;
+  guards = guards.filter(x => x !== g); if (selected === g) { selected = null; showInfo(); }
+  for (const o of inmates) if (o.task && o.task.g === g) o.task = null;
+  S.m.stats.staffKilled = (S.m.stats.staffKilled || 0) + 1; money(-15000, 'Penalties');
+  addBody(g, 'staff', `Killed by ${p.name}`);
+  logIncident('Murder', p, [], `killed guard ${g.name}`, false);
+  const r = p.rec; if (r.cls !== 'DeathRow') { r.life = true; r.release = 0; r.parole = 0; if (r.cls !== 'Insane') r.cls = 'Maximum'; hist(p, `Charged with the murder of guard ${g.name} — now serving a life sentence (maximum security).`); assignCells(); }
+  for (const o of inmates) if (o !== p && o.rec) o.rec.stress = (o.rec.stress || 0) + 6;
+  toastFn(`Murder: guard ${g.name} was killed by ${p.name}. $15,000 penalty — hire a replacement in Staff`); alarm(p);
+}
+
 /* ================= Saving: Claude account, Firebase account, or this browser ================= */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const timeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
@@ -3135,7 +3221,7 @@ function frame(t) {
     for (const d of doctors) { updateDoctor(d, dt); move(d, dt, 2.4); }
     for (const t of teachers.concat(psychologists, psychiatrists)) { updateTeacher(t, dt); move(t, dt, 2.3); }
     for (const p of inmates) { updateInmate(p, dt, hourChanged); move(p, dt, p.sleep || p.wait ? 0 : p.intakeEscort ? 1.9 : p.escape ? 2.7 : p.leaving ? 2.6 : 2.3); }
-    updateVisits(dt); for (const v of visitors) move(v, dt, 2.2);
+    updateVisits(dt); updateMorgue(dt); for (const v of visitors) move(v, dt, 2.2);
     updateDeliveries(dt); updateBus(dt); needSave = true;
   }
   for (let k = dust.length - 1; k >= 0; k--) { dust[k].life -= dt0 * 1.2; if (dust[k].life <= 0) dust.splice(k, 1); }
@@ -3285,7 +3371,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 12 12:57 UTC</p>
+    <p class="mut small">Version: Dec 12 13:03 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
@@ -3304,7 +3390,7 @@ async function menuAction(a) {
   $('#titleBody').innerHTML = '<p class="mut">Connecting…</p>'; $('#title').classList.add('show');
   await Store.init(); showTitle();
 })();
-window.__pa = { expandMap, get COLS() { return COLS; }, get ROWS() { return ROWS; }, planFloor, paintZone, setTplRot: r => { tplRot = r; }, TEMPLATES, tplAt, placeTemplate, planObj, OK, get servings() { return S.servings; }, toScreen: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cam.x + x * cam.s, y: r.top + cam.y + y * cam.s }; }, get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
+window.__pa = { expandMap, lookAt, get bodies() { return bodyList(); }, get examiner() { return examiner; }, get visitors() { return visitors; }, get COLS() { return COLS; }, get ROWS() { return ROWS; }, planFloor, paintZone, setTplRot: r => { tplRot = r; }, TEMPLATES, tplAt, placeTemplate, planObj, OK, get servings() { return S.servings; }, toScreen: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cam.x + x * cam.s, y: r.top + cam.y + y * cam.s }; }, get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
 
 
 }

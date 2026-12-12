@@ -28,7 +28,7 @@ function newWorld(cfg) {
 /* ---------- Walkability ---------- */
 // who: 'inmate', 'visitor' or 'staff' (staff have keys to every door)
 function blocked(i, who) {
-  if ((who === 'inmate' || who === 'inmateKey') && restricted(i)) return true;
+  if ((who === 'inmate' || who === 'inmateKey') && (restricted(i) || S.zone[i] === R.MORGUE)) return true;
   if (S.doorS[i] === 1 && who === 'staff') return false; // planned doorway: staff can step through the gap
   if (S.doorS[i] === 2) return who !== 'staff' && ((!DOORS[S.doorT[i]].inmates && who !== 'arrival') || ((who === 'inmate' || who === 'arrival') && S.locked[i] >= 1));
   if (S.wallS[i] === 2) return true;

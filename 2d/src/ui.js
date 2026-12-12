@@ -185,7 +185,7 @@ function showInfo() {
     if (a.zone === R.CELL && a.valid) { const who = inmates.filter(p => a.beds.includes(p.home)); h += `<div style="margin-top:4px">${who.length ? 'Occupied by ' + who.map(p => (p.rec ? tag(p.rec.cls) + ' ' : '') + esc(p.name)).join(', ') : 'Empty'} · ${SEC_OPTS[roomSec(a)][1]}${areaSec(a) ? ' (area)' : ''}</div>`; }
     if (a.zone === R.SOLITARY && a.valid) { const who = inmates.find(p => p.sol != null && a.tiles.includes(p.sol)); h += `<div style="margin-top:4px">${who ? 'Holding ' + esc(who.name) : 'Empty'}</div>`; }
   } else {
-    const roleName = { inmate: 'Inmate', guard: 'Guard', worker: 'Construction worker', cook: 'Cook', doctor: 'Doctor', visitor: 'Visitor', teacher: 'Teacher', psychologist: 'Psychologist', psychiatrist: 'Psychiatrist' }[a.kind];
+    const roleName = { inmate: 'Inmate', guard: 'Guard', worker: 'Construction worker', cook: 'Cook', doctor: 'Doctor', visitor: 'Visitor', examiner: 'Medical examiner', teacher: 'Teacher', psychologist: 'Psychologist', psychiatrist: 'Psychiatrist' }[a.kind];
     h = `<h3>${esc(a.name)}</h3><div class="mut">${roleName}${a.sick ? ' · <span class="bad">sick</span>' : ''}${a.flagged ? ` · <span class="bad">had ${esc(a.flagged)} at intake</span>` : ''}</div><div style="margin-top:4px">${esc(a.status)}</div>`;
     if (a.kind === 'inmate' && a.n) h += `<div class="needs">${NEEDS.map(([k, l]) => { const v = Math.round(a.n[k]); return `<span>${l}</span><i><b style="width:${v}%;background:${v < 30 ? '#e5484d' : v < 55 ? '#e8b931' : '#4cc38a'}"></b></i>`; }).join('')}<span>Mood</span><i><b style="width:${Math.round(a.mood || 0)}%;background:#7fb3ff"></b></i></div>`;
     if (a.kind === 'inmate') h += inmateDetails(a);
