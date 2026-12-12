@@ -250,3 +250,19 @@ window.addEventListener('unhandledrejection', e => { const m = e.reason && (e.re
 /* iPad/iPhone: after typing or picking from a list, put the page back so it fits the screen */
 document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('input,select,textarea')) setTimeout(() => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }, 60); });
 window.addEventListener('scroll', () => { if (window.scrollY && !document.activeElement.closest('input,select,textarea')) window.scrollTo(0, 0); });
+
+/* ---------- Screen fit: keep the toolbar on screen (iPad viewers can be taller than what is visible) ---------- */
+let liftSaved = null; try { const v = localStorage.getItem('pa2_lift'); if (v !== null && v !== '') liftSaved = +v; } catch (e) {}
+function autoLift() { const vv = window.visualViewport, g = document.getElementById('game'); if (!vv || !g) return 0; const h = g.getBoundingClientRect().height; return Math.max(0, Math.round(h - (vv.height + vv.offsetTop))); }
+const liftNow = () => liftSaved != null ? liftSaved : autoLift();
+function applyLift() { document.documentElement.style.setProperty('--lift', Math.max(0, Math.min(600, liftNow())) + 'px'); }
+function setLift(v) { liftSaved = v == null ? null : Math.max(0, Math.min(600, v)); try { localStorage.setItem('pa2_lift', liftSaved == null ? '' : String(liftSaved)); } catch (e) {} applyLift(); }
+function openFit() {
+  openSheet(`<h2>Screen fit</h2><p class="mut small">If the toolbar at the bottom is cut off and you have to scroll to see it, raise it here. Your choice is remembered on this device.</p>
+    <div class="srow"><div><b>Toolbar raised by</b><div class="mut small">${liftSaved == null ? 'Automatic' : 'Set by you'} — now ${liftNow()} px</div></div></div>
+    <div class="chips" style="margin:10px 0"><button class="chip" data-menu="lift:-40">▼ Lower</button><button class="chip" data-menu="lift:40">▲ Raise</button><button class="chip" data-menu="lift:120">▲▲ Raise a lot</button></div>
+    <div class="chips"><button class="chip ${liftSaved == null ? 'on' : ''}" data-menu="lift:auto">Automatic</button><button class="chip ${liftSaved === 0 ? 'on' : ''}" data-menu="lift:0">Not raised</button></div>`);
+}
+['resize', 'orientationchange'].forEach(ev => window.addEventListener(ev, () => setTimeout(applyLift, 120)));
+if (window.visualViewport) { visualViewport.addEventListener('resize', applyLift); visualViewport.addEventListener('scroll', applyLift); }
+setTimeout(applyLift, 300); setInterval(applyLift, 3000);
