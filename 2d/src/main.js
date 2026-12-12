@@ -28,7 +28,6 @@ function frame(t) {
   if (followSel && selected && selected.x != null && (inmates.includes(selected) || agents().includes(selected))) lookAt(selected.x, selected.y); else if (followSel && selected && selected.x != null) followSel = false;
   edgeScroll(dt0 * 1000);
   render(now);
-  if (frameN % 15 === 0) drawMini();
   if (frameN++ % 10 === 0) hud();
   if (needSave && t - lastAutoSave > 60000) { lastAutoSave = t; needSave = false; Store.save(); }
 }
@@ -141,19 +140,17 @@ function enterGame(focus) {
   if (!focus) { const built = []; for (let i = 0; i < N; i += 7) if (S.floorS[i]) built.push(i); focus = built.length ? center(built[Math.floor(built.length / 2)]) : { x: WW / 2, y: (BUILD_ROWS - 10) * T }; }
   lookAt(focus.x, focus.y); tool = 'look'; pickMove = null; followSel = false; renderBar(); setSpeed(1); hud();
   alertsSeen = S.m.alerts && S.m.alerts.length ? S.m.alerts[0].t : S.tmin; updateBell(); updateGoalPill(); setTimeout(() => { try { const mp = JSON.parse(localStorage.getItem('pa2_minipos') || 'null'); if (mp) applyMiniPos(mp); } catch (e) {} }, 50);
-  miniOn = v.w > 700; $('#mini').classList.toggle('show', miniOn); miniDirty = true;
+  miniOn = false; $('#mini').classList.remove('show'); miniDirty = true;
 }
 
 /* ---------- In-game menu ---------- */
 function openMenu() {
   openSheet(`<h2>${esc(S.name)}</h2><p class="mut small">${Store.describe()}.</p>
-    <div class="col">${S.m.sandbox ? '<button class="btn pri" data-menu="sandbox">Sandbox settings</button>' : ''}<button class="btn" data-menu="fit">Screen fit (toolbar too low?)</button>${S.m.test ? '<button class="btn' + (S.m.sandbox ? '' : ' pri') + '" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="goals">Goals and rating</button><button class="btn" data-menu="expand">Expand the map</button><button class="btn" data-menu="alerts">Alerts</button><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="mini">${miniOn ? 'Hide' : 'Show'} the map overview</button><div class="mut small" style="margin-top:4px">Map overview position (or drag it anywhere)</div><div class="chips"><button class="chip" data-menu="minipos:tr">Top right</button><button class="chip" data-menu="minipos:tl">Top left</button><button class="chip" data-menu="minipos:br">Bottom right</button><button class="chip" data-menu="minipos:bl">Bottom left</button></div><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
+    <div class="col">${S.m.sandbox ? '<button class="btn pri" data-menu="sandbox">Sandbox settings</button>' : ''}${S.m.test ? '<button class="btn' + (S.m.sandbox ? '' : ' pri') + '" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="goals">Goals and rating</button><button class="btn" data-menu="expand">Expand the map</button><button class="btn" data-menu="alerts">Alerts</button><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
 }
 async function menuAction(a) {
   if (a === 'save') { await Store.save(); toastFn(Store.mode === 'none' ? 'Saving is unavailable here' : 'Saved'); }
   if (a === 'expand') return openExpand();
-  if (a === 'fit') return openFit();
-  if (a && a.startsWith('lift:')) { setLift(a.slice(5) === 'auto' ? null : a.slice(5) === '0' ? 0 : liftNow() + +a.slice(5)); return openFit(); }
   if (a === 'test') openTest(); if (a === 'sandbox') openSandbox(); if (a === 'goals') openGoals(); if (a === 'alerts') openAlerts();
   if (a === 'mini') { miniOn = !miniOn; $('#mini').classList.toggle('show', miniOn); miniDirty = true; closeSheet(); }
   if (a && a.startsWith('minipos:')) { setMiniPos(a.slice(8)); miniOn = true; $('#mini').classList.add('show'); miniDirty = true; closeSheet(); }

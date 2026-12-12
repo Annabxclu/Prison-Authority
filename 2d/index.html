@@ -31,7 +31,7 @@ button,input,select{font:inherit;color:inherit}
 .spd button.on{background:var(--acc);color:#111;font-weight:600}
 #mini{position:absolute;right:10px;top:62px;width:200px;height:140px;border-radius:10px;border:2px solid rgba(255,255,255,.15);display:none;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 #mini.show{display:block}
-.dock{position:absolute;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom) + var(--lift,0px));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.dock{position:absolute;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;pointer-events:none}
 .bar{pointer-events:auto;display:flex;gap:6px;overflow-x:auto;background:rgba(14,18,22,.92);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.35);scrollbar-width:none}
 .bar::-webkit-scrollbar{display:none}
 .bar button{flex:none;min-width:66px;height:62px;border:1px solid transparent;border-radius:10px;background:#20272e;color:#dfe6ec;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;padding:0 8px;white-space:nowrap}
@@ -145,7 +145,7 @@ label.rg{gap:3px;padding:4px}
 .jcard{padding:10px 0;border-bottom:1px solid #2a343e}.jcard .gbar{max-width:none}
 
 /* build / manage tabs */
-.dockrow{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none}
+.dockrow{display:flex;justify-content:flex-start;align-items:flex-end;gap:8px;pointer-events:none}
 .docktabs{pointer-events:auto;display:flex;gap:2px;background:rgba(14,18,22,.88);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:3px}
 .docktabs button{min-height:34px;padding:0 16px;border:0;border-radius:8px;background:none;color:#aab6c2;font:600 14px 'IBM Plex Sans',sans-serif;cursor:pointer}
 .docktabs button.on{background:#3a2a17;color:#ffcf9e}
@@ -155,6 +155,11 @@ label.rg{gap:3px;padding:4px}
 .intake-sw{background:#1b2a20;border:1px solid #2a5a3f;border-radius:10px;padding:10px;margin-bottom:10px;flex-wrap:nowrap;gap:12px}.intake-sw.off{background:#2a1717;border-color:#5a2a2a}.intake-sw .chip{flex:none}
 .rgrid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))!important}@media (max-width:480px){.rgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 .bussel{min-height:40px;background:#0d1114;color:#dfe6ec;border:1px solid #36424e;border-radius:8px;padding:0 8px;font-size:15px}
+
+/* stop iPad double-tap zoom on controls */
+button,.dock,.top,.sheet,.info,select,input,#mini{touch-action:manipulation}
+
+#mini{display:none!important}
 
 </style>
 </head>
@@ -177,7 +182,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 13:24 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 13:36 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -2679,21 +2684,7 @@ window.addEventListener('unhandledrejection', e => { const m = e.reason && (e.re
 document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('input,select,textarea')) setTimeout(() => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }, 60); });
 window.addEventListener('scroll', () => { if (window.scrollY && !document.activeElement.closest('input,select,textarea')) window.scrollTo(0, 0); });
 
-/* ---------- Screen fit: keep the toolbar on screen (iPad viewers can be taller than what is visible) ---------- */
-let liftSaved = null; try { const v = localStorage.getItem('pa2_lift'); if (v !== null && v !== '') liftSaved = +v; } catch (e) {}
-function autoLift() { const vv = window.visualViewport, g = document.getElementById('game'); if (!vv || !g) return 0; const h = g.getBoundingClientRect().height; return Math.max(0, Math.round(h - (vv.height + vv.offsetTop))); }
-const liftNow = () => liftSaved != null ? liftSaved : autoLift();
-function applyLift() { document.documentElement.style.setProperty('--lift', Math.max(0, Math.min(600, liftNow())) + 'px'); }
-function setLift(v) { liftSaved = v == null ? null : Math.max(0, Math.min(600, v)); try { localStorage.setItem('pa2_lift', liftSaved == null ? '' : String(liftSaved)); } catch (e) {} applyLift(); }
-function openFit() {
-  openSheet(`<h2>Screen fit</h2><p class="mut small">If the toolbar at the bottom is cut off and you have to scroll to see it, raise it here. Your choice is remembered on this device.</p>
-    <div class="srow"><div><b>Toolbar raised by</b><div class="mut small">${liftSaved == null ? 'Automatic' : 'Set by you'} — now ${liftNow()} px</div></div></div>
-    <div class="chips" style="margin:10px 0"><button class="chip" data-menu="lift:-40">▼ Lower</button><button class="chip" data-menu="lift:40">▲ Raise</button><button class="chip" data-menu="lift:120">▲▲ Raise a lot</button></div>
-    <div class="chips"><button class="chip ${liftSaved == null ? 'on' : ''}" data-menu="lift:auto">Automatic</button><button class="chip ${liftSaved === 0 ? 'on' : ''}" data-menu="lift:0">Not raised</button></div>`);
-}
-['resize', 'orientationchange'].forEach(ev => window.addEventListener(ev, () => setTimeout(applyLift, 120)));
-if (window.visualViewport) { visualViewport.addEventListener('resize', applyLift); visualViewport.addEventListener('scroll', applyLift); }
-setTimeout(applyLift, 300); setInterval(applyLift, 3000);
+try { localStorage.removeItem('pa2_lift'); } catch (e) {}
 
 /* ================= Ready-made rooms: tap to plan a whole room (walls, floor, door, furniture, room type) ================= */
 // # brick wall  x fence  . floor  D door  J jail door  S staff door  G gate
@@ -3259,7 +3250,6 @@ function frame(t) {
   if (followSel && selected && selected.x != null && (inmates.includes(selected) || agents().includes(selected))) lookAt(selected.x, selected.y); else if (followSel && selected && selected.x != null) followSel = false;
   edgeScroll(dt0 * 1000);
   render(now);
-  if (frameN % 15 === 0) drawMini();
   if (frameN++ % 10 === 0) hud();
   if (needSave && t - lastAutoSave > 60000) { lastAutoSave = t; needSave = false; Store.save(); }
 }
@@ -3372,19 +3362,17 @@ function enterGame(focus) {
   if (!focus) { const built = []; for (let i = 0; i < N; i += 7) if (S.floorS[i]) built.push(i); focus = built.length ? center(built[Math.floor(built.length / 2)]) : { x: WW / 2, y: (BUILD_ROWS - 10) * T }; }
   lookAt(focus.x, focus.y); tool = 'look'; pickMove = null; followSel = false; renderBar(); setSpeed(1); hud();
   alertsSeen = S.m.alerts && S.m.alerts.length ? S.m.alerts[0].t : S.tmin; updateBell(); updateGoalPill(); setTimeout(() => { try { const mp = JSON.parse(localStorage.getItem('pa2_minipos') || 'null'); if (mp) applyMiniPos(mp); } catch (e) {} }, 50);
-  miniOn = v.w > 700; $('#mini').classList.toggle('show', miniOn); miniDirty = true;
+  miniOn = false; $('#mini').classList.remove('show'); miniDirty = true;
 }
 
 /* ---------- In-game menu ---------- */
 function openMenu() {
   openSheet(`<h2>${esc(S.name)}</h2><p class="mut small">${Store.describe()}.</p>
-    <div class="col">${S.m.sandbox ? '<button class="btn pri" data-menu="sandbox">Sandbox settings</button>' : ''}<button class="btn" data-menu="fit">Screen fit (toolbar too low?)</button>${S.m.test ? '<button class="btn' + (S.m.sandbox ? '' : ' pri') + '" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="goals">Goals and rating</button><button class="btn" data-menu="expand">Expand the map</button><button class="btn" data-menu="alerts">Alerts</button><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="mini">${miniOn ? 'Hide' : 'Show'} the map overview</button><div class="mut small" style="margin-top:4px">Map overview position (or drag it anywhere)</div><div class="chips"><button class="chip" data-menu="minipos:tr">Top right</button><button class="chip" data-menu="minipos:tl">Top left</button><button class="chip" data-menu="minipos:br">Bottom right</button><button class="chip" data-menu="minipos:bl">Bottom left</button></div><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
+    <div class="col">${S.m.sandbox ? '<button class="btn pri" data-menu="sandbox">Sandbox settings</button>' : ''}${S.m.test ? '<button class="btn' + (S.m.sandbox ? '' : ' pri') + '" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="goals">Goals and rating</button><button class="btn" data-menu="expand">Expand the map</button><button class="btn" data-menu="alerts">Alerts</button><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
 }
 async function menuAction(a) {
   if (a === 'save') { await Store.save(); toastFn(Store.mode === 'none' ? 'Saving is unavailable here' : 'Saved'); }
   if (a === 'expand') return openExpand();
-  if (a === 'fit') return openFit();
-  if (a && a.startsWith('lift:')) { setLift(a.slice(5) === 'auto' ? null : a.slice(5) === '0' ? 0 : liftNow() + +a.slice(5)); return openFit(); }
   if (a === 'test') openTest(); if (a === 'sandbox') openSandbox(); if (a === 'goals') openGoals(); if (a === 'alerts') openAlerts();
   if (a === 'mini') { miniOn = !miniOn; $('#mini').classList.toggle('show', miniOn); miniDirty = true; closeSheet(); }
   if (a && a.startsWith('minipos:')) { setMiniPos(a.slice(8)); miniOn = true; $('#mini').classList.add('show'); miniDirty = true; closeSheet(); }
@@ -3404,7 +3392,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 12 13:24 UTC</p>
+    <p class="mut small">Version: Dec 12 13:36 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
