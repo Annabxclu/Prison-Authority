@@ -247,3 +247,6 @@ function showErr(e) {
 }
 window.addEventListener('error', e => { if (e.message && !/ResizeObserver|Script error/.test(e.message)) showErr(e.error || e.message); });
 window.addEventListener('unhandledrejection', e => { const m = e.reason && (e.reason.message || e.reason) + ''; if (m && !/fetch|network|firebase|Failed to load/i.test(m)) showErr(e.reason); });
+/* iPad/iPhone: after typing or picking from a list, put the page back so it fits the screen */
+document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('input,select,textarea')) setTimeout(() => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }, 60); });
+window.addEventListener('scroll', () => { if (window.scrollY && !document.activeElement.closest('input,select,textarea')) window.scrollTo(0, 0); });

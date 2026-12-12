@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Prison Authority 2D</title>
 <meta name="claude:search" content="Prison Authority 2D, a top-down prison construction and management game for tablets and phones. Lay foundations, draw walls, fences and floors, place doors and furniture, and mark rooms such as cells, canteens, kitchens, showers and yards. Delivery trucks drop pallets of materials and construction workers build everything piece by piece, then buses bring inmates who move into finished cells. Similar to Prison Architect, with original art.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -177,7 +177,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 13:11 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 13:17 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -2675,6 +2675,9 @@ function showErr(e) {
 }
 window.addEventListener('error', e => { if (e.message && !/ResizeObserver|Script error/.test(e.message)) showErr(e.error || e.message); });
 window.addEventListener('unhandledrejection', e => { const m = e.reason && (e.reason.message || e.reason) + ''; if (m && !/fetch|network|firebase|Failed to load/i.test(m)) showErr(e.reason); });
+/* iPad/iPhone: after typing or picking from a list, put the page back so it fits the screen */
+document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('input,select,textarea')) setTimeout(() => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }, 60); });
+window.addEventListener('scroll', () => { if (window.scrollY && !document.activeElement.closest('input,select,textarea')) window.scrollTo(0, 0); });
 
 /* ================= Ready-made rooms: tap to plan a whole room (walls, floor, door, furniture, room type) ================= */
 // # brick wall  x fence  . floor  D door  J jail door  S staff door  G gate
@@ -3383,7 +3386,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 12 13:11 UTC</p>
+    <p class="mut small">Version: Dec 12 13:17 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
