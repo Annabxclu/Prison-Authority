@@ -286,7 +286,7 @@ function endFight(p, g) {
   guards.forEach(x => { if (x.target === p || x.target === o) { x.st = 'idle'; x.target = null; } });
 }
 function seriousInjury(a, b, g, lethal) {
-  b.n.health = Math.min(b.n.health, 18); b.sick = true; b.redo = true; S.m.stats.injuries++;
+  b.n.health = Math.min(b.n.health, 18); b.sick = true; b.redo = true; S.m.stats.injuries++; b.rec.stress = (b.rec.stress || 0) + 15;
   logIncident('Serious injury', a, [b], `${a.name} ${lethal ? 'tried to kill' : 'badly hurt'} ${b.name}${g ? `; ${g.name} stopped it` : ''} — ${b.name} needs a doctor`, false);
   toastFn(`Serious injury: ${b.name} was badly hurt by ${a.name} and needs the infirmary`);
 }
@@ -295,6 +295,7 @@ function murder(a, b) {
   const r = a.rec;
   logIncident('Murder', a, [b], `${a.name} killed ${b.name}`, false);
   if (r.cls !== 'DeathRow') { r.life = true; r.release = 0; r.parole = 0; if (r.cls !== 'Insane') r.cls = 'Maximum'; hist(a, 'Charged with murder — now serving a life sentence (maximum security).'); assignCells(); }
+  for (const o of inmates) if (o !== a && o !== b && o.rec && Math.hypot(o.x - b.x, o.y - b.y) < 10 * T) o.rec.stress = (o.rec.stress || 0) + 20;
   for (const o of inmates) if (o !== a && o !== b && o.n && Math.hypot(o.x - b.x, o.y - b.y) < 10 * T) o.n.health = Math.max(0, o.n.health - 5);
   hist(b, `Killed by ${a.name}.`); removeInmate(b, 'Killed');
   toastFn(`Murder: ${b.name} was killed by ${a.name}. $10,000 penalty — ${a.name} now faces a life sentence`);
@@ -497,12 +498,44 @@ function dailyRecords(day) {
     if (!housed(p)) continue; const r = p.rec;
     if (r.cls !== 'DeathRow' && !r.life && r.release && day >= r.release) { toastFn(`${p.name} has served their sentence and is being released`); release(p, 'Sentence served'); continue; }
     if (r.cls === 'Insane') r.psych = clamp((r.psych ?? 50) - 4 + psychiatrists.length * 2 + (confined(p) ? 4 : 0));
+    mentalHealthDaily(p);
+    if (!inmates.includes(p)) continue;
     if (r.cls === 'DeathRow') { const a = r.appeal; if (a && !a.exec && day >= a.next) a.hearing = day; else processAppeal(p, day); if (r.prog) { r.prog = null; r.progH = 0; } }
     if (!r.prog) chooseProgram(p);
     if (!r.hidden && p.visitedToday && Math.random() < .08) r.hidden = pick(CONTRABAND);
     p.visitedToday = false;
     if (!r.incDays.some(d => d > day - 3)) r.beh = clamp(r.beh + 1);
   }
+}
+/* ---------- Mental health: long strain can lead to a breakdown; treatment can bring them back ---------- */
+function mentalHealthDaily(p) {
+  const r = p.rec, mood = p.mood ?? 60;
+  if (r.cls === 'Insane') {
+    if (!r.prevCls) return;
+    r.wellDays = (r.psych >= 80 && psychiatrists.length) ? (r.wellDays || 0) + 1 : 0;
+    if (r.wellDays >= 3) {
+      const back = r.prevCls; r.cls = back; r.prevCls = null; r.wellDays = 0; r.stress = 0; if (r.prog === 'Psychiatric treatment') { r.prog = null; r.progH = 0; }
+      hist(p, `A psychiatrist cleared them as recovered — returned to ${CLS_L[back].toLowerCase()}.`); toastFn(`${p.name} has recovered and returns to ${CLS_L[back].toLowerCase()}`); p.redo = true; assignCells();
+    }
+    return;
+  }
+  if (r.cls === 'DeathRow') return;
+  let d = 0;
+  if (mood < 25) d += 12; else if (mood < 40) d += 5; else if (mood > 60) d -= 6;
+  const sol = r.pun.find(x => x.s === 'Solitary' && x.until > S.tmin);
+  if (sol) d += sol.until >= PERM_UNTIL ? 12 : 8;
+  if (r.traits.includes('Anxious') && d > 0) d *= 1.5;
+  if (r.traits.includes('Calm') && d > 0) d *= .6;
+  d -= Math.min(6, psychiatrists.length * 2);
+  r.stress = clamp((r.stress || 0) + d);
+  if (r.stress >= 60 && Math.random() < (r.stress - 55) / 400) breakdown(p);
+}
+function breakdown(p) {
+  const r = p.rec; r.prevCls = r.cls; r.cls = 'Insane'; r.dx = pick(INSANE_DX); r.psych = ri(20, 35); r.stress = 0; r.wellDays = 0;
+  if (r.prog) { r.prog = null; r.progH = 0; } if (r.job) leaveJob(p, 'mental health breakdown');
+  hist(p, `Had a mental health breakdown — diagnosed with ${r.dx.toLowerCase()} and reclassified as criminally insane.`);
+  toastFn(`${p.name} had a breakdown and is now criminally insane — they need a criminally insane cell and a psychiatrist`);
+  p.redo = true; assignCells(); chooseProgram(p);
 }
 function appealOdds(p) {
   const r = p.rec, a = r.appeal; let pr = [.1, .07, .06, .04][a.stage] || .04;

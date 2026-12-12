@@ -13,7 +13,8 @@ function inmateDetails(a) {
   h += `<div class="kv mut">${esc(r.charge)} · ${esc(sentenceText(r))}</div>`;
   if (r.parole && !r.life && !a.leaving) h += `<div class="kv mut">Parole hearing ${r.parole <= curDay() ? 'due now' : 'on day ' + r.parole} · score ${paroleScore(a)}</div>`;
   h += `<div class="kv"><span class="mut">Behaviour</span> ${bar(r.beh)} <em>${Math.round(r.beh)}</em></div>`;
-  if (r.cls === 'Insane') h += `<div class="kv"><span class="mut">Stability</span> ${bar(r.psych ?? 50)} <em>${Math.round(r.psych ?? 50)}</em></div><div class="kv mut small">${esc(r.dx)}</div>`;
+  if (r.cls === 'Insane') h += `<div class="kv"><span class="mut">Stability</span> ${bar(r.psych ?? 50)} <em>${Math.round(r.psych ?? 50)}</em></div><div class="kv mut small">${esc(r.dx)}${r.prevCls ? ` · was ${CLS_L[r.prevCls].toLowerCase()}; can recover after 3 days at stability 80+ with a psychiatrist` : ''}</div>`;
+  else if ((r.stress || 0) >= 20 && r.cls !== 'DeathRow') h += `<div class="kv"><span class="mut">Stress</span> ${bar(100 - r.stress)} <em>${Math.round(r.stress)}</em>${r.stress >= 60 ? ' <span class="bad small">risk of breakdown</span>' : ''}</div>`;
   if (r.pcr) h += `<div class="kv mut small">Protective custody: ${esc(r.pcr)}</div>`;
   h += `<div class="kv mut small">Traits: ${r.traits.join(', ')}</div>`;
   h += `<div class="kv small">${r.prog ? `Program: <b>${esc(r.prog)}</b> ${r.progH.toFixed(1)}/${PROGS[r.prog].hrs} h` : '<span class="mut">No program — they choose one themselves</span>'}${r.certs.length ? ` · ${r.certs.length} certificate${r.certs.length > 1 ? 's' : ''}` : ''}</div>`;
@@ -144,6 +145,7 @@ function reportOverview() {
   if (live.some(p => p.rec.prog) && !has(R.CLASSROOM)) warn.push('Inmates want programs but there is no classroom (desk + 2 chairs).');
   if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'teacher') && !teachers.length) warn.push('Inmates signed up for classes — hire a teacher.');
   if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'psychologist') && !psychologists.length) warn.push('Inmates signed up for therapy — hire a psychologist.');
+  { const risk = live.filter(p => (p.rec.stress || 0) >= 60 && p.rec.cls !== 'Insane'); if (risk.length) warn.push(`${risk.length} inmate${risk.length > 1 ? 's are' : ' is'} under heavy stress and could have a breakdown — improve their mood, ease off solitary, or hire a psychiatrist.`); }
   if (live.some(p => p.rec.cls === 'Insane') && !psychiatrists.length) warn.push('Criminally insane inmates need a psychiatrist.');
   if (live.some(p => p.rec.cls === 'DeathRow')) { const drc = live.filter(p => p.rec.cls === 'DeathRow').map(homeRoom).filter(Boolean); if (drc.some(r => !objTiles([r], 'shower').length || !objTiles([r], 'tv').concat(objTiles([r], 'weights')).length || !objTiles([r], 'phone').length)) warn.push('Death row inmates never leave their cells — give each death row cell a shower, a TV or weights and a phone booth (the Death row cell in Ready-made has them all).'); if (live.some(p => p.rec.appeal && p.rec.appeal.exec) && !validRooms(R.EXECUTION).length) warn.push('An execution date is set but there is no Execution room (an execution table and 2 witness chairs) — executions are postponed until one is built.'); if (!cooks.length) warn.push('Death row meals are brought to the cell by a cook — hire one (a guard brings it late otherwise).'); }
   for (const c of CLS) if (live.some(p => p.rec.cls === c && p.rec.prog) && !regimeOf(c).includes('Programs')) warn.push(`The ${CLS_L[c].toLowerCase()} regime has no Programs hours, so their classes never run.`);
@@ -173,7 +175,7 @@ function openTest() {
   openSheet(`<h2>Test tools</h2><p class="mut small">Test mode: building and hiring are free. Use these to try every system quickly.</p>
     <h3>Send inmates to the gate</h3><div class="chips">${CLS.map(c => `<button class="chip" data-tsp="${c}|1">${tag(c)} ×1</button><button class="chip" data-tsp="${c}|5">×5</button>`).join('')}</div>
     <h3>Start an incident</h3><div class="chips">${['Fight', 'Lethal attack', 'Attempted escape', 'Psychotic episode', 'Argument', 'Property damage', 'Assault on staff'].map(t => `<button class="chip" data-tinc="${t}">${t}</button>`).join('')}</div>
-    <h3>Time and systems</h3><div class="chips"><button class="chip" data-tt="build">Finish all building now</button><button class="chip" data-tt="hour">Skip 1 hour</button><button class="chip" data-tt="day">Skip 1 day</button><button class="chip" data-tt="parole">Parole hearings now</button><button class="chip" data-tt="appeal">Death row rulings now</button><button class="chip" data-tt="shake">Search cells now</button><button class="chip" data-tt="prog">Start classes now</button><button class="chip" data-tt="sick">Make someone sick</button></div>`);
+    <h3>Time and systems</h3><div class="chips"><button class="chip" data-tt="build">Finish all building now</button><button class="chip" data-tt="hour">Skip 1 hour</button><button class="chip" data-tt="day">Skip 1 day</button><button class="chip" data-tt="parole">Parole hearings now</button><button class="chip" data-tt="appeal">Death row rulings now</button><button class="chip" data-tt="shake">Search cells now</button><button class="chip" data-tt="prog">Start classes now</button><button class="chip" data-tt="sick">Make someone sick</button><button class="chip" data-tt="breakdown">Cause a breakdown</button></div>`);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-tsp],[data-tinc],[data-tt]'); if (!b) return;
@@ -186,6 +188,7 @@ document.addEventListener('click', e => {
   if (t === 'appeal') { const dr = inmates.filter(p => housed(p) && p.rec.appeal); if (!dr.length) toastFn('No death row inmates'); dr.forEach(p => { if (p.rec.appeal.exec) p.rec.appeal.exec = curDay(); else p.rec.appeal.next = curDay(); processAppeal(p, curDay()); }); }
   if (t === 'shake') { inmates.forEach(p => { if (housed(p) && Math.random() < .3) p.rec.hidden = pick(CONTRABAND); }); startShakedown(true); }
   if (t === 'prog') { inmates.forEach(p => { if (housed(p) && !p.rec.prog) { p.rec.progRetry = 0; chooseProgram(p); } }); startSessions(); inmates.forEach(p => p.redo = true); toastFn(sessions.length ? `${sessions.length} class${sessions.length > 1 ? 'es' : ''} started` : 'No class could start — needs a classroom, staff and enrolled inmates'); }
+  if (t === 'breakdown') { const c = inmates.filter(p => housed(p) && !['Insane', 'DeathRow'].includes(p.rec.cls)); if (c.length) breakdown(pick(c)); else toastFn('No inmate can have a breakdown'); }
   if (t === 'sick') { const c = inmates.filter(p => housed(p) && !p.sick); if (c.length) { const p = pick(c); p.sick = true; p.n.health = 55; p.redo = true; toastFn(`${p.name} is sick`); } }
   markDirty();
 });
