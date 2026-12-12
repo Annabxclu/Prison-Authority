@@ -1,3 +1,4 @@
+let zonesShown = false;
 /* ================= Rendering ================= */
 const CH = 16; // chunk size in tiles
 let chunks = new Map(), doorTiles = new Set();
@@ -26,7 +27,7 @@ function drawChunk(c, cx, cy) {
     if (y === BUILD_ROWS) { g.fillStyle = '#9aa1a8'; g.fillRect(px, py, T, T); g.strokeStyle = 'rgba(0,0,0,.15)'; g.lineWidth = 1; g.strokeRect(px + .5, py + .5, T - 1, T - 1); continue; }
     if (y > BUILD_ROWS) { g.fillStyle = '#3a3d42'; g.fillRect(px, py, T, T); if (y === BUILD_ROWS + 2 && x % 2 === 0) { g.fillStyle = '#e8c547'; g.fillRect(px + 4, py - 2, 22, 3); } continue; }
     if (S.floorT[i]) drawFloor(g, i, px, py);
-    if (S.zone[i]) { const Z = ROOMS[S.zone[i]]; g.fillStyle = Z.col + '30'; g.fillRect(px, py, T, T); g.strokeStyle = Z.col; g.lineWidth = 2; const e = (dx, dy) => !inb(x + dx, y + dy) || S.zone[I(x + dx, y + dy)] !== S.zone[i]; g.beginPath(); if (e(0, -1)) { g.moveTo(px, py + 1); g.lineTo(px + T, py + 1); } if (e(0, 1)) { g.moveTo(px, py + T - 1); g.lineTo(px + T, py + T - 1); } if (e(-1, 0)) { g.moveTo(px + 1, py); g.lineTo(px + 1, py + T); } if (e(1, 0)) { g.moveTo(px + T - 1, py); g.lineTo(px + T - 1, py + T); } g.stroke(); }
+    if (S.zone[i] && zonesShown) { const Z = ROOMS[S.zone[i]]; g.fillStyle = Z.col + '30'; g.fillRect(px, py, T, T); g.strokeStyle = Z.col; g.lineWidth = 2; const e = (dx, dy) => !inb(x + dx, y + dy) || S.zone[I(x + dx, y + dy)] !== S.zone[i]; g.beginPath(); if (e(0, -1)) { g.moveTo(px, py + 1); g.lineTo(px + T, py + 1); } if (e(0, 1)) { g.moveTo(px, py + T - 1); g.lineTo(px + T, py + T - 1); } if (e(-1, 0)) { g.moveTo(px + 1, py); g.lineTo(px + 1, py + T); } if (e(1, 0)) { g.moveTo(px + T - 1, py); g.lineTo(px + T - 1, py + T); } g.stroke(); }
   }
   for (let y = y0; y < y0 + CH && y < BUILD_ROWS; y++) for (let x = x0; x < x0 + CH && x < COLS; x++) { const i = I(x, y); if (S.objT[i]) drawObj(g, S.objT[i], x * T, y * T, S.objR[i], S.objS[i] !== 2); }
   for (let y = y0; y < y0 + CH && y < BUILD_ROWS; y++) for (let x = x0; x < x0 + CH && x < COLS; x++) { const i = I(x, y); if (S.wallT[i] && !S.doorT[i]) drawWall(g, i, x * T, y * T); }
@@ -65,6 +66,7 @@ function render(now) {
       c.beginPath(); if (e(0, -1)) { c.moveTo(x * T, y * T); c.lineTo(x * T + T, y * T); } if (e(0, 1)) { c.moveTo(x * T, y * T + T); c.lineTo(x * T + T, y * T + T); } if (e(-1, 0)) { c.moveTo(x * T, y * T); c.lineTo(x * T, y * T + T); } if (e(1, 0)) { c.moveTo(x * T + T, y * T); c.lineTo(x * T + T, y * T + T); } c.stroke(); c.setLineDash([]);
     } }
   drawPlanTiles(c, tx0, ty0, tx1, ty1);
+  if (!zonesShown && selected && selected.tiles && selected.zone) { const col = ROOMS[selected.zone].col; c.fillStyle = col + '30'; for (const t of selected.tiles) c.fillRect((t % COLS) * T, Math.floor(t / COLS) * T, T, T); }
   for (const p of S.pallets) drawPallet(c, p);
   for (const k in (S.servings || {})) { const n = S.servings[k]; if (!n || S.objT[k] !== OK.serving) continue; const x = (k % COLS) * T + T - 4, y = Math.floor(k / COLS) * T + 2; c.fillStyle = '#1f6f43'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = "700 10px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + .5); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
   for (const p of inmates) if (p.searchProg > 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(p.x - 14, p.y - 26, 28, 5); c.fillStyle = p.sick ? '#8fe0a0' : '#7fb3ff'; c.fillRect(p.x - 14, p.y - 26, 28 * p.searchProg, 5); }

@@ -54,6 +54,7 @@ function roomNeedText(z) { const D = ROOMS[z]; if (D.outdoor) return `Needs at l
 let barTab = (() => { try { return localStorage.getItem('pa2_bartab') || 'build'; } catch (e) { return 'build'; } })();
 const SPLIT = TOOLS.findIndex(t => t[0] === '|');
 function renderBar() {
+  { const want = tool === 'zone'; if (want !== zonesShown) { zonesShown = want; dirtyAll(); } }
   document.querySelectorAll('[data-btab]').forEach(b => { b.classList.toggle('on', b.dataset.btab === barTab); b.setAttribute('aria-selected', b.dataset.btab === barTab); });
   $('#bar').innerHTML = (barTab === 'manage' ? TOOLS.slice(SPLIT + 1) : TOOLS.slice(0, SPLIT)).map(([t, l]) => t === '|' ? '<span class="gap"></span>' : `<button data-tool="${t}" class="${tool === t ? 'on' : ''}"><img src="${toolIcon(t)}" alt="">${l}</button>`).join('');
   const items = {
