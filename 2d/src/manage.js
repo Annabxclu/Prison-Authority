@@ -500,8 +500,9 @@ function holdHearings(force) {
   let a = 0, c = 0, dn = 0;
   for (const p of due) {
     const r = p.rec, s = paroleScore(p); r.hearings++;
-    let out = s >= 60 ? 'Approved' : s >= 45 ? 'Continued' : 'Denied';
-    if (out === 'Continued' && Math.random() < .3) out = s >= 52 ? 'Approved' : 'Denied';
+    const A = S.m.paroleAt ?? 60, Cn = A - 15;
+    let out = s >= A ? 'Approved' : s >= Cn ? 'Continued' : 'Denied';
+    if (out === 'Continued' && !S.m.paroleStrict && Math.random() < .3) out = s >= A - 8 ? 'Approved' : 'Denied';
     if (r.cls === 'Insane' && (r.psych ?? 0) < 55 && out === 'Approved') out = 'Continued';
     S.m.parole.unshift({ d: day, id: r.id, name: p.name, cls: r.cls, score: s, out }); if (S.m.parole.length > 150) S.m.parole.length = 150;
     if (out === 'Approved') { a++; S.m.stats.paroled++; hist(p, `Parole board: approved (score ${s}).`); money(800, 'Grants'); release(p, 'Paroled'); }

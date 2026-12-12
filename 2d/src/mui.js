@@ -88,16 +88,25 @@ function openPolicy() {
       INC_TYPES.map((t, k) => `<div class="prow"><b>${t}</b><div class="chips">${(S.m.policy[t] || []).map(([s, n], j) => `<button class="chip" data-pdel="${k}|${j}">${n < 0 ? punText(s, n) : s + (PUN[s].u ? ` ${n}${PUN[s].u === 'h' ? 'h' : 'd'}` : '')} ×</button>`).join('') || '<span class="mut small">No action</span>'}</div>
         <div class="row"><select id="pp${k}">${PUN_NAMES.concat(Object.keys(PERM)).map(s => `<option>${s}</option>`).join('')}</select><input id="pn${k}" type="number" min="0" max="240" value="24" aria-label="Length"><span class="mut small">h / days</span><button class="btn" data-padd="${k}">Add</button></div></div>`).join('') +
       `<div class="row" style="margin-top:10px"><button class="btn" data-preset="1">Reset to default</button></div>`;
+  } else if (ptab === 'parole') {
+    const A = S.m.paroleAt ?? 60, due = inmates.filter(p => housed(p) && p.rec.parole && !p.rec.life);
+    const would = due.filter(p => paroleScore(p) >= A).length;
+    body = `<p class="mut small">The parole board meets at 10:00 each day in an Office. Each inmate due a hearing gets a score out of 100 from behaviour, programs and certificates, jobs, recent incidents, mood and the seriousness of their crime.</p>
+      <div class="srow"><div><b>Approve parole at a score of</b><div class="mut small">Scores ${A - 15}–${A - 1} are reviewed again in 3 days; below ${A - 15} is denied for 7 days. Default 60.</div></div><div class="row"><button class="btn" data-pat="-5">−</button><span class="mono wnum">${A}+</span><button class="btn" data-pat="5">+</button></div></div>
+      <div class="srow"><div><b>Strict board</b><div class="mut small">${S.m.paroleStrict ? 'On — only scores at or above the line are ever approved.' : 'Off — the board sometimes approves a borderline case that is close to the line.'}</div></div><button class="chip ${S.m.paroleStrict ? 'on' : ''}" data-pstrict="1">${S.m.paroleStrict ? 'On' : 'Off'}</button></div>
+      <p class="mut small" style="margin-top:8px">${due.length ? `${would} of the ${due.length} inmates eligible for parole would pass right now.` : 'No inmates are eligible for parole yet.'} Each approved parole saves $800 in early-release funding.</p>`;
   } else {
     body = `<p class="mut small">Guards walk through occupied cells and look for hidden contraband (inmates sometimes smuggle things in or get them from visitors). Anything found is logged and punished under your discipline policy.</p>
       <label class="f">Routine cell searches</label><div class="seg">${[['off', 'Off'], ['daily', 'Daily'], ['every3', 'Every 3 days']].map(([v, l]) => `<button data-shk="${v}" class="${S.m.shake === v ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="row" style="margin-top:12px"><button class="btn pri" data-shnow="1" ${shake ? 'disabled' : ''}>${shake ? `Searching… ${shake.done}/${shake.total}` : 'Search all cells now'}</button></div>`;
   }
-  openSheet(`<h2>Policy</h2>${tabs(ptab, [['intake', 'Intake'], ['disc', 'Discipline'], ['search', 'Searches']], 'ptab')}${body}`);
+  openSheet(`<h2>Policy</h2>${tabs(ptab, [['intake', 'Intake'], ['disc', 'Discipline'], ['parole', 'Parole'], ['search', 'Searches']], 'ptab')}${body}`);
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-ptab],[data-iw],[data-pdel],[data-padd],[data-preset],[data-shk],[data-shnow]'); if (!b) return;
+  const b = e.target.closest('[data-pat],[data-pstrict],[data-ptab],[data-iw],[data-pdel],[data-padd],[data-preset],[data-shk],[data-shnow]'); if (!b) return;
   if (b.dataset.ptab) ptab = b.dataset.ptab;
+  if (b.dataset.pat) S.m.paroleAt = clamp((S.m.paroleAt ?? 60) + +b.dataset.pat, 40, 95);
+  if (b.dataset.pstrict) S.m.paroleStrict = !S.m.paroleStrict;
   if (b.dataset.iw) { const [c, d] = b.dataset.iw.split('|'); const v = S.m.intake[c], steps = [0, .2, .5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15]; let k = steps.findIndex(x => x >= v - 1e-6); if (k < 0) k = steps.length - 1; S.m.intake[c] = steps[clamp(k + +d, 0, steps.length - 1)]; }
   if (b.dataset.pdel) { const [k, j] = b.dataset.pdel.split('|').map(Number); S.m.policy[INC_TYPES[k]].splice(j, 1); }
   if (b.dataset.padd) { const k = +b.dataset.padd, s = $('#pp' + k).value, n = Math.max(0, Math.min(240, Math.round(+$('#pn' + k).value || 0))); const L = S.m.policy[INC_TYPES[k]] || (S.m.policy[INC_TYPES[k]] = []); const base = PERM[s] || s; if (L.some(x => x[0] === base)) toastFn(`${base} is already on the list — remove it first`); else L.push([base, PERM[s] ? -1 : PUN[s].u ? Math.max(1, n) : 0]); }
@@ -114,7 +123,7 @@ function openReport() {
   else if (rtab === 'inc') body = S.m.inc.length ? `<div class="log">${S.m.inc.slice(0, 60).map(e => `<div class="lrow"><div><b>${esc(e.type)}</b> <span class="mut small">${dayTime(e.t)}</span></div><div class="small">${esc(e.who.join(' & '))}: ${esc(e.desc)}</div><div class="mut small">Punishment — ${esc(e.pun || 'none')}</div></div>`).join('')}</div>` : '<p class="mut">No incidents yet.</p>';
   else if (rtab === 'parole') {
     const due = inmates.filter(p => housed(p) && p.rec.parole && !p.rec.life).sort((a, b) => a.rec.parole - b.rec.parole).slice(0, 12);
-    body = `<p class="mut small">The parole board sits at 10:00 each day in an Office (desk + filing cabinet). It approves at a score of 60+, and reviews again later at 45–59. Behaviour, completed programs and a clean recent record raise the score.</p>
+    body = `<p class="mut small">The parole board sits at 10:00 each day in an Office (desk + filing cabinet). It approves at a score of ${S.m.paroleAt ?? 60}+ and reviews again later at ${(S.m.paroleAt ?? 60) - 15}–${(S.m.paroleAt ?? 60) - 1} (change this in Policy → Parole). Behaviour, completed programs and a clean recent record raise the score.</p>
       <h3>Coming up</h3>${due.length ? due.map(p => `<div class="lrow small">${tag(p.rec.cls)} <b>${esc(p.name)}</b> · day ${p.rec.parole} · score now ${paroleScore(p)}</div>`).join('') : '<p class="mut small">Nobody yet.</p>'}
       <h3>Recent decisions</h3>${S.m.parole.length ? S.m.parole.slice(0, 30).map(x => `<div class="lrow small">Day ${x.d} · ${tag(x.cls)} <b>${esc(x.name)}</b> · score ${x.score} · <span class="${x.out === 'Approved' ? 'ok' : x.out === 'Denied' ? 'bad' : ''}">${x.out}</span></div>`).join('') : '<p class="mut small">No hearings yet.</p>'}`;
   }
