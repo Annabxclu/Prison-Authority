@@ -115,7 +115,7 @@ function openReport() {
   else if (rtab === 'money') body = reportMoney();
   else {
     const st = S.m.stats;
-    body = `<div class="stats">${[['Paroled', st.paroled], ['Served their time', st.served], ['Escaped', st.escapes], ['Certificates', st.certs], ['Commuted to life', st.commuted], ['Executions', st.executions]].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+    body = `<div class="stats">${[['Paroled', st.paroled], ['Served their time', st.served], ['Escaped', st.escapes], ['Serious injuries', st.injuries || 0], ['Murders', st.murders || 0], ['Certificates', st.certs], ['Commuted to life', st.commuted], ['Executions', st.executions]].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
       ${S.m.released.length ? S.m.released.slice(0, 40).map(x => `<div class="lrow small">Day ${x.d} · ${tag(x.cls)} <b>${esc(x.name)}</b> <span class="mut">${x.id}</span> · ${esc(x.why)} · ${x.certs} cert · ${x.inc} incidents</div>`).join('') : '<p class="mut">Nobody has left yet.</p>'}`;
   }
   openSheet(`<h2>Prison report</h2>${tabs(rtab, [['overview', 'Overview'], ['inc', 'Incidents'], ['parole', 'Parole'], ['money', 'Money'], ['out', 'Released']], 'rtab')}${body}`);
@@ -167,7 +167,7 @@ function reportMoney() {
 function openTest() {
   openSheet(`<h2>Test tools</h2><p class="mut small">Test mode: building and hiring are free. Use these to try every system quickly.</p>
     <h3>Send inmates to the gate</h3><div class="chips">${CLS.map(c => `<button class="chip" data-tsp="${c}|1">${tag(c)} ×1</button><button class="chip" data-tsp="${c}|5">×5</button>`).join('')}</div>
-    <h3>Start an incident</h3><div class="chips">${['Fight', 'Attempted escape', 'Psychotic episode', 'Argument', 'Property damage', 'Assault on staff'].map(t => `<button class="chip" data-tinc="${t}">${t}</button>`).join('')}</div>
+    <h3>Start an incident</h3><div class="chips">${['Fight', 'Lethal attack', 'Attempted escape', 'Psychotic episode', 'Argument', 'Property damage', 'Assault on staff'].map(t => `<button class="chip" data-tinc="${t}">${t}</button>`).join('')}</div>
     <h3>Time and systems</h3><div class="chips"><button class="chip" data-tt="build">Finish all building now</button><button class="chip" data-tt="hour">Skip 1 hour</button><button class="chip" data-tt="day">Skip 1 day</button><button class="chip" data-tt="parole">Parole hearings now</button><button class="chip" data-tt="appeal">Death row rulings now</button><button class="chip" data-tt="shake">Search cells now</button><button class="chip" data-tt="prog">Start classes now</button><button class="chip" data-tt="sick">Make someone sick</button></div>`);
 }
 document.addEventListener('click', e => {

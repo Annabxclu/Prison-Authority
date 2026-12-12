@@ -24,8 +24,8 @@ const INSANE_DX = ['Paranoid schizophrenia', 'Schizoaffective disorder', 'Bipola
 const PC_REASONS = ['Former police officer', 'Former corrections officer', 'Informant / cooperating witness', 'Gang dropout', 'High-profile case', 'Vulnerable (age or health)', 'Testified against co-defendants'];
 const TRAITS = { Cooperative: { inc: .5, beh: 10 }, Aggressive: { inc: 2.1, beh: -12 }, Calm: { inc: .6, beh: 8 }, Rebellious: { inc: 1.7, beh: -10 }, Manipulative: { inc: 1.35, beh: -6 }, Anxious: { inc: 1.1, beh: 0 }, Hardworking: { inc: .8, beh: 6 }, Introverted: { inc: .85, beh: 2 } };
 const APPEAL_STAGES = ['Direct appeal', 'State post-conviction review', 'Federal habeas corpus', 'Clemency petition'];
-const INC_TYPES = ['Argument', 'Refusal to follow instructions', 'Fight', 'Property damage', 'Contraband', 'Assault on staff', 'Attempted escape', 'Assault on protective custody', 'Psychotic episode'];
-const INC_BEH = { 'Argument': 2, 'Refusal to follow instructions': 3, 'Fight': 8, 'Property damage': 5, 'Contraband': 6, 'Assault on staff': 14, 'Attempted escape': 15, 'Assault on protective custody': 12, 'Psychotic episode': 0 };
+const INC_TYPES = ['Argument', 'Refusal to follow instructions', 'Fight', 'Property damage', 'Contraband', 'Assault on staff', 'Attempted escape', 'Assault on protective custody', 'Psychotic episode', 'Serious injury', 'Murder'];
+const INC_BEH = { 'Argument': 2, 'Refusal to follow instructions': 3, 'Fight': 8, 'Property damage': 5, 'Contraband': 6, 'Assault on staff': 14, 'Attempted escape': 15, 'Assault on protective custody': 12, 'Psychotic episode': 0, 'Serious injury': 20, 'Murder': 45 };
 const PUN = {
   'Warning': { u: null, d: 0, t: 'A recorded warning' },
   'Cell lockdown': { u: 'h', d: 12, t: 'Confined to their own cell, meals brought in' },
@@ -43,7 +43,7 @@ function defaultPolicy() {
   return {
     'Argument': [['Warning', 0]], 'Refusal to follow instructions': [['No yard', 1]], 'Fight': [['Solitary', 24]], 'Property damage': [['No phone', 2], ['No yard', 1]],
     'Contraband': [['Cell lockdown', 12], ['No visits', 3]], 'Assault on staff': [['Solitary', 48], ['No visits', 5]], 'Attempted escape': [['Solitary', 48], ['Cell lockdown', 24]],
-    'Assault on protective custody': [['Solitary', 48]], 'Psychotic episode': [['Psychiatric observation', 12]]
+    'Assault on protective custody': [['Solitary', 48]], 'Psychotic episode': [['Psychiatric observation', 12]], 'Serious injury': [['Solitary', 72], ['No visits', 7]], 'Murder': [['Solitary', -1]]
   };
 }
 const PROGS = {
@@ -66,7 +66,7 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 const wpick = items => { let t = items.reduce((s, x) => s + x[1], 0), r = Math.random() * t; for (const [v, w] of items) if ((r -= w) <= 0) return v; return items[items.length - 1][0]; };
 const SANDBOX_OPTS = [['instant', 'Instant building', 'Everything you plan is finished at once — no waiting for workers or deliveries'], ['incidents', 'Incidents', 'Fights, arguments, escapes and other trouble happen'], ['escapes', 'Escape attempts', 'Unhappy inmates may try to escape'], ['illness', 'Illness', 'Inmates sometimes fall sick'], ['autobus', 'Daily bus', 'A bus brings new inmates at 08:00 each day'], ['needs', 'Needs drop', 'Hunger, hygiene and other needs drop over time (off = everyone stays content)']];
 function defaultSandbox() { return { instant: true, incidents: true, escapes: true, illness: true, autobus: true, needs: true }; }
-function newManage(test) { return { v: 1, seq: 1, incSeq: 1, test: !!test, intake: Object.assign({}, DEFAULT_INTAKE), policy: defaultPolicy(), shake: 'every3', day: { inc: {}, exp: {} }, hist: [], inc: [], parole: [], released: [], stats: { escapes: 0, paroled: 0, served: 0, executions: 0, commuted: 0, certs: 0, incidents: 0 }, lastShake: 0 }; }
+function newManage(test) { return { v: 1, seq: 1, incSeq: 1, test: !!test, intake: Object.assign({}, DEFAULT_INTAKE), policy: defaultPolicy(), shake: 'every3', day: { inc: {}, exp: {} }, hist: [], inc: [], parole: [], released: [], stats: { escapes: 0, paroled: 0, served: 0, executions: 0, commuted: 0, certs: 0, incidents: 0, murders: 0, injuries: 0 }, lastShake: 0 }; }
 function ensureManage() { if (!S.m) S.m = newManage(false); const m = S.m; m.policy = Object.assign(defaultPolicy(), m.policy || {}); m.intake = Object.assign({}, DEFAULT_INTAKE, m.intake || {}); m.stats = Object.assign(newManage().stats, m.stats || {}); ['inc', 'parole', 'released', 'hist'].forEach(k => m[k] = m[k] || []); m.day = m.day || { inc: {}, exp: {} }; }
 function money(a, cat) {
   const b = a >= 0 ? S.m.day.inc : S.m.day.exp; b[cat] = (b[cat] || 0) + Math.abs(a);
@@ -203,11 +203,12 @@ function startIncident(p, force) {
   const near = cf ? [] : inmates.filter(o => o !== p && eligibleInc(o) && room && roomAt(tileOf(o)) === room && Math.hypot(o.x - p.x, o.y - p.y) < 8 * T);
   let opts = [['Argument', 30], ['Property damage', 12], ['Refusal to follow instructions', 10]];
   if (near.length && r.cls !== 'Protective') opts.push(['Fight', 28]);
+  if (near.length && (p.mood || 60) < 30 && (r.cls === 'Maximum' || r.traits.includes('Aggressive'))) opts.push(['Lethal attack', 1.2]);
   if (!cf && guards.some(g => !g.hurt && room && roomAt(tileOf(g)) === room)) opts.push(['Assault on staff', 5]);
   if (!cf && (p.mood || 60) < 40 && (r.cls === 'Medium' || r.cls === 'Maximum') && !(S.m.sandbox && !S.m.sandbox.escapes)) opts.push(['Attempted escape', 7]);
   if (r.cls === 'Insane' && r.psych < 45) opts.push(['Psychotic episode', 45]);
   const type = force || wpick(opts);
-  if (type === 'Fight') { const o = near.length ? pick(near) : null; if (!o) return startIncident(p, 'Argument'); return startFight(p, o); }
+  if (type === 'Fight' || type === 'Lethal attack') { const o = near.length ? pick(near) : null; if (!o) return startIncident(p, 'Argument'); return startFight(p, o, type === 'Lethal attack'); }
   if (type === 'Attempted escape') return startEscape(p);
   if (type === 'Psychotic episode') return startEpisode(p);
   if (type === 'Assault on staff') {
@@ -222,10 +223,11 @@ function startIncident(p, force) {
   alarm(p); if (o) alarm(o);
 }
 function alarm(p) { p.alarmUntil = S.tmin + 6; }
-function startFight(a, b) {
-  for (const [x, y] of [[a, b], [b, a]]) { x.fight = { o: y, t: S.tmin, agg: x === a }; x.task = null; x.path = []; x.status = `Fighting ${y.name}`; x.visit && endVisit(x.visit); }
+function startFight(a, b, lethal) {
+  for (const [x, y] of [[a, b], [b, a]]) { x.fight = { o: y, t: S.tmin, agg: x === a, lethal: !!lethal && x === a }; x.task = null; x.path = []; x.status = `Fighting ${y.name}`; x.visit && endVisit(x.visit); }
   goTo(a, tileOf(b)); dispatchGuards(a, 2);
-  toastFn(`Fight! ${a.name} and ${b.name}${guards.length ? ' — guards are on their way' : ' — you have no guards to stop it'}`);
+  if (lethal) dispatchGuards(a, 1);
+  toastFn(`${lethal ? 'Violent attack! ' + a.name + ' is attacking ' + b.name : 'Fight! ' + a.name + ' and ' + b.name}${guards.length ? ' — guards are on their way' : ' — you have no guards to stop it'}`);
 }
 function startEscape(p) {
   const tx = Math.floor(p.x / T); let path = null; pathCls = p.rec.cls;
@@ -248,9 +250,9 @@ function updateIncidentInmate(p, gm) {
     if (!inmates.includes(o) || !o.fight) { p.fight = null; p.redo = true; return true; }
     const d = Math.hypot(o.x - p.x, o.y - p.y);
     if (d > T * 1.1 && !p.path.length) goTo(p, tileOf(o));
-    if (d <= T * 1.1) { p.path = []; p.dir = Math.atan2(o.y - p.y, o.x - p.x); p.brawl = true; p.n.health = Math.max(5, p.n.health - .9 * gm); }
+    if (d <= T * 1.1) { p.path = []; p.dir = Math.atan2(o.y - p.y, o.x - p.x); p.brawl = true; const hit = (o.fight && o.fight.lethal ? 2.6 : f.agg ? .6 : 1.1) * gm; p.n.health = Math.max(f.agg ? 20 : 0, p.n.health - hit); if (!f.agg && p.n.health <= 0) { endFight(o, null); return true; } }
     p.bubble = '!'; p.forcedBubble = true;
-    if (f.agg && S.tmin - f.t > 25) endFight(p, null);
+    if (f.agg && S.tmin - f.t > (f.lethal ? 50 : 25)) endFight(p, null);
     return true;
   }
   if (p.escape) {
@@ -271,12 +273,29 @@ function updateIncidentInmate(p, gm) {
   return false;
 }
 function endFight(p, g) {
-  const o = p.fight && p.fight.o; const a = p.fight && p.fight.agg ? p : o, b = a === p ? o : p;
+  const o = p.fight && p.fight.o; const a = p.fight && p.fight.agg ? p : o, b = a === p ? o : p, lethal = !!(a && a.fight && a.fight.lethal);
   for (const x of [p, o]) if (x) { x.fight = null; x.brawl = false; x.redo = true; x.forcedBubble = false; if (x.n.health < 60 && !x.sick) { x.sick = true; } }
   if (!a || !b) return;
+  guards.forEach(x => { if (x.target === p || x.target === o) { x.st = 'idle'; x.target = null; } });
+  if (b.n.health <= 0) return murder(a, b);
+  if (b.n.health < 30 || lethal) return seriousInjury(a, b, g, lethal);
   const pc = b.rec.cls === 'Protective';
   logIncident(pc ? 'Assault on protective custody' : 'Fight', a, [b], `${a.name} ${pc ? 'attacked' : 'fought'} ${b.name}${g ? `; broken up by ${g.name}` : '; it ended on its own with injuries'}`, !pc);
   guards.forEach(x => { if (x.target === p || x.target === o) { x.st = 'idle'; x.target = null; } });
+}
+function seriousInjury(a, b, g, lethal) {
+  b.n.health = Math.min(b.n.health, 18); b.sick = true; b.redo = true; S.m.stats.injuries++;
+  logIncident('Serious injury', a, [b], `${a.name} ${lethal ? 'tried to kill' : 'badly hurt'} ${b.name}${g ? `; ${g.name} stopped it` : ''} — ${b.name} needs a doctor`, false);
+  toastFn(`Serious injury: ${b.name} was badly hurt by ${a.name} and needs the infirmary`);
+}
+function murder(a, b) {
+  S.m.stats.murders++; money(-10000, 'Penalties');
+  const r = a.rec;
+  logIncident('Murder', a, [b], `${a.name} killed ${b.name}`, false);
+  if (r.cls !== 'DeathRow') { r.life = true; r.release = 0; r.parole = 0; if (r.cls !== 'Insane') r.cls = 'Maximum'; hist(a, 'Charged with murder — now serving a life sentence (maximum security).'); assignCells(); }
+  for (const o of inmates) if (o !== a && o !== b && o.n && Math.hypot(o.x - b.x, o.y - b.y) < 10 * T) o.n.health = Math.max(0, o.n.health - 5);
+  hist(b, `Killed by ${a.name}.`); removeInmate(b, 'Killed');
+  toastFn(`Murder: ${b.name} was killed by ${a.name}. $10,000 penalty — ${a.name} now faces a life sentence`);
 }
 function endEpisode(p, g) {
   p.episode = null; p.redo = true; p.forcedBubble = false;
@@ -547,7 +566,7 @@ function testBuildAll(quiet) { let n = 0; for (let pass = 0; pass < 4; pass++) f
 function testIncident(type) {
   const c = inmates.filter(eligibleInc); if (!c.length) { toastFn('No inmates free to start an incident'); return; }
   let p = pick(c); if (type === 'Psychotic episode') { const ci = c.filter(x => x.rec.cls === 'Insane'); if (ci.length) p = pick(ci); }
-  if (type === 'Fight') { const room = roomAt(tileOf(p)); const o = c.find(x => x !== p && roomAt(tileOf(x)) === room) || c.find(x => x !== p); if (!o) { toastFn('Need two inmates for a fight'); return; } return startFight(p, o); }
+  if (type === 'Fight' || type === 'Lethal attack') { const room = roomAt(tileOf(p)); const o = c.find(x => x !== p && roomAt(tileOf(x)) === room) || c.find(x => x !== p); if (!o) { toastFn('Need two inmates for a fight'); return; } return startFight(p, o, type === 'Lethal attack'); }
   startIncident(p, type);
 }
 function testSkip(mins) {
