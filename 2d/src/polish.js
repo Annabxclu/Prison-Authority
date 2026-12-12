@@ -148,7 +148,7 @@ function setDockMin(min) {
   if (min && tool !== 'look') { tool = 'look'; ghost = null; renderBar(); }
   try { localStorage.setItem('pa2_dockmin', min ? '1' : ''); } catch (e) {}
 }
-document.addEventListener('click', e => { if (e.target.closest('#dockTog')) setDockMin(!$('#dock').classList.contains('min')); });
+document.addEventListener('click', e => { if (e.target.closest('#dockTog')) setDockMin(!$('#dock').classList.contains('min')); if (e.target.closest('#toolsTop')) setDockMin(false); });
 document.addEventListener('keydown', e => { if (e.key === 't' && !e.target.closest('input,select,textarea')) setDockMin(!$('#dock').classList.contains('min')); });
 try { if (localStorage.getItem('pa2_dockmin')) setTimeout(() => setDockMin(true), 0); } catch (e) {}
 

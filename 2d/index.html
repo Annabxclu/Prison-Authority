@@ -161,6 +161,10 @@ button,.dock,.top,.sheet,.info,select,input,#mini{touch-action:manipulation}
 
 #mini{display:none!important}
 
+#game:not(.dockmin) #toolsTop{display:none}#toolsTop{color:#ffcf9e;border-color:#a8692a}
+#counts{flex-wrap:wrap;row-gap:2px;column-gap:12px;max-width:calc(100vw - 24px)}
+@media (max-width:1100px){#saveText{display:none}}
+
 </style>
 </head>
 <body>
@@ -172,6 +176,7 @@ button,.dock,.top,.sheet,.info,select,input,#mini{touch-action:manipulation}
     <button class="pill btnp" id="undoBtn">Undo</button>
     <button class="pill btnp" id="bellBtn" aria-label="Alerts"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span id="bellN" class="badge" style="display:none"></span></button>
     <button class="pill btnp" id="goalBtn">Goals</button>
+    <button class="pill btnp" id="toolsTop" aria-label="Show the toolbar">Show tools ▴</button>
     <div class="pill small" id="counts"></div>
     <div class="pill small" id="saveText"></div>
   </div>
@@ -182,7 +187,7 @@ button,.dock,.top,.sheet,.info,select,input,#mini{touch-action:manipulation}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 13:36 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 13:40 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -2581,7 +2586,7 @@ function setDockMin(min) {
   if (min && tool !== 'look') { tool = 'look'; ghost = null; renderBar(); }
   try { localStorage.setItem('pa2_dockmin', min ? '1' : ''); } catch (e) {}
 }
-document.addEventListener('click', e => { if (e.target.closest('#dockTog')) setDockMin(!$('#dock').classList.contains('min')); });
+document.addEventListener('click', e => { if (e.target.closest('#dockTog')) setDockMin(!$('#dock').classList.contains('min')); if (e.target.closest('#toolsTop')) setDockMin(false); });
 document.addEventListener('keydown', e => { if (e.key === 't' && !e.target.closest('input,select,textarea')) setDockMin(!$('#dock').classList.contains('min')); });
 try { if (localStorage.getItem('pa2_dockmin')) setTimeout(() => setDockMin(true), 0); } catch (e) {}
 
@@ -3392,7 +3397,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 12 13:36 UTC</p>
+    <p class="mut small">Version: Dec 12 13:40 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
