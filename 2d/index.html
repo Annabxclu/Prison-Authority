@@ -154,6 +154,7 @@ label.rg{gap:3px;padding:4px}
 .srow:has([data-sbx]){flex-wrap:nowrap;gap:12px}.srow>div:first-child{flex:1;min-width:0}.srow [data-sbx]{flex:none;min-width:58px}
 .intake-sw{background:#1b2a20;border:1px solid #2a5a3f;border-radius:10px;padding:10px;margin-bottom:10px;flex-wrap:nowrap;gap:12px}.intake-sw.off{background:#2a1717;border-color:#5a2a2a}.intake-sw .chip{flex:none}
 .rgrid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))!important}@media (max-width:480px){.rgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+.bussel{min-height:40px;background:#0d1114;color:#dfe6ec;border:1px solid #36424e;border-radius:8px;padding:0 8px;font-size:15px}
 
 </style>
 </head>
@@ -176,7 +177,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 12:56 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 12:57 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -1375,7 +1376,7 @@ const ri = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
 const clamp = (v, a = 0, b = 100) => v < a ? a : v > b ? b : v;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const wpick = items => { let t = items.reduce((s, x) => s + x[1], 0), r = Math.random() * t; for (const [v, w] of items) if ((r -= w) <= 0) return v; return items[items.length - 1][0]; };
-const SANDBOX_OPTS = [['instant', 'Instant building', 'Everything you plan is finished at once — no waiting for workers or deliveries'], ['incidents', 'Incidents', 'Fights, arguments, escapes and other trouble happen'], ['escapes', 'Escape attempts', 'Unhappy inmates may try to escape'], ['illness', 'Illness', 'Inmates sometimes fall sick'], ['autobus', 'Daily bus', 'A bus brings new inmates at 08:00 each day'], ['needs', 'Needs drop', 'Hunger, hygiene and other needs drop over time (off = everyone stays content)']];
+const SANDBOX_OPTS = [['instant', 'Instant building', 'Everything you plan is finished at once — no waiting for workers or deliveries'], ['incidents', 'Incidents', 'Fights, arguments, escapes and other trouble happen'], ['escapes', 'Escape attempts', 'Unhappy inmates may try to escape'], ['illness', 'Illness', 'Inmates sometimes fall sick'], ['autobus', 'Daily bus', 'A bus brings new inmates each day at the time set in Policy › Intake'], ['needs', 'Needs drop', 'Hunger, hygiene and other needs drop over time (off = everyone stays content)']];
 function defaultSandbox() { return { instant: true, incidents: true, escapes: true, illness: true, autobus: true, needs: true }; }
 function newManage(test) { return { v: 1, seq: 1, incSeq: 1, test: !!test, intake: Object.assign({}, DEFAULT_INTAKE), policy: defaultPolicy(), shake: 'every3', day: { inc: {}, exp: {} }, hist: [], inc: [], parole: [], released: [], stats: { escapes: 0, paroled: 0, served: 0, executions: 0, commuted: 0, certs: 0, incidents: 0, murders: 0, injuries: 0 }, lastShake: 0 }; }
 function ensureManage() { if (!S.m) S.m = newManage(false); const m = S.m; m.policy = Object.assign(defaultPolicy(), m.policy || {}); m.intake = Object.assign({}, DEFAULT_INTAKE, m.intake || {}); m.stats = Object.assign(newManage().stats, m.stats || {}); ['inc', 'parole', 'released', 'hist'].forEach(k => m[k] = m[k] || []); m.day = m.day || { inc: {}, exp: {} }; }
@@ -2287,7 +2288,8 @@ function openPolicy() {
     for (const r of validRooms(R.CELL)) { const sec = roomSec(r), f = r.beds.filter(b => !used.has(b)).length; totalBeds += r.beds.length; freeTotal += f; bySec[sec] = (bySec[sec] || 0) + f; cellsBySec[sec] = (cellsBySec[sec] || 0) + 1; }
     const bedLine = `<div class="card" style="margin-bottom:10px"><b>${freeTotal} free bed${freeTotal === 1 ? '' : 's'}</b> <span class="mut small">of ${totalBeds} beds in ${validRooms(R.CELL).length} working cells</span><div class="mut small" style="margin-top:4px">${Object.keys(bySec).sort().map(s => `${SEC_OPTS[s][1]} cells: ${bySec[s]} free`).join(' · ') || 'No working cells yet'}</div><div class="mut small">General beds can take minimum, medium or maximum, so they appear under all three classes below — they are the same beds, not extra ones.</div></div>`;
     const closed = !!S.m.intakeClosed;
-    body = `<div class="srow intake-sw ${closed ? 'off' : ''}"><div><b>Intake is ${closed ? 'closed' : 'open'}</b><div class="mut small">${closed ? 'No daily bus — no new inmates arrive until you open intake again. Inmates already here stay.' : 'A bus brings new inmates at 08:00 each day when beds are free.'}</div></div><button class="chip ${closed ? '' : 'on'}" data-intake="1" aria-pressed="${!closed}">${closed ? 'Open intake' : 'Close intake'}</button></div>
+    body = `<div class="srow intake-sw ${closed ? 'off' : ''}"><div><b>Intake is ${closed ? 'closed' : 'open'}</b><div class="mut small">${closed ? 'No daily bus — no new inmates arrive until you open intake again. Inmates already here stay.' : `A bus brings new inmates at ${busTime()} each day when beds are free.`}</div></div><button class="chip ${closed ? '' : 'on'}" data-intake="1" aria-pressed="${!closed}">${closed ? 'Open intake' : 'Close intake'}</button></div>
+      <div class="srow"><div><b>Bus arrives at</b><div class="mut small">The daily bus with new inmates comes at this time.</div></div><select data-bushour aria-label="Bus arrival time" class="bussel">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${h === (S.m.busHour ?? 8) ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select></div>
       ${bedLine}<p class="mut small">How often each class arrives on the bus. A class only arrives when a cell that accepts it is free — tap a cell to set who can live there (General cells take minimum, medium and maximum).</p>` +
       CLS.map(c => `<div class="srow"><div>${tag(c)} <b>${CLS_L[c]}</b><div class="mut small">${fmt(FUND_RATE[c])}/day funding · ${beds[c]} bed${beds[c] === 1 ? '' : 's'} they could use</div></div><div class="row"><button class="btn" data-iw="${c}|-1">−</button><span class="mono wnum">${S.m.intake[c] ? S.m.intake[c].toFixed(S.m.intake[c] < 1 ? 1 : 0) : 'Off'}</span><button class="btn" data-iw="${c}|1">+</button></div></div>`).join('');
   } else if (ptab === 'disc') {
@@ -2411,13 +2413,16 @@ document.addEventListener('click', e => {
   markDirty();
 });
 
-document.addEventListener('click', e => { const b = e.target.closest('[data-intake]'); if (!b) return; S.m.intakeClosed = !S.m.intakeClosed; toastFn(S.m.intakeClosed ? 'Intake closed — no more buses until you open it again' : 'Intake open — the bus comes at 08:00 each day'); markDirty(); openPolicy(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-intake]'); if (!b) return; S.m.intakeClosed = !S.m.intakeClosed; toastFn(S.m.intakeClosed ? 'Intake closed — no more buses until you open it again' : `Intake open — the bus comes at ${busTime()} each day`); markDirty(); openPolicy(); });
+
+const busTime = () => String(S.m.busHour ?? 8).padStart(2, '0') + ':00';
+document.addEventListener('change', e => { const sel = e.target.closest('[data-bushour]'); if (!sel) return; S.m.busHour = +sel.value; const d = Math.floor(S.tmin / 1440) + 1; if (S.busDay === d && hourNow() < S.m.busHour) S.busDay = d - 1; markDirty(); toastFn(`Intake bus now arrives at ${busTime()}`); });
 
 /* ================= Stage 4: polish — alerts feed, goals, rating, cell moves, follow camera, night lights ================= */
 let alertsSeen = 0, pickMove = null, followSel = false;
 
 /* ---------- Alerts: every notable message is kept in a feed; tap to jump to who it's about ---------- */
-const QUIET = /^(Not enough money|Assignment |.* now works |Intake |Removed |Moved the |That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
+const QUIET = /^(Not enough money|Intake bus |Assignment |.* now works |Intake |Removed |Moved the |That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
 function subjectOf(msg) { let best = null; for (const a of agents()) if (a.name && msg.includes(a.name) && (!best || msg.indexOf(a.name) < msg.indexOf(best.name))) best = a; return best; }
 function pushAlert(msg) {
   if (!S || !S.m || QUIET.test(msg)) return;
@@ -3119,7 +3124,7 @@ function frame(t) {
   if (dt > 0) {
     S.tmin += dt; /* 1x: one game minute per real second */ const day = Math.floor(S.tmin / 1440) + 1, h = Math.floor((S.tmin % 1440) / 60);
     if (day !== lastDay) { if (lastDay) newDay(day); lastDay = day; S.busDay = S.busDay || 0; }
-    if (h >= 8 && S.busDay !== day) { S.busDay = day; if (!(S.m.sandbox && !S.m.sandbox.autobus) && !S.m.intakeClosed) callBus(true); }
+    if (h >= (S.m.busHour ?? 8) && S.busDay !== day) { S.busDay = day; if (!(S.m.sandbox && !S.m.sandbox.autobus) && !S.m.intakeClosed) callBus(true); }
     if (S.m.sandbox && S.m.sandbox.instant && S.jobs.length && now > (window.__sbT || 0)) { window.__sbT = now + 700; testBuildAll(true); }
     const hourChanged = h !== lastHourSeen; if (hourChanged) { if (lastHourSeen >= 0) { onHour(h); checkGoals(); } lastHourSeen = h; }
     decideBudget = 10; if (now > doorScan) { scanDoors(); doorScan = now + 1200; }
@@ -3280,7 +3285,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 12 12:56 UTC</p>
+    <p class="mut small">Version: Dec 12 12:57 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
