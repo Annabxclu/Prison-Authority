@@ -83,6 +83,14 @@ function decide(p) {
     if (p.needMeal) return idle(p, homeRoom(p)?.tiles, 'Waiting for a meal to be brought to their cell', 8);
     return idle(p, homeRoom(p)?.tiles, confined(p) ? (punActive(p, 'Psychiatric observation') ? 'Under psychiatric observation in their cell' : 'Confined to their cell (punishment)') : 'In their death row cell', 30);
   }
+  // urgent needs come first whatever the schedule says (if the regime allows it)
+  if (!S.m.strictRegime) {
+    if (act === 'Sleep') { if (p.n.bladder < 20) return toilet(p); }
+    else if (act !== 'Lockup' && !(act === 'Visits' && p.visit)) {
+      if (p.n.bladder < 30) return toilet(p);
+      if (p.n.hygiene < 30 && shower(p)) return;
+    }
+  }
   if (act === 'Work') { if (p.rec.job && !p.sick) return workTask(p); return free(p); }
   if (act === 'Programs') { if (p.session) return classTask(p); return free(p); }
   if (p.sick && act !== 'Sleep') {

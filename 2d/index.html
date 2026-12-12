@@ -153,6 +153,7 @@ label.rg{gap:3px;padding:4px}
 .dock.min .docktabs{display:none}
 .srow:has([data-sbx]){flex-wrap:nowrap;gap:12px}.srow>div:first-child{flex:1;min-width:0}.srow [data-sbx]{flex:none;min-width:58px}
 .intake-sw{background:#1b2a20;border:1px solid #2a5a3f;border-radius:10px;padding:10px;margin-bottom:10px;flex-wrap:nowrap;gap:12px}.intake-sw.off{background:#2a1717;border-color:#5a2a2a}.intake-sw .chip{flex:none}
+.rgrid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))!important}@media (max-width:480px){.rgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 
 </style>
 </head>
@@ -175,7 +176,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 04:59 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 05:01 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -1038,6 +1039,14 @@ function decide(p) {
     if (cellActivity(p)) return;
     if (p.needMeal) return idle(p, homeRoom(p)?.tiles, 'Waiting for a meal to be brought to their cell', 8);
     return idle(p, homeRoom(p)?.tiles, confined(p) ? (punActive(p, 'Psychiatric observation') ? 'Under psychiatric observation in their cell' : 'Confined to their cell (punishment)') : 'In their death row cell', 30);
+  }
+  // urgent needs come first whatever the schedule says (if the regime allows it)
+  if (!S.m.strictRegime) {
+    if (act === 'Sleep') { if (p.n.bladder < 20) return toilet(p); }
+    else if (act !== 'Lockup' && !(act === 'Visits' && p.visit)) {
+      if (p.n.bladder < 30) return toilet(p);
+      if (p.n.hygiene < 30 && shower(p)) return;
+    }
   }
   if (act === 'Work') { if (p.rec.job && !p.sick) return workTask(p); return free(p); }
   if (act === 'Programs') { if (p.session) return classTask(p); return free(p); }
@@ -2117,7 +2126,7 @@ function openRegime() {
     body = `<p class="mut small"><b>${who}</b>. Pick an activity from each hour's list. Guards lock cell doors when everyone in the cell is on Sleep or Lockup.</p><div class="rgrid">${reg.map((a, h) => `<label class="rg" style="background:${ACT_COL[a]}"><span>${String(h).padStart(2, '0')}:00</span><select data-rgs="${h}" aria-label="Activity at ${String(h).padStart(2, '0')}:00">${ACTS.map(x => `<option${x === a ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`).join('')}</div>
     <div class="row" style="margin-top:10px"><button class="btn" data-rgreset="1">Reset to the standard day</button>${regTab !== 'default' ? '<button class="btn" data-rgdrop="1">Use the default schedule instead</button>' : ''}</div>`;
   }
-  openSheet(`<h2>Daily regime</h2><p class="mut small">Each security class can have its own day — for example keep maximum security in the yard while minimum security eats, so they never mix. A dot marks classes with their own schedule.</p>${tabsH}${body}
+  openSheet(`<h2>Daily regime</h2><div class="srow" style="margin:6px 0"><div><b>Needs anytime</b><div class="mut small">${S.m.strictRegime ? 'Off — inmates only shower or use the toilet at the scheduled times (and in free time).' : 'On — inmates who badly need the toilet or a shower go whenever they need to, then return to the schedule.'}</div></div><button class="chip ${S.m.strictRegime ? '' : 'on'}" data-strict="1">${S.m.strictRegime ? 'Off' : 'On'}</button></div><p class="mut small">Each security class can have its own day — for example keep maximum security in the yard while minimum security eats, so they never mix. A dot marks classes with their own schedule.</p>${tabsH}${body}
     <div class="legend">${ACTS.map(a => `<span><i style="background:${ACT_COL[a]}"></i>${a}: ${ACT_TXT[a]}</span>`).join('')}</div>`);
 }
 document.addEventListener('click', e => {
@@ -2145,6 +2154,8 @@ document.addEventListener('click', e => {
   if (barTab === 'manage' && tool !== 'look') { tool = 'look'; ghost = null; }
   renderBar(); $('#bar').scrollLeft = 0;
 });
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-strict]'); if (!b) return; S.m.strictRegime = !S.m.strictRegime; inmates.forEach(p => p.redo = true); markDirty(); openRegime(); });
 
 /* ================= Stage 3 screens: inmates, policy, reports, money, test tools ================= */
 let rosterF = 'All', ptab = 'intake', rtab = 'overview';
@@ -3135,7 +3146,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 12 04:59 UTC</p>
+    <p class="mut small">Version: Dec 12 05:01 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 

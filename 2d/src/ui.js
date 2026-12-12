@@ -225,7 +225,7 @@ function openRegime() {
     body = `<p class="mut small"><b>${who}</b>. Pick an activity from each hour's list. Guards lock cell doors when everyone in the cell is on Sleep or Lockup.</p><div class="rgrid">${reg.map((a, h) => `<label class="rg" style="background:${ACT_COL[a]}"><span>${String(h).padStart(2, '0')}:00</span><select data-rgs="${h}" aria-label="Activity at ${String(h).padStart(2, '0')}:00">${ACTS.map(x => `<option${x === a ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`).join('')}</div>
     <div class="row" style="margin-top:10px"><button class="btn" data-rgreset="1">Reset to the standard day</button>${regTab !== 'default' ? '<button class="btn" data-rgdrop="1">Use the default schedule instead</button>' : ''}</div>`;
   }
-  openSheet(`<h2>Daily regime</h2><p class="mut small">Each security class can have its own day — for example keep maximum security in the yard while minimum security eats, so they never mix. A dot marks classes with their own schedule.</p>${tabsH}${body}
+  openSheet(`<h2>Daily regime</h2><div class="srow" style="margin:6px 0"><div><b>Needs anytime</b><div class="mut small">${S.m.strictRegime ? 'Off — inmates only shower or use the toilet at the scheduled times (and in free time).' : 'On — inmates who badly need the toilet or a shower go whenever they need to, then return to the schedule.'}</div></div><button class="chip ${S.m.strictRegime ? '' : 'on'}" data-strict="1">${S.m.strictRegime ? 'Off' : 'On'}</button></div><p class="mut small">Each security class can have its own day — for example keep maximum security in the yard while minimum security eats, so they never mix. A dot marks classes with their own schedule.</p>${tabsH}${body}
     <div class="legend">${ACTS.map(a => `<span><i style="background:${ACT_COL[a]}"></i>${a}: ${ACT_TXT[a]}</span>`).join('')}</div>`);
 }
 document.addEventListener('click', e => {
@@ -253,3 +253,5 @@ document.addEventListener('click', e => {
   if (barTab === 'manage' && tool !== 'look') { tool = 'look'; ghost = null; }
   renderBar(); $('#bar').scrollLeft = 0;
 });
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-strict]'); if (!b) return; S.m.strictRegime = !S.m.strictRegime; inmates.forEach(p => p.redo = true); markDirty(); openRegime(); });
