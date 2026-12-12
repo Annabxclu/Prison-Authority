@@ -218,6 +218,7 @@ function expandMap(dir) {
   for (const k of ARR) { const a = unb64(o[k]), b = new Uint8Array(nc * nr); for (let i = 0; i < a.length; i++) if (a[i]) b[mi(i)] = a[i]; o[k] = b64(b); }
   o.cols = nc; o.rows = nr;
   o.jobs.forEach(j => j.i = mi(j.i)); (o.pallets || []).forEach(p => p.i = mi(p.i));
+  for (const k in (o.people.staff || {})) o.people.staff[k].forEach(q => { [q.x, q.y] = mpx(q.x, q.y); });
   for (const k in (o.people.posts || {})) o.people.posts[k] = o.people.posts[k].map(t => t == null ? t : mi(t));
   for (const q of (o.people.inmates || [])) { q.home = mi(q.home); q.sol = q.sol == null ? q.sol : mi(q.sol); [q.x, q.y] = mpx(q.x, q.y); }
   (o.m.notes || []).forEach(t => { [t.x, t.y] = mxy(t.x, t.y); });
