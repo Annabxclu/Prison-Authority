@@ -176,7 +176,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 05:20 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 05:24 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -1896,7 +1896,7 @@ function newDay(day) {
   m.hist.unshift({ d: day - 1, inc: m.day.inc, exp: m.day.exp, incN: m.day.incN || 0, bal: Math.round(S.money), pop: inmates.length });
   if (m.hist.length > 30) m.hist.length = 30;
   m.day = { inc: {}, exp: {} };
-  dailyIllness(); dailyRecords(day);
+  dailyIllness(); dailyRecords(day); reclassDaily();
   if (m.shake === 'daily' || (m.shake === 'every3' && day - (m.lastShake || 0) >= 3)) m.wantShake = true;
   toastFn(`Day ${day}: ${fmt(fund)} funding, ${fmt(wages)} wages`);
 }
@@ -2207,6 +2207,7 @@ function inmateDetails(a) {
   if (r.pcr) h += `<div class="kv mut small">Protective custody: ${esc(r.pcr)}</div>`;
   h += `<div class="kv mut small">Traits: ${r.traits.join(', ')}</div>`;
   h += `<div class="kv small">${r.prog ? `Program: <b>${esc(r.prog)}</b> ${r.progH.toFixed(1)}/${PROGS[r.prog].hrs} h` : '<span class="mut">No program — they choose one themselves</span>'}${r.certs.length ? ` · ${r.certs.length} certificate${r.certs.length > 1 ? 's' : ''}` : ''}</div>`;
+  if (reclassTarget(a) && reclassCfg().mode !== 'off') { const chk = reclassChecks(a), ok = chk.every(c => c[1]); h += `<div class="kv small">${ok ? `<span class="ok">Ready to move down to ${CLS_L[STEP_DOWN[r.cls]].toLowerCase()}</span>` : `Step-down to ${CLS_L[STEP_DOWN[r.cls]].toLowerCase()}: ${chk.filter(c => !c[1]).map(c => c[0].toLowerCase()).join(', ')} still needed`}</div>`; }
   if (r.job) h += `<div class="kv small">Job: <b>${esc(r.job)}</b> · ${(r.jobH || 0).toFixed(1)} h worked</div>`;
   if (r.appeal) { const ap = r.appeal; h += `<div class="kv small ${ap.exec ? 'bad' : ''}">${ap.exec ? `Execution set for day ${ap.exec}${validRooms(R.EXECUTION).length ? '' : ' (no execution room built — it will be postponed)'}` : `${APPEAL_STAGES[ap.stage]} · ruling on day ${ap.next}`} · odds ${Math.round(appealOdds(a) * 100)}%${ap.legal ? ` · legal team ×${ap.legal}` : ''}</div>`; }
   const pun = r.pun.filter(x => x.until > S.tmin);
@@ -2226,6 +2227,7 @@ function infoActions(a) {
   if (a.kind !== 'inmate' || !a.rec || a.processed === false || a.leaving) return a.kind ? `<div class="chips" style="margin-top:6px">${fol}</div>` : '';
   const r = a.rec; let h = `<div class="chips" style="margin-top:6px">${fol}<button class="chip" data-move="1">Move / swap cell</button>`;
   for (const [s, n] of [['Solitary', 24], ['Cell lockdown', 12], ['No yard', 2], ['No visits', 3], ['Warning', 0], ['Solitary', -1], ['Cell lockdown', -1]]) h += `<button class="chip${n < 0 ? ' perm' : ''}" data-pun="${s}|${n}">${punText(s, n)}</button>`;
+  if (reclassEligible(a)) h += `<button class="chip good" data-rcone="${esc(r.id)}">Move down to ${CLS_S[STEP_DOWN[r.cls]]}</button>`;
   if (r.job) h += `<button class="chip" data-jquit="1">Remove from job</button>`;
   for (const x of r.pun.filter(x => x.until > S.tmin)) h += `<button class="chip good" data-lift="${x.s}">Lift ${x.s.toLowerCase()}</button>`;
   if (r.appeal && !r.appeal.exec && r.appeal.legal < 3) h += `<button class="chip" data-legal="1">Fund legal team $3,000</button>`;
@@ -2277,6 +2279,8 @@ function openPolicy() {
       INC_TYPES.map((t, k) => `<div class="prow"><b>${t}</b><div class="chips">${(S.m.policy[t] || []).map(([s, n], j) => `<button class="chip" data-pdel="${k}|${j}">${n < 0 ? punText(s, n) : s + (PUN[s].u ? ` ${n}${PUN[s].u === 'h' ? 'h' : 'd'}` : '')} ×</button>`).join('') || '<span class="mut small">No action</span>'}</div>
         <div class="row"><select id="pp${k}">${PUN_NAMES.concat(Object.keys(PERM)).map(s => `<option>${s}</option>`).join('')}</select><input id="pn${k}" type="number" min="0" max="240" value="24" aria-label="Length"><span class="mut small">h / days</span><button class="btn" data-padd="${k}">Add</button></div></div>`).join('') +
       `<div class="row" style="margin-top:10px"><button class="btn" data-preset="1">Reset to default</button></div>`;
+  } else if (ptab === 'step') {
+    body = reclassTab();
   } else if (ptab === 'parole') {
     const A = S.m.paroleAt ?? 60, due = inmates.filter(p => housed(p) && p.rec.parole && !p.rec.life);
     const would = due.filter(p => paroleScore(p) >= A).length;
@@ -2289,7 +2293,7 @@ function openPolicy() {
       <label class="f">Routine cell searches</label><div class="seg">${[['off', 'Off'], ['daily', 'Daily'], ['every3', 'Every 3 days']].map(([v, l]) => `<button data-shk="${v}" class="${S.m.shake === v ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="row" style="margin-top:12px"><button class="btn pri" data-shnow="1" ${shake ? 'disabled' : ''}>${shake ? `Searching… ${shake.done}/${shake.total}` : 'Search all cells now'}</button></div>`;
   }
-  openSheet(`<h2>Policy</h2>${tabs(ptab, [['intake', 'Intake'], ['disc', 'Discipline'], ['parole', 'Parole'], ['search', 'Searches']], 'ptab')}${body}`);
+  openSheet(`<h2>Policy</h2>${tabs(ptab, [['intake', 'Intake'], ['disc', 'Discipline'], ['parole', 'Parole'], ['step', 'Step-down'], ['search', 'Searches']], 'ptab')}${body}`);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-pat],[data-pstrict],[data-ptab],[data-iw],[data-pdel],[data-padd],[data-preset],[data-shk],[data-shnow]'); if (!b) return;
@@ -2930,6 +2934,80 @@ function placePost(tile) {
   s.post = tile; s.path = []; markDirty(); selected = s; infoKey = ''; showInfo(); toastFn(`${s.name} now works in ${roomLabel(r)}`);
 }
 
+/* ================= Step-down: moving well-behaved inmates to a lower security class ================= */
+const STEP_DOWN = { Maximum: 'Medium', Medium: 'Minimum' };
+const RECLASS_RULES = [
+  ['noInc', 'No incidents for', 'days', 5, 1, 30],
+  ['beh', 'Behaviour of at least', '', 65, 30, 100],
+  ['served', 'Served at least', 'days', 3, 1, 60],
+  ['certs', 'Program certificates', 'or more', 1, 1, 6],
+  ['work', 'Worked a job for', 'hours', 5, 1, 60],
+  ['mood', 'Mood of at least', '', 60, 20, 100],
+  ['noPun', 'No punishment in force', null]
+];
+function reclassCfg() {
+  const m = S.m; if (!m.reclass) m.reclass = { mode: 'ask', fromMax: true, fromMed: true, rules: { noInc: { on: true, n: 5 }, beh: { on: true, n: 65 }, served: { on: true, n: 3 }, certs: { on: false, n: 1 }, work: { on: false, n: 5 }, mood: { on: false, n: 60 }, noPun: { on: true } } };
+  return m.reclass;
+}
+function reclassChecks(p) {
+  const r = p.rec, C = reclassCfg().rules, day = curDay(), out = [];
+  const lastInc = r.incDays.length ? Math.max(...r.incDays) : r.start - 1;
+  if (C.noInc.on) out.push([`No incidents for ${C.noInc.n} days`, day - lastInc > C.noInc.n, `${day - lastInc - 1} so far`]);
+  if (C.beh.on) out.push([`Behaviour ${C.beh.n}+`, r.beh >= C.beh.n, `${Math.round(r.beh)}`]);
+  if (C.served.on) out.push([`Served ${C.served.n} days`, day - r.start >= C.served.n, `${day - r.start}`]);
+  if (C.certs.on) out.push([`${C.certs.n} certificate${C.certs.n > 1 ? 's' : ''}`, r.certs.length >= C.certs.n, `${r.certs.length}`]);
+  if (C.work.on) out.push([`Worked ${C.work.n} h`, (r.jobH || 0) >= C.work.n, `${(r.jobH || 0).toFixed(1)}`]);
+  if (C.mood.on) out.push([`Mood ${C.mood.n}+`, (p.mood || 0) >= C.mood.n, `${Math.round(p.mood || 0)}`]);
+  if (C.noPun.on) out.push(['No punishment in force', !r.pun.some(x => x.until > S.tmin), r.pun.some(x => x.until > S.tmin) ? 'punished' : 'clear']);
+  return out;
+}
+function reclassTarget(p) {
+  const cfg = reclassCfg(), r = p.rec; if (!housed(p) || !r || p.home == null) return null;
+  const to = STEP_DOWN[r.cls]; if (!to) return null;
+  if ((r.cls === 'Maximum' && !cfg.fromMax) || (r.cls === 'Medium' && !cfg.fromMed)) return null;
+  return to;
+}
+const reclassEligible = p => { const to = reclassTarget(p); return to && reclassChecks(p).every(c => c[1]) ? to : null; };
+function bedFor(cls, p) { const hr = p && homeRoom(p); if (hr && secAccepts(roomSec(hr), cls)) return true; const used = new Set(inmates.map(p => p.home)); return validRooms(R.CELL).some(r => secAccepts(roomSec(r), cls) && r.beds.some(b => !used.has(b))); }
+function stepDown(p, by) {
+  const to = STEP_DOWN[p.rec.cls]; if (!to) return false;
+  if (!bedFor(to, p)) { toastFn(`No free ${CLS_L[to].toLowerCase()} bed for ${p.name} — build or free one first`); return false; }
+  const from = p.rec.cls; p.rec.cls = to; p.rec.reclassDay = curDay(); p.redo = true;
+  if (PAROLE_AT[to] && p.rec.parole && !p.rec.life) p.rec.parole = Math.min(p.rec.parole, p.rec.start + Math.ceil(p.rec.sent * PAROLE_AT[to]));
+  hist(p, `Moved down from ${CLS_L[from].toLowerCase()} to ${CLS_L[to].toLowerCase()}${by ? ' by the warden' : ''}.`);
+  S.m.stats.stepdowns = (S.m.stats.stepdowns || 0) + 1;
+  assignCells(); toastFn(`${p.name} moved down to ${CLS_L[to].toLowerCase()}`); markDirty(); return true;
+}
+function reclassDaily() {
+  const cfg = reclassCfg(); if (cfg.mode === 'off') return;
+  const ready = inmates.filter(p => reclassEligible(p));
+  if (cfg.mode === 'auto') { let n = 0; for (const p of ready) if (bedFor(STEP_DOWN[p.rec.cls], p)) { stepDown(p); n++; } }
+  else if (ready.length) toastFn(`${ready.length} inmate${ready.length > 1 ? 's are' : ' is'} ready to move to a lower security class — see Policy › Step-down`);
+}
+function reclassTab() {
+  const cfg = reclassCfg(), C = cfg.rules;
+  const rows = RECLASS_RULES.map(([k, label, unit, , lo, hi]) => `<div class="srow"><div><b>${label}${unit !== null ? ` <span class="mono">${C[k].n}</span> ${unit}` : ''}</b></div><div class="row">${unit !== null ? `<button class="btn" data-rcn="${k}|-1" ${C[k].on ? '' : 'disabled'}>−</button><button class="btn" data-rcn="${k}|1" ${C[k].on ? '' : 'disabled'}>+</button>` : ''}<button class="chip ${C[k].on ? 'on' : ''}" data-rcon="${k}">${C[k].on ? 'Required' : 'Not needed'}</button></div></div>`).join('');
+  const cand = inmates.filter(p => reclassTarget(p));
+  const ready = cand.filter(p => reclassEligible(p));
+  return `<p class="mut small">Inmates who meet every rule you mark as required can move down a security level: maximum → medium → minimum. Lower security brings in less daily funding, but means fewer incidents and an earlier parole hearing. Death row, criminally insane and protective custody inmates never step down this way.</p>
+    <label class="f">How moves happen</label><div class="seg">${[['ask', 'I approve each one'], ['auto', 'Automatic'], ['off', 'Off']].map(([v, l]) => `<button data-rcmode="${v}" class="${cfg.mode === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="chips" style="margin-top:8px"><button class="chip ${cfg.fromMax ? 'on' : ''}" data-rcfrom="fromMax">Maximum → medium</button><button class="chip ${cfg.fromMed ? 'on' : ''}" data-rcfrom="fromMed">Medium → minimum</button></div>
+    <h3 style="margin-top:12px">Rules</h3>${rows}
+    <h3 style="margin-top:12px">Ready to move (${ready.length})</h3>
+    ${ready.length ? ready.map(p => `<div class="srow"><div>${tag(p.rec.cls)} <b>${esc(p.name)}</b> → ${tag(STEP_DOWN[p.rec.cls])}<div class="mut small">${bedFor(STEP_DOWN[p.rec.cls], p) ? (homeRoom(p) && secAccepts(roomSec(homeRoom(p)), STEP_DOWN[p.rec.cls]) ? 'Can stay in their current cell' : 'A bed is free') : '<span class="bad">No free bed for that class yet</span>'}</div></div><button class="btn pri" data-rcgo="${esc(p.rec.id)}">Move down</button></div>`).join('') : '<p class="mut small">Nobody meets all the rules yet.</p>'}
+    ${cand.length > ready.length ? `<h3 style="margin-top:12px">Working towards it</h3>${cand.filter(p => !ready.includes(p)).slice(0, 15).map(p => `<div class="lrow small">${tag(p.rec.cls)} <b>${esc(p.name)}</b> — ${reclassChecks(p).filter(c => !c[1]).map(c => `${c[0]} (${c[2]})`).join(', ')}</div>`).join('')}` : ''}`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rcn],[data-rcon],[data-rcmode],[data-rcfrom],[data-rcgo],[data-rcone]'); if (!b) return;
+  const cfg = reclassCfg(), C = cfg.rules;
+  if (b.dataset.rcn) { const [k, d] = b.dataset.rcn.split('|'), R0 = RECLASS_RULES.find(x => x[0] === k), step = k === 'beh' || k === 'mood' ? 5 : 1; C[k].n = clamp(C[k].n + +d * step, R0[4], R0[5]); }
+  if (b.dataset.rcon) C[b.dataset.rcon].on = !C[b.dataset.rcon].on;
+  if (b.dataset.rcmode) cfg.mode = b.dataset.rcmode;
+  if (b.dataset.rcfrom) cfg[b.dataset.rcfrom] = !cfg[b.dataset.rcfrom];
+  if (b.dataset.rcgo || b.dataset.rcone) { const id = b.dataset.rcgo || b.dataset.rcone, p = inmates.find(x => x.rec && x.rec.id === id); if (p) stepDown(p, true); if (b.dataset.rcone) { infoKey = ''; infoHtml = ''; showInfo(); return; } }
+  markDirty(); openPolicy();
+});
+
 /* ================= Saving: Claude account, Firebase account, or this browser ================= */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const timeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
@@ -3186,7 +3264,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 12 05:20 UTC</p>
+    <p class="mut small">Version: Dec 12 05:24 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 

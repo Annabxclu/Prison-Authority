@@ -603,7 +603,7 @@ function newDay(day) {
   m.hist.unshift({ d: day - 1, inc: m.day.inc, exp: m.day.exp, incN: m.day.incN || 0, bal: Math.round(S.money), pop: inmates.length });
   if (m.hist.length > 30) m.hist.length = 30;
   m.day = { inc: {}, exp: {} };
-  dailyIllness(); dailyRecords(day);
+  dailyIllness(); dailyRecords(day); reclassDaily();
   if (m.shake === 'daily' || (m.shake === 'every3' && day - (m.lastShake || 0) >= 3)) m.wantShake = true;
   toastFn(`Day ${day}: ${fmt(fund)} funding, ${fmt(wages)} wages`);
 }

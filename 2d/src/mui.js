@@ -18,6 +18,7 @@ function inmateDetails(a) {
   if (r.pcr) h += `<div class="kv mut small">Protective custody: ${esc(r.pcr)}</div>`;
   h += `<div class="kv mut small">Traits: ${r.traits.join(', ')}</div>`;
   h += `<div class="kv small">${r.prog ? `Program: <b>${esc(r.prog)}</b> ${r.progH.toFixed(1)}/${PROGS[r.prog].hrs} h` : '<span class="mut">No program — they choose one themselves</span>'}${r.certs.length ? ` · ${r.certs.length} certificate${r.certs.length > 1 ? 's' : ''}` : ''}</div>`;
+  if (reclassTarget(a) && reclassCfg().mode !== 'off') { const chk = reclassChecks(a), ok = chk.every(c => c[1]); h += `<div class="kv small">${ok ? `<span class="ok">Ready to move down to ${CLS_L[STEP_DOWN[r.cls]].toLowerCase()}</span>` : `Step-down to ${CLS_L[STEP_DOWN[r.cls]].toLowerCase()}: ${chk.filter(c => !c[1]).map(c => c[0].toLowerCase()).join(', ')} still needed`}</div>`; }
   if (r.job) h += `<div class="kv small">Job: <b>${esc(r.job)}</b> · ${(r.jobH || 0).toFixed(1)} h worked</div>`;
   if (r.appeal) { const ap = r.appeal; h += `<div class="kv small ${ap.exec ? 'bad' : ''}">${ap.exec ? `Execution set for day ${ap.exec}${validRooms(R.EXECUTION).length ? '' : ' (no execution room built — it will be postponed)'}` : `${APPEAL_STAGES[ap.stage]} · ruling on day ${ap.next}`} · odds ${Math.round(appealOdds(a) * 100)}%${ap.legal ? ` · legal team ×${ap.legal}` : ''}</div>`; }
   const pun = r.pun.filter(x => x.until > S.tmin);
@@ -37,6 +38,7 @@ function infoActions(a) {
   if (a.kind !== 'inmate' || !a.rec || a.processed === false || a.leaving) return a.kind ? `<div class="chips" style="margin-top:6px">${fol}</div>` : '';
   const r = a.rec; let h = `<div class="chips" style="margin-top:6px">${fol}<button class="chip" data-move="1">Move / swap cell</button>`;
   for (const [s, n] of [['Solitary', 24], ['Cell lockdown', 12], ['No yard', 2], ['No visits', 3], ['Warning', 0], ['Solitary', -1], ['Cell lockdown', -1]]) h += `<button class="chip${n < 0 ? ' perm' : ''}" data-pun="${s}|${n}">${punText(s, n)}</button>`;
+  if (reclassEligible(a)) h += `<button class="chip good" data-rcone="${esc(r.id)}">Move down to ${CLS_S[STEP_DOWN[r.cls]]}</button>`;
   if (r.job) h += `<button class="chip" data-jquit="1">Remove from job</button>`;
   for (const x of r.pun.filter(x => x.until > S.tmin)) h += `<button class="chip good" data-lift="${x.s}">Lift ${x.s.toLowerCase()}</button>`;
   if (r.appeal && !r.appeal.exec && r.appeal.legal < 3) h += `<button class="chip" data-legal="1">Fund legal team $3,000</button>`;
@@ -88,6 +90,8 @@ function openPolicy() {
       INC_TYPES.map((t, k) => `<div class="prow"><b>${t}</b><div class="chips">${(S.m.policy[t] || []).map(([s, n], j) => `<button class="chip" data-pdel="${k}|${j}">${n < 0 ? punText(s, n) : s + (PUN[s].u ? ` ${n}${PUN[s].u === 'h' ? 'h' : 'd'}` : '')} ×</button>`).join('') || '<span class="mut small">No action</span>'}</div>
         <div class="row"><select id="pp${k}">${PUN_NAMES.concat(Object.keys(PERM)).map(s => `<option>${s}</option>`).join('')}</select><input id="pn${k}" type="number" min="0" max="240" value="24" aria-label="Length"><span class="mut small">h / days</span><button class="btn" data-padd="${k}">Add</button></div></div>`).join('') +
       `<div class="row" style="margin-top:10px"><button class="btn" data-preset="1">Reset to default</button></div>`;
+  } else if (ptab === 'step') {
+    body = reclassTab();
   } else if (ptab === 'parole') {
     const A = S.m.paroleAt ?? 60, due = inmates.filter(p => housed(p) && p.rec.parole && !p.rec.life);
     const would = due.filter(p => paroleScore(p) >= A).length;
@@ -100,7 +104,7 @@ function openPolicy() {
       <label class="f">Routine cell searches</label><div class="seg">${[['off', 'Off'], ['daily', 'Daily'], ['every3', 'Every 3 days']].map(([v, l]) => `<button data-shk="${v}" class="${S.m.shake === v ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="row" style="margin-top:12px"><button class="btn pri" data-shnow="1" ${shake ? 'disabled' : ''}>${shake ? `Searching… ${shake.done}/${shake.total}` : 'Search all cells now'}</button></div>`;
   }
-  openSheet(`<h2>Policy</h2>${tabs(ptab, [['intake', 'Intake'], ['disc', 'Discipline'], ['parole', 'Parole'], ['search', 'Searches']], 'ptab')}${body}`);
+  openSheet(`<h2>Policy</h2>${tabs(ptab, [['intake', 'Intake'], ['disc', 'Discipline'], ['parole', 'Parole'], ['step', 'Step-down'], ['search', 'Searches']], 'ptab')}${body}`);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-pat],[data-pstrict],[data-ptab],[data-iw],[data-pdel],[data-padd],[data-preset],[data-shk],[data-shnow]'); if (!b) return;
