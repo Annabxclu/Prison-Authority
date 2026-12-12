@@ -50,7 +50,8 @@ function rating() {
   const mood = live.reduce((s, p) => s + (p.mood || 60), 0) / live.length;
   const recentInc = (S.m.day.incN || 0) + (S.m.hist[0] ? S.m.hist[0].incN || 0 : 0);
   const safety = clamp(100 - recentInc / live.length * 120 - S.m.stats.escapes * 5);
-  const need = [R.CANTEEN, R.KITCHEN, R.SHOWERS, R.YARD, R.INFIRMARY, R.VISITATION, R.CLASSROOM, R.OFFICE, R.SOLITARY], have = need.filter(z => validRooms(z).length).length;
+  const cellShowers = live.every(p => { const r = homeRoom(p); return r && objTiles([r], 'shower').some(t => S.objS[t] === 2); });
+  const need = [R.CANTEEN, R.KITCHEN, R.SHOWERS, R.YARD, R.INFIRMARY, R.VISITATION, R.CLASSROOM, R.OFFICE, R.SOLITARY], have = need.filter(z => validRooms(z).length || (z === R.SHOWERS && cellShowers)).length;
   const ratio = live.length / Math.max(1, guards.length);
   const fac = clamp(have / need.length * 100 - (ratio > 8 ? (ratio - 8) * 6 : 0) - (cooks.length ? 0 : 30));
   const rehab = clamp(50 + live.filter(p => p.rec.prog || p.rec.certs.length).length / live.length * 50);

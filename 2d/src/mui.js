@@ -133,7 +133,7 @@ function reportOverview() {
   if (!has(R.CANTEEN)) warn.push('No working canteen (needs walls, a door, tables and a serving table).');
   if (!has(R.KITCHEN)) warn.push('No working kitchen (needs a cooker, fridge and sink).');
   if (!cooks.length) warn.push('No cooks — nobody will serve meals. Hire one in Staff.');
-  if (!has(R.SHOWERS)) warn.push('No shower room — hygiene will drop.');
+  { const noCellShower = live.filter(p => { const r = homeRoom(p); return !r || !objTiles([r], 'shower').some(t => S.objS[t] === 2); }); if (!has(R.SHOWERS) && noCellShower.length) warn.push(`${noCellShower.length} inmate${noCellShower.length > 1 ? 's have' : ' has'} no shower — build a shower room or put a shower in ${noCellShower.length > 1 ? 'their cells' : 'their cell'}.`); }
   if (!has(R.YARD)) warn.push('No yard — recreation will suffer.');
   if (!guards.length) warn.push('No guards — nobody can search arrivals, lock doors or stop fights.');
   else if (live.length / guards.length > 8) warn.push(`Only ${guards.length} guards for ${live.length} inmates — fights and escapes take longer to stop. Aim for one guard per 8 inmates.`);

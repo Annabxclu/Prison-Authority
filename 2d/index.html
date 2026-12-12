@@ -175,7 +175,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 04:48 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 04:50 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -2245,7 +2245,7 @@ function reportOverview() {
   if (!has(R.CANTEEN)) warn.push('No working canteen (needs walls, a door, tables and a serving table).');
   if (!has(R.KITCHEN)) warn.push('No working kitchen (needs a cooker, fridge and sink).');
   if (!cooks.length) warn.push('No cooks — nobody will serve meals. Hire one in Staff.');
-  if (!has(R.SHOWERS)) warn.push('No shower room — hygiene will drop.');
+  { const noCellShower = live.filter(p => { const r = homeRoom(p); return !r || !objTiles([r], 'shower').some(t => S.objS[t] === 2); }); if (!has(R.SHOWERS) && noCellShower.length) warn.push(`${noCellShower.length} inmate${noCellShower.length > 1 ? 's have' : ' has'} no shower — build a shower room or put a shower in ${noCellShower.length > 1 ? 'their cells' : 'their cell'}.`); }
   if (!has(R.YARD)) warn.push('No yard — recreation will suffer.');
   if (!guards.length) warn.push('No guards — nobody can search arrivals, lock doors or stop fights.');
   else if (live.length / guards.length > 8) warn.push(`Only ${guards.length} guards for ${live.length} inmates — fights and escapes take longer to stop. Aim for one guard per 8 inmates.`);
@@ -2356,7 +2356,8 @@ function rating() {
   const mood = live.reduce((s, p) => s + (p.mood || 60), 0) / live.length;
   const recentInc = (S.m.day.incN || 0) + (S.m.hist[0] ? S.m.hist[0].incN || 0 : 0);
   const safety = clamp(100 - recentInc / live.length * 120 - S.m.stats.escapes * 5);
-  const need = [R.CANTEEN, R.KITCHEN, R.SHOWERS, R.YARD, R.INFIRMARY, R.VISITATION, R.CLASSROOM, R.OFFICE, R.SOLITARY], have = need.filter(z => validRooms(z).length).length;
+  const cellShowers = live.every(p => { const r = homeRoom(p); return r && objTiles([r], 'shower').some(t => S.objS[t] === 2); });
+  const need = [R.CANTEEN, R.KITCHEN, R.SHOWERS, R.YARD, R.INFIRMARY, R.VISITATION, R.CLASSROOM, R.OFFICE, R.SOLITARY], have = need.filter(z => validRooms(z).length || (z === R.SHOWERS && cellShowers)).length;
   const ratio = live.length / Math.max(1, guards.length);
   const fac = clamp(have / need.length * 100 - (ratio > 8 ? (ratio - 8) * 6 : 0) - (cooks.length ? 0 : 30));
   const rehab = clamp(50 + live.filter(p => p.rec.prog || p.rec.certs.length).length / live.length * 50);
@@ -3095,7 +3096,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 12 04:48 UTC</p>
+    <p class="mut small">Version: Dec 12 04:50 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
