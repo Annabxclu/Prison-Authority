@@ -219,6 +219,7 @@ function updateGuard(g, dt) {
   }
   if (shake && shake.queue.length && updateShakeGuard(g, dt)) return;
   if (g.path.length || now < (g.next || 0)) return;
+  const post = postRoom(g); if (post) { goTo(g, randFree(post.tiles, 'staff') ?? post.tiles[0], true); g.next = now + 3000 + Math.random() * 5000; g.status = `On patrol in ${roomLabel(post)}`; return; }
   const pool = []; for (let k = 0; k < 40; k++) { const i = Math.floor(Math.random() * N); if (S.floorS[i] >= 2 && !blocked(i, 'staff')) pool.push(i); }
   goTo(g, pool.length ? pick(pool) : sidewalk(20 + Math.floor(Math.random() * 20)), true); g.next = now + 3000 + Math.random() * 6000; g.status = 'On patrol';
 }
@@ -237,13 +238,13 @@ function guardSearch(g, dt) {
 
 /* ---------- Cooks ---------- */
 function updateCook(c, dt) {
-  const kit = validRooms(R.KITCHEN), can = validRooms(R.CANTEEN), serve = objTiles(can, 'serving'), h = hourNow();
+  const myK = cookKitchen(c), kit = myK ? [myK] : [], myC = myK ? nearestCanteen(myK) : null, can = myC ? [myC] : validRooms(R.CANTEEN), serve = objTiles(can, 'serving'), h = hourNow();
   const stand = (t, me) => { const s = nbrs(t).filter(n => !blocked(n, 'staff')); return s.length ? s.sort((a, b) => Math.hypot(center(a).x - me.x, center(a).y - me.y) - Math.hypot(center(b).x - me.x, center(b).y - me.y))[0] : null; };
   if (c.st === 'idle') {
     if (!kit.length || !serve.length) { c.status = !kit.length ? 'No working kitchen (cooker, fridge, sink)' : 'No serving table in a working canteen'; c.bubble = '?'; return; }
     c.bubble = null;
-    const eaters = inmates.filter(p => housed(p) && !cellFed(p) && (actOf(p, h) === 'Eat' || actOf(p, (h + 1) % 24) === 'Eat')), soon = eaters.length > 0;
-    const want = eaters.length, have = Object.values(sv()).reduce((a, b) => a + b, 0) + cooks.filter(o => o.st !== 'idle').length * 8;
+    const eaters = inmates.filter(p => housed(p) && !cellFed(p) && (actOf(p, h) === 'Eat' || actOf(p, (h + 1) % 24) === 'Eat') && (!myC || canUseRoom(p, myC))), soon = eaters.length > 0;
+    const want = eaters.length, have = serve.reduce((a, t) => a + (sv()[t] || 0), 0) + cooks.filter(o => o.st !== 'idle' && o.job && serve.includes(o.job.serve)).length * 8;
     if (soon && have < want) {
       const k = pick(kit), fridge = objTiles([k], 'fridge')[0], cooker = objTiles([k], 'cooker')[0];
       c.job = { fridge, cooker, serve: serve.slice().sort((a, b) => ((sv()[a] || 0) - queuedAt(a)) - ((sv()[b] || 0) - queuedAt(b)))[0] }; const s = stand(fridge, c);
@@ -252,7 +253,7 @@ function updateCook(c, dt) {
     const hungry = inmates.filter(q => q.needMeal && !q.mealReady && !cooks.some(o => o.deliver === q));
     if (hungry.length) { const q = hungry[0], r = homeRoom(q), d = r ? [...r.doors][0] : null; if (d != null && goTo(c, d)) { c.st = 'deliver'; c.deliver = q; c.carry = true; c.carryCol = '#c9d1d6'; c.status = `Taking a meal to ${q.name}'s cell`; return; } }
     if (!c.path.length && Math.random() < dt * .3) goTo(c, randFree(kit[0].tiles, 'staff') ?? tileOf(c), true);
-    c.status = soon ? 'Kitchen stocked for the meal' : 'Waiting for the next meal';
+    c.status = (soon ? 'Kitchen stocked for the meal' : 'Waiting for the next meal') + (myK ? ` · ${roomLabel(myK)}` : '');
     return;
   }
   if (c.path.length) return;
@@ -269,9 +270,9 @@ function updateCook(c, dt) {
 /* ---------- Doctors ---------- */
 function updateDoctor(d, dt) {
   if (d.st === 'idle') {
-    const p = inmates.find(q => q.sick && q.task && q.task.kind === 'doctor' && q.task.phase === 'use' && !doctors.some(o => o.target === q));
+    const mine = postRoom(d); const p = inmates.find(q => q.sick && q.task && q.task.kind === 'doctor' && q.task.phase === 'use' && !doctors.some(o => o.target === q) && (!mine || mine.tiles.includes(q.task.tile) || !doctors.some(o => !postRoom(o) || postRoom(o).tiles.includes(q.task.tile))));
     if (p) { for (const n of nbrs(tileOf(p))) if (!blocked(n, 'staff') && goTo(d, n)) { d.st = 'toTreat'; d.target = p; d.status = `Going to treat ${p.name}`; return; } }
-    const inf = validRooms(R.INFIRMARY); d.status = inf.length ? 'Waiting for patients' : 'No working infirmary (needs a medical bed)';
+    const inf = postRoom(d) ? [postRoom(d)] : validRooms(R.INFIRMARY); d.status = inf.length ? 'Waiting for patients' : 'No working infirmary (needs a medical bed)';
     if (inf.length && !d.path.length && Math.random() < dt * .2) goTo(d, randFree(inf[0].tiles, 'staff') ?? tileOf(d), true);
     return;
   }

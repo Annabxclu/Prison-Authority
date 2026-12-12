@@ -394,9 +394,9 @@ function startSessions() {
     const seats = seatsIn(room); if (!seats.length) continue;
     const mayEnter = p => { pathCls = p.rec.cls; return room.tiles.some(t => !restricted(t)); };
     const counts = {}; for (const p of want) if (!p.session && PROGS[p.rec.prog].room === room.zone && mayEnter(p)) counts[p.rec.prog] = (counts[p.rec.prog] || 0) + 1;
-    const prog = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).find(n => pool[PROGS[n].staff].length);
+    const prog = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).find(n => pickStaff(pool[PROGS[n].staff], room) >= 0);
     if (!prog) continue;
-    const st = pool[PROGS[prog].staff].shift(); const desk = objTiles([room], room.zone === 9 ? 'desk' : 'workbench')[0];
+    const st = pool[PROGS[prog].staff].splice(pickStaff(pool[PROGS[prog].staff], room), 1)[0]; const desk = objTiles([room], room.zone === 9 ? 'desk' : 'workbench')[0];
     const spot = desk != null ? nbrs(desk).find(t => room.tiles.includes(t) && !blocked(t, 'staff') && !seats.includes(t)) : null;
     const s = { room, prog, staff: st, seats: [] }; st.session = s; goTo(st, spot ?? randFree(room.tiles, 'staff') ?? tileOf(st), false); st.status = `Heading to teach ${prog}`;
     for (const p of want.filter(p => !p.session && p.rec.prog === prog && mayEnter(p)).slice(0, seats.length)) { p.session = s; s.seats.push(p); p.redo = true; }
@@ -428,7 +428,7 @@ function updateTeacher(t, dt) {
   }
   t.teaching = false;
   const role = { teacher: 'Waiting for the next class', psychologist: 'Waiting for the next session', psychiatrist: 'Seeing patients between sessions' }[t.kind];
-  const room = validRooms(13)[0] || validRooms(14)[0] || validRooms(9)[0];
+  const room = postRoom(t) || validRooms(13)[0] || validRooms(14)[0] || validRooms(9)[0];
   t.status = room ? role : `${role} — no staff room or office`;
   if (!t.path.length && Math.random() < dt * .15) goTo(t, room ? (randFree(room.tiles, 'staff') ?? tileOf(t)) : sidewalk(10 + Math.floor(Math.random() * 10)), true);
 }

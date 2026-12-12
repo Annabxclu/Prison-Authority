@@ -118,7 +118,7 @@ function bindInput() {
     if (!S || $('#title').classList.contains('show') || e.target.closest('input,select,textarea')) return;
     const k = e.key.toLowerCase(), step = 60;
     if (k === 'arrowleft' || k === 'a') cam.x += step; else if (k === 'arrowright' || k === 'd') cam.x -= step; else if (k === 'arrowup' || k === 'w') cam.y += step; else if (k === 'arrowdown' || k === 's') cam.y -= step;
-    else if (k === 'r') { nextRot(); renderBar(); } else if (k === ' ') { setSpeed(speed ? 0 : 1); e.preventDefault(); } else if ((e.ctrlKey || e.metaKey) && k === 'z') { undo(); } else if (k === 'escape') { if (pickObj != null) { pickObj = null; $('#hint').textContent = hintText(); toastFn('Move cancelled'); } if (pickMove) { pickMove = null; toastFn('Move cancelled'); } tool = 'look'; renderBar(); } else return;
+    else if (k === 'r') { nextRot(); renderBar(); } else if (k === ' ') { setSpeed(speed ? 0 : 1); e.preventDefault(); } else if ((e.ctrlKey || e.metaKey) && k === 'z') { undo(); } else if (k === 'escape') { if (pickPost) { pickPost = null; $('#hint').textContent = hintText(); toastFn('Assignment cancelled'); } if (pickObj != null) { pickObj = null; $('#hint').textContent = hintText(); toastFn('Move cancelled'); } if (pickMove) { pickMove = null; toastFn('Move cancelled'); } tool = 'look'; renderBar(); } else return;
     clampCam();
   });
 }
@@ -159,6 +159,7 @@ function act(a, b) {
 
 /* ---------- Selection info ---------- */
 function selectAt(p) {
+  if (pickPost) { const t = tileAt(p); return placePost(inb(t.x, t.y) ? I(t.x, t.y) : null); }
   if (pickObj != null) { const t = tileAt(p); return placeMovedObj(inb(t.x, t.y) ? I(t.x, t.y) : null); }
   if (pickMove) { const t = tileAt(p); return tryMove(inb(t.x, t.y) ? roomAt(I(t.x, t.y)) : null); }
   const w = toWorld(p); let best = null, bd = 18;
@@ -198,7 +199,7 @@ function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').classLi
 function closeSheet() { $('#sheet').classList.remove('show'); }
 function openStaff() {
   const row = (kind, label, list, desc) => `<div class="srow"><div><b>${label}</b> <span class="mut">× ${list.length}</span><div class="mut small">${desc}</div></div><div class="row"><button class="btn" data-dismiss="${kind}" ${list.length ? '' : 'disabled'}>Dismiss</button><button class="btn pri" data-hire="${kind}">Hire ${fmt(HIRE[kind])}</button></div></div>`;
-  openSheet(`<h2>Staff</h2>${row('worker', 'Construction workers', workers, `Fetch materials and build everything you plan. ${fmt(WAGE.worker)}/day each.`)}${row('guard', 'Guards', guards, `Search new arrivals, lock and unlock cell doors, patrol. ${fmt(WAGE.guard)}/day each.`)}${row('cook', 'Cooks', cooks, `Cook in the kitchen and fill the serving tables before meals. ${fmt(WAGE.cook)}/day each.`)}${row('doctor', 'Doctors', doctors, `Treat sick and injured inmates in the infirmary. ${fmt(WAGE.doctor)}/day each.`)}${row('teacher', 'Teachers', teachers, `Teach Education, Life skills and Vocational training (classroom or workshop). ${fmt(WAGE.teacher)}/day each.`)}${row('psychologist', 'Psychologists', psychologists, `Run Anger management and Substance recovery. ${fmt(WAGE.psychologist)}/day each.`)}${row('psychiatrist', 'Psychiatrists', psychiatrists, `Treat criminally insane inmates and keep them stable. ${fmt(WAGE.psychiatrist)}/day each.`)}
+  openSheet(`<h2>Staff</h2><div class="row" style="margin-bottom:8px"><button class="btn pri" data-posts="1">Where staff work…</button></div>${row('worker', 'Construction workers', workers, `Fetch materials and build everything you plan. ${fmt(WAGE.worker)}/day each.`)}${row('guard', 'Guards', guards, `Search new arrivals, lock and unlock cell doors, patrol. ${fmt(WAGE.guard)}/day each.`)}${row('cook', 'Cooks', cooks, `Cook in the kitchen and fill the serving tables before meals. ${fmt(WAGE.cook)}/day each.`)}${row('doctor', 'Doctors', doctors, `Treat sick and injured inmates in the infirmary. ${fmt(WAGE.doctor)}/day each.`)}${row('teacher', 'Teachers', teachers, `Teach Education, Life skills and Vocational training (classroom or workshop). ${fmt(WAGE.teacher)}/day each.`)}${row('psychologist', 'Psychologists', psychologists, `Run Anger management and Substance recovery. ${fmt(WAGE.psychologist)}/day each.`)}${row('psychiatrist', 'Psychiatrists', psychiatrists, `Treat criminally insane inmates and keep them stable. ${fmt(WAGE.psychiatrist)}/day each.`)}
     <p class="mut small">Each inmate brings ${fmt(FUND_RATE.Minimum)}–${fmt(FUND_RATE.DeathRow)} a day in government funding depending on their class, paid at midnight along with wages.</p>`);
 }
 document.addEventListener('click', e => {

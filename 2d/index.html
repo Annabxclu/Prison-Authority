@@ -175,7 +175,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 04:22 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 04:41 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -933,7 +933,7 @@ function hire(kind) {
 function dismiss(kind) { const list = STAFF_LIST(kind); if (!list.length) return; const p = list.pop(); if (kind === 'worker') releaseJobs(p); if (p.session) { sessions = sessions.filter(s => s !== p.session); p.session.seats.forEach(q => { q.session = null; q.redo = true; }); } toastFn(`${p.name} has left`); }
 
 /* ---------- Save / load people ---------- */
-function savePeople() { return { workers: workers.length, guards: guards.length, cooks: cooks.length, doctors: doctors.length, teachers: teachers.length, psychologists: psychologists.length, psychiatrists: psychiatrists.length, inmates: inmates.filter(p => !p.leaving).map(p => ({ n: p.name, s: p.skin, h: p.hair, b: p.bald, home: p.home, x: Math.round(p.x), y: Math.round(p.y), pr: p.processed !== false, f: p.flagged || null, nd: p.n, sk: !!p.sick, r: p.rec, sol: p.sol })) }; }
+function savePeople() { return { workers: workers.length, guards: guards.length, cooks: cooks.length, doctors: doctors.length, teachers: teachers.length, psychologists: psychologists.length, psychiatrists: psychiatrists.length, posts: Object.fromEntries(POST_ROLES.map(([k, , l]) => [k, l().map(s => s.post ?? null)])), inmates: inmates.filter(p => !p.leaving).map(p => ({ n: p.name, s: p.skin, h: p.hair, b: p.bald, home: p.home, x: Math.round(p.x), y: Math.round(p.y), pr: p.processed !== false, f: p.flagged || null, nd: p.n, sk: !!p.sick, r: p.rec, sol: p.sol })) }; }
 function loadPeople(o) {
   workers = []; guards = []; inmates = []; cooks = []; doctors = []; teachers = []; psychologists = []; psychiatrists = []; visitors = []; visits = []; sessions = []; shake = null; truck = null; bus = null;
   for (const [k, list, x] of [['teachers', teachers, 16], ['psychologists', psychologists, 20], ['psychiatrists', psychiatrists, 24]]) for (let n = 0; n < (o[k] || 0); n++) list.push(person(k.slice(0, -1), (x + n * 1.5) * T, (BUILD_ROWS + .5) * T));
@@ -941,6 +941,7 @@ function loadPeople(o) {
   for (let k = 0; k < (o.guards ?? 3); k++) guards.push(person('guard', (COLS - 6 + k * 2) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.cooks ?? 1); k++) cooks.push(person('cook', (8 + k * 1.5) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.doctors ?? 0); k++) doctors.push(person('doctor', (12 + k * 1.5) * T, (BUILD_ROWS + .5) * T));
+  if (o.posts) for (const [k, , l] of POST_ROLES) (o.posts[k] || []).forEach((t, i) => { const s = l()[i]; if (s) s.post = t; });
   for (const q of (o.inmates || [])) { const p = person('inmate', q.x, q.y); Object.assign(p, { name: q.n, skin: q.s, hair: q.h, bald: q.b, home: q.home, redo: true, processed: q.pr !== false, intake: q.pr === false ? 'new' : 'done', flagged: q.f || null, n: q.nd || freshNeeds(), sick: !!q.sk, rec: q.r || null, sol: q.sol ?? null }); if (!p.rec) makeRecord(p, 'Medium'); else { p.rec.incDays = p.rec.incDays || []; p.rec.pun = p.rec.pun || []; p.rec.hist = p.rec.hist || []; p.rec.certs = p.rec.certs || []; } inmates.push(p); }
 }
 
@@ -1166,6 +1167,7 @@ function updateGuard(g, dt) {
   }
   if (shake && shake.queue.length && updateShakeGuard(g, dt)) return;
   if (g.path.length || now < (g.next || 0)) return;
+  const post = postRoom(g); if (post) { goTo(g, randFree(post.tiles, 'staff') ?? post.tiles[0], true); g.next = now + 3000 + Math.random() * 5000; g.status = `On patrol in ${roomLabel(post)}`; return; }
   const pool = []; for (let k = 0; k < 40; k++) { const i = Math.floor(Math.random() * N); if (S.floorS[i] >= 2 && !blocked(i, 'staff')) pool.push(i); }
   goTo(g, pool.length ? pick(pool) : sidewalk(20 + Math.floor(Math.random() * 20)), true); g.next = now + 3000 + Math.random() * 6000; g.status = 'On patrol';
 }
@@ -1184,13 +1186,13 @@ function guardSearch(g, dt) {
 
 /* ---------- Cooks ---------- */
 function updateCook(c, dt) {
-  const kit = validRooms(R.KITCHEN), can = validRooms(R.CANTEEN), serve = objTiles(can, 'serving'), h = hourNow();
+  const myK = cookKitchen(c), kit = myK ? [myK] : [], myC = myK ? nearestCanteen(myK) : null, can = myC ? [myC] : validRooms(R.CANTEEN), serve = objTiles(can, 'serving'), h = hourNow();
   const stand = (t, me) => { const s = nbrs(t).filter(n => !blocked(n, 'staff')); return s.length ? s.sort((a, b) => Math.hypot(center(a).x - me.x, center(a).y - me.y) - Math.hypot(center(b).x - me.x, center(b).y - me.y))[0] : null; };
   if (c.st === 'idle') {
     if (!kit.length || !serve.length) { c.status = !kit.length ? 'No working kitchen (cooker, fridge, sink)' : 'No serving table in a working canteen'; c.bubble = '?'; return; }
     c.bubble = null;
-    const eaters = inmates.filter(p => housed(p) && !cellFed(p) && (actOf(p, h) === 'Eat' || actOf(p, (h + 1) % 24) === 'Eat')), soon = eaters.length > 0;
-    const want = eaters.length, have = Object.values(sv()).reduce((a, b) => a + b, 0) + cooks.filter(o => o.st !== 'idle').length * 8;
+    const eaters = inmates.filter(p => housed(p) && !cellFed(p) && (actOf(p, h) === 'Eat' || actOf(p, (h + 1) % 24) === 'Eat') && (!myC || canUseRoom(p, myC))), soon = eaters.length > 0;
+    const want = eaters.length, have = serve.reduce((a, t) => a + (sv()[t] || 0), 0) + cooks.filter(o => o.st !== 'idle' && o.job && serve.includes(o.job.serve)).length * 8;
     if (soon && have < want) {
       const k = pick(kit), fridge = objTiles([k], 'fridge')[0], cooker = objTiles([k], 'cooker')[0];
       c.job = { fridge, cooker, serve: serve.slice().sort((a, b) => ((sv()[a] || 0) - queuedAt(a)) - ((sv()[b] || 0) - queuedAt(b)))[0] }; const s = stand(fridge, c);
@@ -1199,7 +1201,7 @@ function updateCook(c, dt) {
     const hungry = inmates.filter(q => q.needMeal && !q.mealReady && !cooks.some(o => o.deliver === q));
     if (hungry.length) { const q = hungry[0], r = homeRoom(q), d = r ? [...r.doors][0] : null; if (d != null && goTo(c, d)) { c.st = 'deliver'; c.deliver = q; c.carry = true; c.carryCol = '#c9d1d6'; c.status = `Taking a meal to ${q.name}'s cell`; return; } }
     if (!c.path.length && Math.random() < dt * .3) goTo(c, randFree(kit[0].tiles, 'staff') ?? tileOf(c), true);
-    c.status = soon ? 'Kitchen stocked for the meal' : 'Waiting for the next meal';
+    c.status = (soon ? 'Kitchen stocked for the meal' : 'Waiting for the next meal') + (myK ? ` · ${roomLabel(myK)}` : '');
     return;
   }
   if (c.path.length) return;
@@ -1216,9 +1218,9 @@ function updateCook(c, dt) {
 /* ---------- Doctors ---------- */
 function updateDoctor(d, dt) {
   if (d.st === 'idle') {
-    const p = inmates.find(q => q.sick && q.task && q.task.kind === 'doctor' && q.task.phase === 'use' && !doctors.some(o => o.target === q));
+    const mine = postRoom(d); const p = inmates.find(q => q.sick && q.task && q.task.kind === 'doctor' && q.task.phase === 'use' && !doctors.some(o => o.target === q) && (!mine || mine.tiles.includes(q.task.tile) || !doctors.some(o => !postRoom(o) || postRoom(o).tiles.includes(q.task.tile))));
     if (p) { for (const n of nbrs(tileOf(p))) if (!blocked(n, 'staff') && goTo(d, n)) { d.st = 'toTreat'; d.target = p; d.status = `Going to treat ${p.name}`; return; } }
-    const inf = validRooms(R.INFIRMARY); d.status = inf.length ? 'Waiting for patients' : 'No working infirmary (needs a medical bed)';
+    const inf = postRoom(d) ? [postRoom(d)] : validRooms(R.INFIRMARY); d.status = inf.length ? 'Waiting for patients' : 'No working infirmary (needs a medical bed)';
     if (inf.length && !d.path.length && Math.random() < dt * .2) goTo(d, randFree(inf[0].tiles, 'staff') ?? tileOf(d), true);
     return;
   }
@@ -1661,9 +1663,9 @@ function startSessions() {
     const seats = seatsIn(room); if (!seats.length) continue;
     const mayEnter = p => { pathCls = p.rec.cls; return room.tiles.some(t => !restricted(t)); };
     const counts = {}; for (const p of want) if (!p.session && PROGS[p.rec.prog].room === room.zone && mayEnter(p)) counts[p.rec.prog] = (counts[p.rec.prog] || 0) + 1;
-    const prog = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).find(n => pool[PROGS[n].staff].length);
+    const prog = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).find(n => pickStaff(pool[PROGS[n].staff], room) >= 0);
     if (!prog) continue;
-    const st = pool[PROGS[prog].staff].shift(); const desk = objTiles([room], room.zone === 9 ? 'desk' : 'workbench')[0];
+    const st = pool[PROGS[prog].staff].splice(pickStaff(pool[PROGS[prog].staff], room), 1)[0]; const desk = objTiles([room], room.zone === 9 ? 'desk' : 'workbench')[0];
     const spot = desk != null ? nbrs(desk).find(t => room.tiles.includes(t) && !blocked(t, 'staff') && !seats.includes(t)) : null;
     const s = { room, prog, staff: st, seats: [] }; st.session = s; goTo(st, spot ?? randFree(room.tiles, 'staff') ?? tileOf(st), false); st.status = `Heading to teach ${prog}`;
     for (const p of want.filter(p => !p.session && p.rec.prog === prog && mayEnter(p)).slice(0, seats.length)) { p.session = s; s.seats.push(p); p.redo = true; }
@@ -1695,7 +1697,7 @@ function updateTeacher(t, dt) {
   }
   t.teaching = false;
   const role = { teacher: 'Waiting for the next class', psychologist: 'Waiting for the next session', psychiatrist: 'Seeing patients between sessions' }[t.kind];
-  const room = validRooms(13)[0] || validRooms(14)[0] || validRooms(9)[0];
+  const room = postRoom(t) || validRooms(13)[0] || validRooms(14)[0] || validRooms(9)[0];
   t.status = room ? role : `${role} — no staff room or office`;
   if (!t.path.length && Math.random() < dt * .15) goTo(t, room ? (randFree(room.tiles, 'staff') ?? tileOf(t)) : sidewalk(10 + Math.floor(Math.random() * 10)), true);
 }
@@ -1964,7 +1966,7 @@ function bindInput() {
     if (!S || $('#title').classList.contains('show') || e.target.closest('input,select,textarea')) return;
     const k = e.key.toLowerCase(), step = 60;
     if (k === 'arrowleft' || k === 'a') cam.x += step; else if (k === 'arrowright' || k === 'd') cam.x -= step; else if (k === 'arrowup' || k === 'w') cam.y += step; else if (k === 'arrowdown' || k === 's') cam.y -= step;
-    else if (k === 'r') { nextRot(); renderBar(); } else if (k === ' ') { setSpeed(speed ? 0 : 1); e.preventDefault(); } else if ((e.ctrlKey || e.metaKey) && k === 'z') { undo(); } else if (k === 'escape') { if (pickObj != null) { pickObj = null; $('#hint').textContent = hintText(); toastFn('Move cancelled'); } if (pickMove) { pickMove = null; toastFn('Move cancelled'); } tool = 'look'; renderBar(); } else return;
+    else if (k === 'r') { nextRot(); renderBar(); } else if (k === ' ') { setSpeed(speed ? 0 : 1); e.preventDefault(); } else if ((e.ctrlKey || e.metaKey) && k === 'z') { undo(); } else if (k === 'escape') { if (pickPost) { pickPost = null; $('#hint').textContent = hintText(); toastFn('Assignment cancelled'); } if (pickObj != null) { pickObj = null; $('#hint').textContent = hintText(); toastFn('Move cancelled'); } if (pickMove) { pickMove = null; toastFn('Move cancelled'); } tool = 'look'; renderBar(); } else return;
     clampCam();
   });
 }
@@ -2005,6 +2007,7 @@ function act(a, b) {
 
 /* ---------- Selection info ---------- */
 function selectAt(p) {
+  if (pickPost) { const t = tileAt(p); return placePost(inb(t.x, t.y) ? I(t.x, t.y) : null); }
   if (pickObj != null) { const t = tileAt(p); return placeMovedObj(inb(t.x, t.y) ? I(t.x, t.y) : null); }
   if (pickMove) { const t = tileAt(p); return tryMove(inb(t.x, t.y) ? roomAt(I(t.x, t.y)) : null); }
   const w = toWorld(p); let best = null, bd = 18;
@@ -2044,7 +2047,7 @@ function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').classLi
 function closeSheet() { $('#sheet').classList.remove('show'); }
 function openStaff() {
   const row = (kind, label, list, desc) => `<div class="srow"><div><b>${label}</b> <span class="mut">× ${list.length}</span><div class="mut small">${desc}</div></div><div class="row"><button class="btn" data-dismiss="${kind}" ${list.length ? '' : 'disabled'}>Dismiss</button><button class="btn pri" data-hire="${kind}">Hire ${fmt(HIRE[kind])}</button></div></div>`;
-  openSheet(`<h2>Staff</h2>${row('worker', 'Construction workers', workers, `Fetch materials and build everything you plan. ${fmt(WAGE.worker)}/day each.`)}${row('guard', 'Guards', guards, `Search new arrivals, lock and unlock cell doors, patrol. ${fmt(WAGE.guard)}/day each.`)}${row('cook', 'Cooks', cooks, `Cook in the kitchen and fill the serving tables before meals. ${fmt(WAGE.cook)}/day each.`)}${row('doctor', 'Doctors', doctors, `Treat sick and injured inmates in the infirmary. ${fmt(WAGE.doctor)}/day each.`)}${row('teacher', 'Teachers', teachers, `Teach Education, Life skills and Vocational training (classroom or workshop). ${fmt(WAGE.teacher)}/day each.`)}${row('psychologist', 'Psychologists', psychologists, `Run Anger management and Substance recovery. ${fmt(WAGE.psychologist)}/day each.`)}${row('psychiatrist', 'Psychiatrists', psychiatrists, `Treat criminally insane inmates and keep them stable. ${fmt(WAGE.psychiatrist)}/day each.`)}
+  openSheet(`<h2>Staff</h2><div class="row" style="margin-bottom:8px"><button class="btn pri" data-posts="1">Where staff work…</button></div>${row('worker', 'Construction workers', workers, `Fetch materials and build everything you plan. ${fmt(WAGE.worker)}/day each.`)}${row('guard', 'Guards', guards, `Search new arrivals, lock and unlock cell doors, patrol. ${fmt(WAGE.guard)}/day each.`)}${row('cook', 'Cooks', cooks, `Cook in the kitchen and fill the serving tables before meals. ${fmt(WAGE.cook)}/day each.`)}${row('doctor', 'Doctors', doctors, `Treat sick and injured inmates in the infirmary. ${fmt(WAGE.doctor)}/day each.`)}${row('teacher', 'Teachers', teachers, `Teach Education, Life skills and Vocational training (classroom or workshop). ${fmt(WAGE.teacher)}/day each.`)}${row('psychologist', 'Psychologists', psychologists, `Run Anger management and Substance recovery. ${fmt(WAGE.psychologist)}/day each.`)}${row('psychiatrist', 'Psychiatrists', psychiatrists, `Treat criminally insane inmates and keep them stable. ${fmt(WAGE.psychiatrist)}/day each.`)}
     <p class="mut small">Each inmate brings ${fmt(FUND_RATE.Minimum)}–${fmt(FUND_RATE.DeathRow)} a day in government funding depending on their class, paid at midnight along with wages.</p>`);
 }
 document.addEventListener('click', e => {
@@ -2132,6 +2135,7 @@ function infoActions(a) {
   if (a.tiles && a.zone === R.CELL) { const sec = S.sec[a.tiles[0]] || 0; return rm + `<div class="mut small" style="margin-top:6px">Who can live here</div><div class="chips">${SEC_OPTS.map(([v, l, d]) => `<button class="chip ${sec === v ? 'on' : ''}" data-sec="${v}" title="${esc(d)}">${l}</button>`).join('')}</div>`; }
   const fol = `<button class="chip ${followSel ? 'on' : ''}" data-follow="1">${followSel ? 'Following' : 'Follow'}</button>`;
   if (a.tiles) return rm;
+  if (a.kind && POST_ROOMS[a.kind]) { const pr = postRoom(a); return `<div class="kv small" style="margin-top:6px">Works in: <b>${pr ? esc(roomLabel(pr)) : 'anywhere'}</b></div><div class="chips">${fol}<button class="chip" data-assign="1">Assign to a room</button>${a.post != null ? '<button class="chip" data-unassign="1">Work anywhere</button>' : ''}</div>`; }
   if (a.kind !== 'inmate' || !a.rec || a.processed === false || a.leaving) return a.kind ? `<div class="chips" style="margin-top:6px">${fol}</div>` : '';
   const r = a.rec; let h = `<div class="chips" style="margin-top:6px">${fol}<button class="chip" data-move="1">Move / swap cell</button>`;
   for (const [s, n] of [['Solitary', 24], ['Cell lockdown', 12], ['No yard', 2], ['No visits', 3], ['Warning', 0], ['Solitary', -1], ['Cell lockdown', -1]]) h += `<button class="chip${n < 0 ? ' perm' : ''}" data-pun="${s}|${n}">${punText(s, n)}</button>`;
@@ -2295,7 +2299,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-inta
 let alertsSeen = 0, pickMove = null, followSel = false;
 
 /* ---------- Alerts: every notable message is kept in a feed; tap to jump to who it's about ---------- */
-const QUIET = /^(Not enough money|Intake |Removed |Moved the |That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
+const QUIET = /^(Not enough money|Assignment |.* now works |Intake |Removed |Moved the |That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
 function subjectOf(msg) { let best = null; for (const a of agents()) if (a.name && msg.includes(a.name) && (!best || msg.indexOf(a.name) < msg.indexOf(best.name))) best = a; return best; }
 function pushAlert(msg) {
   if (!S || !S.m || QUIET.test(msg)) return;
@@ -2510,6 +2514,7 @@ function expandMap(dir) {
   for (const k of ARR) { const a = unb64(o[k]), b = new Uint8Array(nc * nr); for (let i = 0; i < a.length; i++) if (a[i]) b[mi(i)] = a[i]; o[k] = b64(b); }
   o.cols = nc; o.rows = nr;
   o.jobs.forEach(j => j.i = mi(j.i)); (o.pallets || []).forEach(p => p.i = mi(p.i));
+  for (const k in (o.people.posts || {})) o.people.posts[k] = o.people.posts[k].map(t => t == null ? t : mi(t));
   for (const q of (o.people.inmates || [])) { q.home = mi(q.home); q.sol = q.sol == null ? q.sol : mi(q.sol); [q.x, q.y] = mpx(q.x, q.y); }
   (o.m.notes || []).forEach(t => { [t.x, t.y] = mxy(t.x, t.y); });
   const keepBus = S.busDay;
@@ -2781,6 +2786,50 @@ document.addEventListener('click', e => {
   openJobs();
 });
 
+/* ================= Staff posts: choose which room each staff member works in ================= */
+const POST_ROOMS = { cook: [4], doctor: [10], teacher: [9, 8], psychologist: [9], psychiatrist: [9], guard: 'any' };
+const POST_ROLES = [['cook', 'Cooks', () => cooks], ['doctor', 'Doctors', () => doctors], ['teacher', 'Teachers', () => teachers], ['psychologist', 'Psychologists', () => psychologists], ['psychiatrist', 'Psychiatrists', () => psychiatrists], ['guard', 'Guards', () => guards]];
+let pickPost = null;
+const postOk = (kind, r) => !!r && r.valid && r.zone && (POST_ROOMS[kind] === 'any' || POST_ROOMS[kind].includes(r.zone));
+function postRoom(s) { if (s.post == null) return null; const r = roomAt(s.post); return postOk(s.kind, r) ? r : null; }
+function postChoices(kind) { return rooms.filter(r => postOk(kind, r) && r.zone !== R.DELIVERIES).sort((a, b) => a.zone - b.zone || a.tiles[0] - b.tiles[0]); }
+function roomLabel(r) {
+  const same = rooms.filter(q => q.zone === r.zone && q.valid).sort((a, b) => a.tiles[0] - b.tiles[0]), n = same.indexOf(r) + 1;
+  const c = {}; for (const t of r.tiles) if (S.acc[t]) c[S.acc[t]] = (c[S.acc[t]] || 0) + 1; const top = Object.keys(c).sort((a, b) => c[b] - c[a])[0];
+  return `${ROOMS[r.zone].n}${same.length > 1 ? ' ' + n : ''}${top ? ' · ' + areaName(+top) + ' area' : ''}`;
+}
+// cooks without a post spread across kitchens; each kitchen serves its nearest canteen
+function cookKitchen(c) { const own = postRoom(c); if (own) return own; const kit = validRooms(R.KITCHEN).sort((a, b) => a.tiles[0] - b.tiles[0]); if (!kit.length) return null; const free = cooks.filter(o => !postRoom(o)); const load = kit.map(k => cooks.filter(o => postRoom(o) === k).length); const k0 = free.indexOf(c); const order = kit.map((k, i) => i).sort((a, b) => load[a] - load[b]); return kit[order[(k0 < 0 ? 0 : k0) % order.length]]; }
+function nearestCanteen(k) { const can = validRooms(R.CANTEEN).filter(r => objTiles([r], 'serving').length); if (!can.length) return null; return can.sort((a, b) => Math.hypot(a.cx - k.cx, a.cy - k.cy) - Math.hypot(b.cx - k.cx, b.cy - k.cy))[0]; }
+function canUseRoom(p, r) { pathCls = p.rec ? p.rec.cls : null; return r.tiles.some(t => !restricted(t)); }
+function pickStaff(list, room) { let i = list.findIndex(s => postRoom(s) === room); if (i < 0) i = list.findIndex(s => !postRoom(s)); return i; }
+function openPosts() {
+  let h = '';
+  for (const [kind, label, list] of POST_ROLES) {
+    const L = list(); if (!L.length) continue; const ch = postChoices(kind);
+    h += `<h3 style="margin-top:12px">${label}</h3>` + L.map((s, i) => `<div class="srow"><div><b>${esc(s.name)}</b><div class="mut small">${esc(s.status || '')}</div></div><select data-post="${kind}|${i}" aria-label="Where ${esc(s.name)} works"><option value="">${kind === 'guard' ? 'Anywhere (patrol)' : 'Anywhere (automatic)'}</option>${ch.map(r => `<option value="${r.tiles[0]}" ${postRoom(s) === r ? 'selected' : ''}>${esc(roomLabel(r))}</option>`).join('')}</select></div>`).join('');
+  }
+  openSheet(`<h2>Where staff work</h2><p class="mut small">Pick a room for each staff member. Cooks work in their kitchen and fill the nearest canteen; doctors stay in their infirmary; teachers and therapists run classes in their room; guards patrol their room but still run to emergencies anywhere. You can also tap a staff member on the map and choose <b>Assign to a room</b>.</p>${h || '<p class="mut">Hire some staff first.</p>'}`);
+}
+document.addEventListener('change', e => {
+  const sel = e.target.closest('[data-post]'); if (!sel) return;
+  const [kind, i] = sel.dataset.post.split('|'), s = POST_ROLES.find(r => r[0] === kind)[2]()[+i]; if (!s) return;
+  s.post = sel.value === '' ? null : +sel.value; s.path = []; s.st = s.st === 'idle' || s.st === 'patrol' ? s.st : s.st; markDirty();
+  toastFn(s.post == null ? `${s.name} now works anywhere` : `${s.name} now works in ${roomLabel(postRoom(s))}`);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-posts],[data-assign],[data-unassign]'); if (!b) return;
+  if (b.dataset.posts) return openPosts();
+  if (b.dataset.assign && selected) { pickPost = selected; $('#hint').textContent = `Tap the room where ${selected.name} should work (${POST_ROOMS[selected.kind] === 'any' ? 'any room' : POST_ROOMS[selected.kind].map(z => ROOMS[z].n.toLowerCase()).join(' or ')}). Press Esc to cancel.`; }
+  if (b.dataset.unassign && selected) { selected.post = null; infoKey = ''; showInfo(); markDirty(); toastFn(`${selected.name} now works anywhere`); }
+});
+function placePost(tile) {
+  const s = pickPost; pickPost = null; $('#hint').textContent = hintText(); if (!s) return;
+  const r = tile == null ? null : roomAt(tile);
+  if (!postOk(s.kind, r)) { toastFn(r ? `${s.name} can't work in a ${ROOMS[r.zone] ? ROOMS[r.zone].n.toLowerCase() : 'room like that'}${r.valid ? '' : ' that isn\'t finished'}` : 'Assignment cancelled'); return; }
+  s.post = tile; s.path = []; markDirty(); selected = s; infoKey = ''; showInfo(); toastFn(`${s.name} now works in ${roomLabel(r)}`);
+}
+
 /* ================= Saving: Claude account, Firebase account, or this browser ================= */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const timeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
@@ -3037,7 +3086,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 12 04:22 UTC</p>
+    <p class="mut small">Version: Dec 12 04:41 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 

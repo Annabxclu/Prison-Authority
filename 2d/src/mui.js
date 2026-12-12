@@ -32,6 +32,7 @@ function infoActions(a) {
   if (a.tiles && a.zone === R.CELL) { const sec = S.sec[a.tiles[0]] || 0; return rm + `<div class="mut small" style="margin-top:6px">Who can live here</div><div class="chips">${SEC_OPTS.map(([v, l, d]) => `<button class="chip ${sec === v ? 'on' : ''}" data-sec="${v}" title="${esc(d)}">${l}</button>`).join('')}</div>`; }
   const fol = `<button class="chip ${followSel ? 'on' : ''}" data-follow="1">${followSel ? 'Following' : 'Follow'}</button>`;
   if (a.tiles) return rm;
+  if (a.kind && POST_ROOMS[a.kind]) { const pr = postRoom(a); return `<div class="kv small" style="margin-top:6px">Works in: <b>${pr ? esc(roomLabel(pr)) : 'anywhere'}</b></div><div class="chips">${fol}<button class="chip" data-assign="1">Assign to a room</button>${a.post != null ? '<button class="chip" data-unassign="1">Work anywhere</button>' : ''}</div>`; }
   if (a.kind !== 'inmate' || !a.rec || a.processed === false || a.leaving) return a.kind ? `<div class="chips" style="margin-top:6px">${fol}</div>` : '';
   const r = a.rec; let h = `<div class="chips" style="margin-top:6px">${fol}<button class="chip" data-move="1">Move / swap cell</button>`;
   for (const [s, n] of [['Solitary', 24], ['Cell lockdown', 12], ['No yard', 2], ['No visits', 3], ['Warning', 0], ['Solitary', -1], ['Cell lockdown', -1]]) h += `<button class="chip${n < 0 ? ' perm' : ''}" data-pun="${s}|${n}">${punText(s, n)}</button>`;

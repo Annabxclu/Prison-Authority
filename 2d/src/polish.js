@@ -2,7 +2,7 @@
 let alertsSeen = 0, pickMove = null, followSel = false;
 
 /* ---------- Alerts: every notable message is kept in a feed; tap to jump to who it's about ---------- */
-const QUIET = /^(Not enough money|Intake |Removed |Moved the |That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
+const QUIET = /^(Not enough money|Assignment |.* now works |Intake |Removed |Moved the |That |Doors go|There is already|Nothing to undo|Saved|Cell set|Built \d|A building needs|Something is in the way|Tap a cell|Moved |Swapped |Move cancelled|Saving is|Could not|Hired |.* has left|The bus is already|Legal team funded|.*: (Solitary|Cell lockdown|No yard|No visits|No phone|Warning))/;
 function subjectOf(msg) { let best = null; for (const a of agents()) if (a.name && msg.includes(a.name) && (!best || msg.indexOf(a.name) < msg.indexOf(best.name))) best = a; return best; }
 function pushAlert(msg) {
   if (!S || !S.m || QUIET.test(msg)) return;
@@ -217,6 +217,7 @@ function expandMap(dir) {
   for (const k of ARR) { const a = unb64(o[k]), b = new Uint8Array(nc * nr); for (let i = 0; i < a.length; i++) if (a[i]) b[mi(i)] = a[i]; o[k] = b64(b); }
   o.cols = nc; o.rows = nr;
   o.jobs.forEach(j => j.i = mi(j.i)); (o.pallets || []).forEach(p => p.i = mi(p.i));
+  for (const k in (o.people.posts || {})) o.people.posts[k] = o.people.posts[k].map(t => t == null ? t : mi(t));
   for (const q of (o.people.inmates || [])) { q.home = mi(q.home); q.sol = q.sol == null ? q.sol : mi(q.sol); [q.x, q.y] = mpx(q.x, q.y); }
   (o.m.notes || []).forEach(t => { [t.x, t.y] = mxy(t.x, t.y); });
   const keepBus = S.busDay;
