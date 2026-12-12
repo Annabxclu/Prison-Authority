@@ -175,7 +175,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 04:17 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 04:22 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -274,7 +274,7 @@ let pathCls = null;
 const areaName = v => v === 1 ? 'Staff only' : CLS_S[CLS[v - 2]] + ' only';
 const areaCol = v => v === 1 ? '#2bb7c4' : UNI[CLS[v - 2]][0];
 const restricted = i => S.acc[i] > 0 && (S.acc[i] === 1 || CLS[S.acc[i] - 2] !== pathCls);
-function paintArea(r, v) { for (const i of rectTiles(r)) { S.acc[i] = v; dirty(i); } inmates.forEach(p => p.redo = true); if (typeof assignCells === 'function') assignCells(); }
+function paintArea(r, v) { for (const i of rectTiles(r)) { S.acc[i] = v; dirty(i); } inmates.forEach(p => p.redo = true); recomputeRooms(); }
 const I = (x, y) => y * COLS + x;
 const inb = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
 const buildable = (x, y) => inb(x, y) && y < BUILD_ROWS;
@@ -426,7 +426,7 @@ function finishRoom(r) {
     else {
       if (!D.open) { if (!r.enclosed) need.push('walls all round'); else if (!r.doors.size) need.push('a door'); }
       for (const [k, n] of D.need) if ((r.obj[k] || 0) < n) need.push(n > 1 ? `${n} ${OBJ[OK[k]].n.toLowerCase()}s` : `a ${OBJ[OK[k]].n.toLowerCase()}`);
-      if (D.max && r.tiles.length > D.max) need.push(`to be smaller (max ${D.max} tiles)`);
+      if (D.max && r.tiles.length > D.max && !(r.zone === R.CELL && roomSec(r) === 5)) need.push(`to be smaller (max ${D.max} tiles${r.zone === R.CELL ? ' — death row cells can be any size' : ''})`);
     }
   }
   r.valid = !!r.zone && !need.length; r.need = need;
@@ -2145,7 +2145,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-sec],[data-pun],[data-lift],[data-legal],[data-clem],[data-unzone]'); if (!b || !selected) return;
   const a = selected;
   if (b.dataset.unzone) { snapshot(); const n = ROOMS[a.zone].n; a.tiles.forEach(t => { S.zone[t] = 0; S.sec[t] = 0; dirty(t); }); recomputeRooms(); selected = null; infoKey = ''; showInfo(); markDirty(); toastFn(`Removed the ${n.toLowerCase()} room — the building is still there (Undo brings it back)`); return; }
-  if (b.dataset.sec != null) { a.tiles.forEach(t => S.sec[t] = +b.dataset.sec); assignCells(); toastFn(`Cell set to ${SEC_OPTS[+b.dataset.sec][2].toLowerCase()}`); }
+  if (b.dataset.sec != null) { a.tiles.forEach(t => S.sec[t] = +b.dataset.sec); recomputeRooms(); selected = rooms.find(r => r.tiles.includes(a.tiles[0])) || null; assignCells(); toastFn(`Cell set to ${SEC_OPTS[+b.dataset.sec][2].toLowerCase()}`); }
   if (b.dataset.pun) { const [s, n] = b.dataset.pun.split('|'); const l = punish(a, s, +n, 'the warden\'s orders'); toastFn(`${a.name}: ${l}`); }
   if (b.dataset.lift) liftPunishment(a, b.dataset.lift);
   if (b.dataset.legal) { if (spend(3000, 'Legal')) { a.rec.appeal.legal++; hist(a, 'The prison funded a legal team for the appeal.'); toastFn(`Legal team funded for ${a.name} — appeal odds now ${Math.round(appealOdds(a) * 100)}%`); } }
@@ -3037,7 +3037,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 12 04:17 UTC</p>
+    <p class="mut small">Version: Dec 12 04:22 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 

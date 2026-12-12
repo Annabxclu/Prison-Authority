@@ -45,7 +45,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-sec],[data-pun],[data-lift],[data-legal],[data-clem],[data-unzone]'); if (!b || !selected) return;
   const a = selected;
   if (b.dataset.unzone) { snapshot(); const n = ROOMS[a.zone].n; a.tiles.forEach(t => { S.zone[t] = 0; S.sec[t] = 0; dirty(t); }); recomputeRooms(); selected = null; infoKey = ''; showInfo(); markDirty(); toastFn(`Removed the ${n.toLowerCase()} room — the building is still there (Undo brings it back)`); return; }
-  if (b.dataset.sec != null) { a.tiles.forEach(t => S.sec[t] = +b.dataset.sec); assignCells(); toastFn(`Cell set to ${SEC_OPTS[+b.dataset.sec][2].toLowerCase()}`); }
+  if (b.dataset.sec != null) { a.tiles.forEach(t => S.sec[t] = +b.dataset.sec); recomputeRooms(); selected = rooms.find(r => r.tiles.includes(a.tiles[0])) || null; assignCells(); toastFn(`Cell set to ${SEC_OPTS[+b.dataset.sec][2].toLowerCase()}`); }
   if (b.dataset.pun) { const [s, n] = b.dataset.pun.split('|'); const l = punish(a, s, +n, 'the warden\'s orders'); toastFn(`${a.name}: ${l}`); }
   if (b.dataset.lift) liftPunishment(a, b.dataset.lift);
   if (b.dataset.legal) { if (spend(3000, 'Legal')) { a.rec.appeal.legal++; hist(a, 'The prison funded a legal team for the appeal.'); toastFn(`Legal team funded for ${a.name} — appeal odds now ${Math.round(appealOdds(a) * 100)}%`); } }

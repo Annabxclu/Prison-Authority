@@ -7,7 +7,7 @@ let pathCls = null;
 const areaName = v => v === 1 ? 'Staff only' : CLS_S[CLS[v - 2]] + ' only';
 const areaCol = v => v === 1 ? '#2bb7c4' : UNI[CLS[v - 2]][0];
 const restricted = i => S.acc[i] > 0 && (S.acc[i] === 1 || CLS[S.acc[i] - 2] !== pathCls);
-function paintArea(r, v) { for (const i of rectTiles(r)) { S.acc[i] = v; dirty(i); } inmates.forEach(p => p.redo = true); if (typeof assignCells === 'function') assignCells(); }
+function paintArea(r, v) { for (const i of rectTiles(r)) { S.acc[i] = v; dirty(i); } inmates.forEach(p => p.redo = true); recomputeRooms(); }
 const I = (x, y) => y * COLS + x;
 const inb = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
 const buildable = (x, y) => inb(x, y) && y < BUILD_ROWS;
@@ -159,7 +159,7 @@ function finishRoom(r) {
     else {
       if (!D.open) { if (!r.enclosed) need.push('walls all round'); else if (!r.doors.size) need.push('a door'); }
       for (const [k, n] of D.need) if ((r.obj[k] || 0) < n) need.push(n > 1 ? `${n} ${OBJ[OK[k]].n.toLowerCase()}s` : `a ${OBJ[OK[k]].n.toLowerCase()}`);
-      if (D.max && r.tiles.length > D.max) need.push(`to be smaller (max ${D.max} tiles)`);
+      if (D.max && r.tiles.length > D.max && !(r.zone === R.CELL && roomSec(r) === 5)) need.push(`to be smaller (max ${D.max} tiles${r.zone === R.CELL ? ' — death row cells can be any size' : ''})`);
     }
   }
   r.valid = !!r.zone && !need.length; r.need = need;
