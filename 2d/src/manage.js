@@ -26,8 +26,8 @@ const INSANE_DX = ['Paranoid schizophrenia', 'Schizoaffective disorder', 'Bipola
 const PC_REASONS = ['Former police officer', 'Former corrections officer', 'Informant / cooperating witness', 'Gang dropout', 'High-profile case', 'Vulnerable (age or health)', 'Testified against co-defendants'];
 const TRAITS = { Cooperative: { inc: .5, beh: 10 }, Aggressive: { inc: 2.1, beh: -12 }, Calm: { inc: .6, beh: 8 }, Rebellious: { inc: 1.7, beh: -10 }, Manipulative: { inc: 1.35, beh: -6 }, Anxious: { inc: 1.1, beh: 0 }, Hardworking: { inc: .8, beh: 6 }, Introverted: { inc: .85, beh: 2 } };
 const APPEAL_STAGES = ['Direct appeal', 'State post-conviction review', 'Federal habeas corpus', 'Clemency petition'];
-const INC_TYPES = ['Argument', 'Refusal to follow instructions', 'Fight', 'Property damage', 'Contraband', 'Assault on staff', 'Attempted escape', 'Assault on protective custody', 'Psychotic episode', 'Serious injury', 'Murder'];
-const INC_BEH = { 'Argument': 2, 'Refusal to follow instructions': 3, 'Fight': 8, 'Property damage': 5, 'Contraband': 6, 'Assault on staff': 14, 'Attempted escape': 15, 'Assault on protective custody': 12, 'Psychotic episode': 0, 'Serious injury': 20, 'Murder': 45 };
+const INC_TYPES = ['Argument', 'Refusal to follow instructions', 'Fight', 'Property damage', 'Contraband', 'Assault on staff', 'Attempted escape', 'Assault on protective custody', 'Psychotic episode', 'Serious injury', 'Murder', 'Theft', 'Threatening another inmate', 'Threatening staff', 'Gambling', 'Drug use', 'Bribery attempt', 'Hunger strike', 'Disturbance', 'Smuggling during a visit'];
+const INC_BEH = { 'Argument': 2, 'Refusal to follow instructions': 3, 'Fight': 8, 'Property damage': 5, 'Contraband': 6, 'Assault on staff': 14, 'Attempted escape': 15, 'Assault on protective custody': 12, 'Psychotic episode': 0, 'Serious injury': 20, 'Murder': 45, 'Theft': 5, 'Threatening another inmate': 5, 'Threatening staff': 8, 'Gambling': 2, 'Drug use': 6, 'Bribery attempt': 6, 'Hunger strike': 0, 'Disturbance': 8, 'Smuggling during a visit': 8 };
 const PUN = {
   'Warning': { u: null, d: 0, t: 'A recorded warning' },
   'Cell lockdown': { u: 'h', d: 12, t: 'Confined to their own cell, meals brought in' },
@@ -45,7 +45,7 @@ function defaultPolicy() {
   return {
     'Argument': [['Warning', 0]], 'Refusal to follow instructions': [['No yard', 1]], 'Fight': [['Solitary', 24]], 'Property damage': [['No phone', 2], ['No yard', 1]],
     'Contraband': [['Cell lockdown', 12], ['No visits', 3]], 'Assault on staff': [['Solitary', 48], ['No visits', 5]], 'Attempted escape': [['Solitary', 48], ['Cell lockdown', 24]],
-    'Assault on protective custody': [['Solitary', 48]], 'Psychotic episode': [['Psychiatric observation', 12]], 'Serious injury': [['Solitary', 72], ['No visits', 7]], 'Murder': [['Solitary', -1]]
+    'Assault on protective custody': [['Solitary', 48]], 'Psychotic episode': [['Psychiatric observation', 12]], 'Serious injury': [['Solitary', 72], ['No visits', 7]], 'Murder': [['Solitary', -1]], 'Theft': [['No yard', 2]], 'Threatening another inmate': [['Cell lockdown', 12]], 'Threatening staff': [['Solitary', 12]], 'Gambling': [['Warning', 0]], 'Drug use': [['Cell lockdown', 24], ['No visits', 3]], 'Bribery attempt': [['No visits', 3]], 'Hunger strike': [['Warning', 0]], 'Disturbance': [['Cell lockdown', 24]], 'Smuggling during a visit': [['No visits', 7]]
   };
 }
 const PROGS = {
@@ -209,6 +209,12 @@ function startIncident(p, force) {
   if (!cf && guards.some(g => !g.hurt && room && roomAt(tileOf(g)) === room)) opts.push(['Assault on staff', 5]);
   if (!cf && (p.mood || 60) < 40 && (r.cls === 'Medium' || r.cls === 'Maximum') && !(S.m.sandbox && !S.m.sandbox.escapes)) opts.push(['Attempted escape', 7]);
   if (r.cls === 'Insane' && r.psych < 45) opts.push(['Psychotic episode', 45]);
+  if (near.length) { opts.push(['Theft', 12], ['Threatening another inmate', 10]); if (r.cls === 'Minimum' || r.cls === 'Medium') opts.push(['Gambling', 8]); }
+  if (!cf && guards.some(g => !g.hurt && room && roomAt(tileOf(g)) === room)) { opts.push(['Threatening staff', 6]); opts.push(['Bribery attempt', r.traits.includes('Manipulative') ? 9 : 3]); }
+  if (r.hidden) opts.push(['Drug use', 15]);
+  if ((p.mood || 60) < 30 && !(r.hungerStrike > curDay())) opts.push(['Hunger strike', 4]);
+  const upset = cf ? [] : near.filter(o => (o.mood || 60) < 40);
+  if (upset.length >= 2 && (p.mood || 60) < 40) opts.push(['Disturbance', 4]);
   const type = force || wpick(opts);
   if (type === 'Fight' || type === 'Lethal attack') { const o = near.length ? pick(near) : null; if (!o) return startIncident(p, 'Argument'); return startFight(p, o, type === 'Lethal attack'); }
   if (type === 'Attempted escape') return startEscape(p);
@@ -217,6 +223,25 @@ function startIncident(p, force) {
     const g = guards.filter(g => !g.hurt).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (!g) return startIncident(p, 'Argument');
     g.hurt = S.tmin + 60; g.st = 'idle'; g.path = []; g.status = 'Injured — recovering'; g.target = null; g.door = null;
     logIncident(type, p, [], `attacked guard ${g.name}`); toastFn(`${p.name} attacked guard ${g.name}`); alarm(p); return;
+  }
+  if (type === 'Theft' || type === 'Threatening another inmate') {
+    const o = near.length ? pick(near) : null; if (!o) return startIncident(p, 'Argument');
+    if (type === 'Theft') { o.n.rec = Math.max(0, o.n.rec - 20); o.rec.stress = (o.rec.stress || 0) + 5; logIncident(type, p, [o], `stole belongings from ${o.name}`); }
+    else { o.rec.stress = (o.rec.stress || 0) + (o.rec.cls === 'Protective' ? 18 : 10); logIncident(type, p, [o], `threatened ${o.name}`); }
+    alarm(p); return;
+  }
+  if (type === 'Gambling') { const o = near.length ? pick(near) : null; if (!o) return startIncident(p, 'Argument'); logIncident(type, p, [o], `caught gambling with ${o.name}`, true); alarm(p); alarm(o); return; }
+  if (type === 'Threatening staff' || type === 'Bribery attempt') {
+    const g = guards.filter(g => !g.hurt).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (!g) return startIncident(p, 'Argument');
+    logIncident(type, p, [], type === 'Threatening staff' ? `threatened guard ${g.name}` : `offered guard ${g.name} a bribe, who reported it`); alarm(p); return;
+  }
+  if (type === 'Drug use') { const item = r.hidden || 'drugs'; r.hidden = null; p.n.health = Math.max(20, p.n.health - 20); r.stress = (r.stress || 0) + 6; logIncident(type, p, [], `was found under the influence (${item.toLowerCase()})`); alarm(p); return; }
+  if (type === 'Hunger strike') { r.hungerStrike = curDay() + 1; logIncident(type, p, [], 'refused all meals in protest at their conditions'); toastFn(`${p.name} has gone on hunger strike — improve their mood to end it`); return; }
+  if (type === 'Disturbance') {
+    const group = [p].concat((near.filter(o => (o.mood || 60) < 40)).slice(0, 5));
+    if (group.length < 3) return startIncident(p, 'Property damage');
+    money(-750, 'Repairs'); logIncident(type, p, group.slice(1), `${group.length} inmates caused a disturbance in the ${room && room.zone ? ROOMS[room.zone].n.toLowerCase() : 'prison'} ($750 damage)`, true);
+    group.forEach(alarm); dispatchGuards(p, 2); toastFn(`Disturbance! ${group.length} inmates are causing trouble — guards are on their way`); return;
   }
   if (type === 'Property damage') { money(-250, 'Repairs'); logIncident(type, p, [], `damaged prison property ($250 repairs)`); alarm(p); return; }
   if (type === 'Refusal to follow instructions') { logIncident(type, p, [], 'refused to follow an officer\'s instructions'); alarm(p); return; }

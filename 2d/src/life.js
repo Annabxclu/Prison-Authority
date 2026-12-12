@@ -126,6 +126,7 @@ function yard(p) {
   return setTask(p, { kind: 'rec', tile: randFree(pick(y).tiles), label: 'Hanging out in the yard', dur: 20, rate: 1.2, jitter: true });
 }
 function eat(p) {
+  if (p.rec && p.rec.hungerStrike > curDay() && (p.mood || 60) < 45) { p.bubble = '!'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, 'On hunger strike — refusing meals', 30); }
   const can = rooms4(R.CANTEEN);
   if (!can.length) { p.bubble = 'food'; p.forcedBubble = true; return idle(p, homeRoom(p)?.tiles, 'No canteen to eat in', 30); }
   if (p.n.hunger > 92) return idle(p, can.flatMap(r => r.tiles), 'Hanging around the canteen');
@@ -314,7 +315,7 @@ function updateVisits(gm) {
   for (const vis of visits) {
     if (vis.done) continue;
     if (actOf(vis.p) !== 'Visits') { endVisit(vis); continue; }
-    if (!vis.p.path.length && !vis.v.path.length) { vis.on = true; vis.v.status = `Visiting ${vis.p.name}`; vis.left -= gm; vis.p.n.family += 2.5 * gm; vis.v.dir = Math.atan2(vis.p.y - vis.v.y, vis.p.x - vis.v.x); vis.p.dir = vis.v.dir + Math.PI; if (vis.left <= 0) endVisit(vis); }
+    if (!vis.p.path.length && !vis.v.path.length) { vis.on = true; vis.v.status = `Visiting ${vis.p.name}`; vis.left -= gm; vis.p.n.family += 2.5 * gm; vis.v.dir = Math.atan2(vis.p.y - vis.v.y, vis.p.x - vis.v.x); vis.p.dir = vis.v.dir + Math.PI; if (vis.left <= 0) { if (Math.random() < .05 && vis.p.rec) { const item = pick(CONTRABAND); if (guards.some(g => !g.hurt)) logIncident('Smuggling during a visit', vis.p, [], `a visitor tried to pass them ${item.toLowerCase()}; a guard spotted it`); else vis.p.rec.hidden = item; } endVisit(vis); } }
     else vis.v.status = `Coming to visit ${vis.p.name}`;
   }
   visits = visits.filter(v => !v.done);
