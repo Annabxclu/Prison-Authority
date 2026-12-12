@@ -20,7 +20,7 @@ function frame(t) {
     for (const c of cooks) { updateCook(c, dt); move(c, dt, 2.6); }
     for (const d of doctors) { updateDoctor(d, dt); move(d, dt, 2.4); }
     for (const t of teachers.concat(psychologists, psychiatrists)) { updateTeacher(t, dt); move(t, dt, 2.3); }
-    for (const p of inmates) { updateInmate(p, dt, hourChanged); move(p, dt, p.sleep ? 0 : p.escape ? 2.7 : p.leaving ? 2.6 : 2.3); }
+    for (const p of inmates) { updateInmate(p, dt, hourChanged); move(p, dt, p.sleep || p.wait ? 0 : p.intakeEscort ? 1.9 : p.escape ? 2.7 : p.leaving ? 2.6 : 2.3); }
     updateVisits(dt); for (const v of visitors) move(v, dt, 2.2);
     updateDeliveries(dt); updateBus(dt); needSave = true;
   }

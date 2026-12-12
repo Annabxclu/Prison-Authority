@@ -200,6 +200,7 @@ function scanDoors() {
   for (const [d, until] of unlockReq) { if (S.tmin > until || !S.locked[d]) unlockReq.delete(d); else doorWant.set(d, 'unlock'); }
 }
 function updateGuard(g, dt) {
+  if (g.st === 'escortIn') { const p = g.target; if (!p || !inmates.includes(p) || !p.intakeEscort) { g.st = 'idle'; g.target = null; } else { if (now > (g.repath || 0) && Math.hypot(p.x - g.x, p.y - g.y) > T * 1.4) { g.repath = now + 600; goTo(g, tileOf(p)); } g.status = `Escorting ${p.name} to their cell`; return; } }
   if (g.st === 'attend') { const p = g.target; if (!p || !inmates.includes(p) || !p.execTrip) { g.st = 'idle'; g.target = null; } else { g.status = g.path.length ? `Escorting ${p.name} to the execution room` : 'Present at an execution'; return; } }
   if (g.hurt) { if (S.tmin > g.hurt) g.hurt = null; else { g.status = 'Injured — recovering'; g.path = []; return; } }
   if (g.st === 'respond') return updateResponder(g, dt);
@@ -233,6 +234,8 @@ function guardSearch(g, dt) {
     else if (Math.random() < .12) p.rec.hidden = pick(CONTRABAND);
     chooseProgram(p);
     assignCells(); markDirty();
+    // the guard who searched them walks them to their cell
+    if (p.home != null && p.sol == null && !g.hurt) { p.intakeEscort = { g }; g.st = 'escortIn'; g.target = p; g.repath = 0; p.task = null; p.path = []; g.status = `Escorting ${p.name} to their cell`; }
   }
 }
 

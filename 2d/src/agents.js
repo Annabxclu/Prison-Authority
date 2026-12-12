@@ -139,6 +139,12 @@ function updateInmate(p, gm, hourChanged) {
   pathCls = p.rec ? p.rec.cls : null;
   if (p.processed === false) { if (p.intake !== 'searching') updateIntake(p); return; }
   if (p.leaving) { if (!p.path.length) removeInmate(p, p.leaving); return; }
+  if (p.intakeEscort) {
+    const e = p.intakeEscort, hr = homeRoom(p), done = () => { p.intakeEscort = null; p.wait = false; p.redo = true; if (e.g.target === p && e.g.st === 'escortIn') { e.g.st = 'idle'; e.g.target = null; } };
+    if (p.home == null || !hr || !guards.includes(e.g) || e.g.st !== 'escortIn' || e.g.target !== p) done();
+    else if (hr.tiles.includes(tileOf(p)) && !p.path.length) { done(); hist(p, `Escorted to their cell by ${e.g.name}.`); }
+    else { if (!p.path.length && !goTo(p, p.home, true, 'staff')) done(); else { p.wait = Math.hypot(e.g.x - p.x, e.g.y - p.y) > 2.2 * T; p.status = `Being escorted to their cell by ${e.g.name}`; p.bubble = null; updateNeeds(p, gm); return; } }
+  }
   if (updateIncidentInmate(p, gm)) { updateNeeds(p, gm); return; }
   if (p.escort) { updateNeeds(p, gm); if (p.escort.walking && !p.path.length) { p.escort = null; p.redo = true; guards.forEach(g => { if (g.target === p) { g.st = 'idle'; g.target = null; } }); } else if (!p.escort.walking) { p.status = guards.length ? 'Waiting for a guard to escort them to solitary' : 'Walking to solitary (no guards)'; if (!guards.length) { p.escort.walking = true; goTo(p, p.sol, false, 'staff'); } } return; }
   updateInmateLife(p, gm, hourChanged);
