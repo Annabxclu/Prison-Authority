@@ -7,7 +7,7 @@ let pathCls = null;
 const areaName = v => v === 1 ? 'Staff only' : CLS_S[CLS[v - 2]] + ' only';
 const areaCol = v => v === 1 ? '#2bb7c4' : UNI[CLS[v - 2]][0];
 const restricted = i => S.acc[i] > 0 && (S.acc[i] === 1 || CLS[S.acc[i] - 2] !== pathCls);
-function paintArea(r, v) { for (const i of rectTiles(r)) { S.acc[i] = v; dirty(i); } inmates.forEach(p => p.redo = true); }
+function paintArea(r, v) { for (const i of rectTiles(r)) { S.acc[i] = v; dirty(i); } inmates.forEach(p => p.redo = true); if (typeof assignCells === 'function') assignCells(); }
 const I = (x, y) => y * COLS + x;
 const inb = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
 const buildable = (x, y) => inb(x, y) && y < BUILD_ROWS;

@@ -8,7 +8,9 @@ const CLS_MULT = { Minimum: .7, Medium: 1, Maximum: 1.4, Protective: .5, DeathRo
 const DEFAULT_INTAKE = { Minimum: 5, Medium: 10, Maximum: 4, Protective: 1, DeathRow: .4, Insane: .6 };
 const SEC_OPTS = [[0, 'General', 'Minimum, medium and maximum'], [1, 'Minimum', 'Minimum security only'], [2, 'Medium', 'Medium security only'], [3, 'Maximum', 'Maximum security only'], [4, 'Protective', 'Protective custody'], [5, 'Death row', 'Death row'], [6, 'Insane', 'Criminally insane']];
 const secAccepts = (sec, cls) => !sec ? (cls === 'Minimum' || cls === 'Medium' || cls === 'Maximum') : CLS[sec - 1] === cls;
-const roomSec = r => S.sec[r.tiles[0]] || 0;
+// a cell inside a security Area (e.g. "MIN only") houses that class; otherwise the cell's own setting
+function areaSec(r) { const c = {}; for (const t of r.tiles) { const v = S.acc[t]; if (v >= 2) c[v] = (c[v] || 0) + 1; } let best = 0, n = 0; for (const v in c) if (c[v] > n) { n = c[v]; best = +v; } return n * 2 >= r.tiles.length ? best - 1 : 0; }
+const roomSec = r => areaSec(r) || S.sec[r.tiles[0]] || 0;
 const PAROLE_AT = { Minimum: .5, Medium: .6, Maximum: .7, Protective: .6, DeathRow: null, Insane: .75 };
 const SEV_RANGE = { Minimum: [1, 2], Medium: [2, 3], Maximum: [3, 4], Protective: [1, 4], DeathRow: [5, 5], Insane: [2, 5] };
 const SENT = { 1: [3, 7], 2: [5, 12], 3: [9, 20], 4: [16, 35], 5: [28, 60] };

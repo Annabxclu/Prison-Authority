@@ -28,6 +28,7 @@ function infoActions(a) {
   if (!a) return '';
   if (a.objAt != null) return `<div class="chips" style="margin-top:6px"><button class="chip" data-oturn="1">↻ Turn</button><button class="chip" data-omove="1">Move</button><button class="chip" data-odel="1">Remove</button></div>`;
   const rm = a.tiles && a.zone ? `<div class="chips" style="margin-top:6px"><button class="chip" data-unzone="1">Remove ${esc(ROOMS[a.zone].n.toLowerCase())} room</button></div>` : '';
+  if (a.tiles && a.zone === R.CELL && areaSec(a)) { const as = areaSec(a); return rm + `<div class="mut small" style="margin-top:6px">Who can live here: <b>${SEC_OPTS[as][2]}</b> — set by the ${areaName(as + 1)} area around this cell. Change it with the Areas tool.</div>`; }
   if (a.tiles && a.zone === R.CELL) { const sec = S.sec[a.tiles[0]] || 0; return rm + `<div class="mut small" style="margin-top:6px">Who can live here</div><div class="chips">${SEC_OPTS.map(([v, l, d]) => `<button class="chip ${sec === v ? 'on' : ''}" data-sec="${v}" title="${esc(d)}">${l}</button>`).join('')}</div>`; }
   const fol = `<button class="chip ${followSel ? 'on' : ''}" data-follow="1">${followSel ? 'Following' : 'Follow'}</button>`;
   if (a.tiles) return rm;

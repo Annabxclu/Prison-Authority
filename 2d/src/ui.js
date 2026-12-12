@@ -44,7 +44,7 @@ function hintText() {
     case 'floor': return `${FLOORS[sub.floor].n}: drag to lay or replace floor. ${fmt(FLOORS[sub.floor].c)} per tile.` + two;
     case 'door': return `${DOORS[sub.door].n} (${DOORS[sub.door].d}): tap a wall or fence. ${fmt(DOORS[sub.door].c)}.` + two;
     case 'obj': return `${OBJ[sub.obj].n}: tap to place, ${fmt(OBJ[sub.obj].c)}. ${OBJ[sub.obj].out ? 'Can go indoors or out.' : 'Needs an indoor floor.'} It turns to back onto the nearest wall by itself — tap a placed object to turn it again. To move one, use Look, tap it and choose Move.` + two;
-    case 'area': return sub.area ? `${areaName(sub.area)}: drag over an area. ${sub.area === 1 ? 'Inmates will never walk there' : 'Only ' + CLS_L[CLS[sub.area - 2]].toLowerCase() + ' inmates can walk there; staff go anywhere'}. Areas show as stripes while this tool is open.` : 'Anyone: drag to clear an area so every inmate can use it again.';
+    case 'area': return sub.area ? `${areaName(sub.area)}: drag over an area. ${sub.area === 1 ? 'Inmates will never walk there' : 'Only ' + CLS_L[CLS[sub.area - 2]].toLowerCase() + ' inmates can walk there, and cells inside it house only that class; staff go anywhere'}. Areas show as stripes while this tool is open.` : 'Anyone: drag to clear an area so every inmate can use it again.';
     case 'zone': return sub.zone ? `${ROOMS[sub.zone].n}: drag over an area to mark it. ${roomNeedText(sub.zone)}` : 'Remove room: drag over a room to take its room type off. Walls, floors and furniture stay.';
     case 'bulldoze': return 'Demolish: drag over an area to remove one layer at a time — furniture first, then walls and doors, then the floor. Finished work gives half the money back; blueprints give it all back.' + two;
   }
@@ -180,7 +180,7 @@ function showInfo() {
     if (Z) h += `<div style="margin-top:6px">${a.valid ? '<span class="ok">✓ Working room</span>' : `<span class="bad">Needs ${esc(a.need.join(', '))}</span>`}</div>`;
     else h += `<div style="margin-top:6px" class="mut">Use Rooms to mark what this space is for.</div>`;
     const objs = Object.entries(a.obj); if (objs.length) h += `<div class="mut" style="margin-top:4px">${objs.map(([k, n]) => `${n} ${esc(OBJ[OK[k]].n.toLowerCase())}${n > 1 ? 's' : ''}`).join(' · ')}</div>`;
-    if (a.zone === R.CELL && a.valid) { const who = inmates.filter(p => a.beds.includes(p.home)); h += `<div style="margin-top:4px">${who.length ? 'Occupied by ' + who.map(p => (p.rec ? tag(p.rec.cls) + ' ' : '') + esc(p.name)).join(', ') : 'Empty'} · ${SEC_OPTS[S.sec[a.tiles[0]] || 0][1]}</div>`; }
+    if (a.zone === R.CELL && a.valid) { const who = inmates.filter(p => a.beds.includes(p.home)); h += `<div style="margin-top:4px">${who.length ? 'Occupied by ' + who.map(p => (p.rec ? tag(p.rec.cls) + ' ' : '') + esc(p.name)).join(', ') : 'Empty'} · ${SEC_OPTS[roomSec(a)][1]}${areaSec(a) ? ' (area)' : ''}</div>`; }
     if (a.zone === R.SOLITARY && a.valid) { const who = inmates.find(p => p.sol != null && a.tiles.includes(p.sol)); h += `<div style="margin-top:4px">${who ? 'Holding ' + esc(who.name) : 'Empty'}</div>`; }
   } else {
     const roleName = { inmate: 'Inmate', guard: 'Guard', worker: 'Construction worker', cook: 'Cook', doctor: 'Doctor', visitor: 'Visitor', teacher: 'Teacher', psychologist: 'Psychologist', psychiatrist: 'Psychiatrist' }[a.kind];

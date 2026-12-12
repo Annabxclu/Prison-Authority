@@ -175,7 +175,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 04:14 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 04:17 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -274,7 +274,7 @@ let pathCls = null;
 const areaName = v => v === 1 ? 'Staff only' : CLS_S[CLS[v - 2]] + ' only';
 const areaCol = v => v === 1 ? '#2bb7c4' : UNI[CLS[v - 2]][0];
 const restricted = i => S.acc[i] > 0 && (S.acc[i] === 1 || CLS[S.acc[i] - 2] !== pathCls);
-function paintArea(r, v) { for (const i of rectTiles(r)) { S.acc[i] = v; dirty(i); } inmates.forEach(p => p.redo = true); }
+function paintArea(r, v) { for (const i of rectTiles(r)) { S.acc[i] = v; dirty(i); } inmates.forEach(p => p.redo = true); if (typeof assignCells === 'function') assignCells(); }
 const I = (x, y) => y * COLS + x;
 const inb = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
 const buildable = (x, y) => inb(x, y) && y < BUILD_ROWS;
@@ -1275,7 +1275,9 @@ const CLS_MULT = { Minimum: .7, Medium: 1, Maximum: 1.4, Protective: .5, DeathRo
 const DEFAULT_INTAKE = { Minimum: 5, Medium: 10, Maximum: 4, Protective: 1, DeathRow: .4, Insane: .6 };
 const SEC_OPTS = [[0, 'General', 'Minimum, medium and maximum'], [1, 'Minimum', 'Minimum security only'], [2, 'Medium', 'Medium security only'], [3, 'Maximum', 'Maximum security only'], [4, 'Protective', 'Protective custody'], [5, 'Death row', 'Death row'], [6, 'Insane', 'Criminally insane']];
 const secAccepts = (sec, cls) => !sec ? (cls === 'Minimum' || cls === 'Medium' || cls === 'Maximum') : CLS[sec - 1] === cls;
-const roomSec = r => S.sec[r.tiles[0]] || 0;
+// a cell inside a security Area (e.g. "MIN only") houses that class; otherwise the cell's own setting
+function areaSec(r) { const c = {}; for (const t of r.tiles) { const v = S.acc[t]; if (v >= 2) c[v] = (c[v] || 0) + 1; } let best = 0, n = 0; for (const v in c) if (c[v] > n) { n = c[v]; best = +v; } return n * 2 >= r.tiles.length ? best - 1 : 0; }
+const roomSec = r => areaSec(r) || S.sec[r.tiles[0]] || 0;
 const PAROLE_AT = { Minimum: .5, Medium: .6, Maximum: .7, Protective: .6, DeathRow: null, Insane: .75 };
 const SEV_RANGE = { Minimum: [1, 2], Medium: [2, 3], Maximum: [3, 4], Protective: [1, 4], DeathRow: [5, 5], Insane: [2, 5] };
 const SENT = { 1: [3, 7], 2: [5, 12], 3: [9, 20], 4: [16, 35], 5: [28, 60] };
@@ -1888,7 +1890,7 @@ function hintText() {
     case 'floor': return `${FLOORS[sub.floor].n}: drag to lay or replace floor. ${fmt(FLOORS[sub.floor].c)} per tile.` + two;
     case 'door': return `${DOORS[sub.door].n} (${DOORS[sub.door].d}): tap a wall or fence. ${fmt(DOORS[sub.door].c)}.` + two;
     case 'obj': return `${OBJ[sub.obj].n}: tap to place, ${fmt(OBJ[sub.obj].c)}. ${OBJ[sub.obj].out ? 'Can go indoors or out.' : 'Needs an indoor floor.'} It turns to back onto the nearest wall by itself — tap a placed object to turn it again. To move one, use Look, tap it and choose Move.` + two;
-    case 'area': return sub.area ? `${areaName(sub.area)}: drag over an area. ${sub.area === 1 ? 'Inmates will never walk there' : 'Only ' + CLS_L[CLS[sub.area - 2]].toLowerCase() + ' inmates can walk there; staff go anywhere'}. Areas show as stripes while this tool is open.` : 'Anyone: drag to clear an area so every inmate can use it again.';
+    case 'area': return sub.area ? `${areaName(sub.area)}: drag over an area. ${sub.area === 1 ? 'Inmates will never walk there' : 'Only ' + CLS_L[CLS[sub.area - 2]].toLowerCase() + ' inmates can walk there, and cells inside it house only that class; staff go anywhere'}. Areas show as stripes while this tool is open.` : 'Anyone: drag to clear an area so every inmate can use it again.';
     case 'zone': return sub.zone ? `${ROOMS[sub.zone].n}: drag over an area to mark it. ${roomNeedText(sub.zone)}` : 'Remove room: drag over a room to take its room type off. Walls, floors and furniture stay.';
     case 'bulldoze': return 'Demolish: drag over an area to remove one layer at a time — furniture first, then walls and doors, then the floor. Finished work gives half the money back; blueprints give it all back.' + two;
   }
@@ -2024,7 +2026,7 @@ function showInfo() {
     if (Z) h += `<div style="margin-top:6px">${a.valid ? '<span class="ok">✓ Working room</span>' : `<span class="bad">Needs ${esc(a.need.join(', '))}</span>`}</div>`;
     else h += `<div style="margin-top:6px" class="mut">Use Rooms to mark what this space is for.</div>`;
     const objs = Object.entries(a.obj); if (objs.length) h += `<div class="mut" style="margin-top:4px">${objs.map(([k, n]) => `${n} ${esc(OBJ[OK[k]].n.toLowerCase())}${n > 1 ? 's' : ''}`).join(' · ')}</div>`;
-    if (a.zone === R.CELL && a.valid) { const who = inmates.filter(p => a.beds.includes(p.home)); h += `<div style="margin-top:4px">${who.length ? 'Occupied by ' + who.map(p => (p.rec ? tag(p.rec.cls) + ' ' : '') + esc(p.name)).join(', ') : 'Empty'} · ${SEC_OPTS[S.sec[a.tiles[0]] || 0][1]}</div>`; }
+    if (a.zone === R.CELL && a.valid) { const who = inmates.filter(p => a.beds.includes(p.home)); h += `<div style="margin-top:4px">${who.length ? 'Occupied by ' + who.map(p => (p.rec ? tag(p.rec.cls) + ' ' : '') + esc(p.name)).join(', ') : 'Empty'} · ${SEC_OPTS[roomSec(a)][1]}${areaSec(a) ? ' (area)' : ''}</div>`; }
     if (a.zone === R.SOLITARY && a.valid) { const who = inmates.find(p => p.sol != null && a.tiles.includes(p.sol)); h += `<div style="margin-top:4px">${who ? 'Holding ' + esc(who.name) : 'Empty'}</div>`; }
   } else {
     const roleName = { inmate: 'Inmate', guard: 'Guard', worker: 'Construction worker', cook: 'Cook', doctor: 'Doctor', visitor: 'Visitor', teacher: 'Teacher', psychologist: 'Psychologist', psychiatrist: 'Psychiatrist' }[a.kind];
@@ -2126,6 +2128,7 @@ function infoActions(a) {
   if (!a) return '';
   if (a.objAt != null) return `<div class="chips" style="margin-top:6px"><button class="chip" data-oturn="1">↻ Turn</button><button class="chip" data-omove="1">Move</button><button class="chip" data-odel="1">Remove</button></div>`;
   const rm = a.tiles && a.zone ? `<div class="chips" style="margin-top:6px"><button class="chip" data-unzone="1">Remove ${esc(ROOMS[a.zone].n.toLowerCase())} room</button></div>` : '';
+  if (a.tiles && a.zone === R.CELL && areaSec(a)) { const as = areaSec(a); return rm + `<div class="mut small" style="margin-top:6px">Who can live here: <b>${SEC_OPTS[as][2]}</b> — set by the ${areaName(as + 1)} area around this cell. Change it with the Areas tool.</div>`; }
   if (a.tiles && a.zone === R.CELL) { const sec = S.sec[a.tiles[0]] || 0; return rm + `<div class="mut small" style="margin-top:6px">Who can live here</div><div class="chips">${SEC_OPTS.map(([v, l, d]) => `<button class="chip ${sec === v ? 'on' : ''}" data-sec="${v}" title="${esc(d)}">${l}</button>`).join('')}</div>`; }
   const fol = `<button class="chip ${followSel ? 'on' : ''}" data-follow="1">${followSel ? 'Following' : 'Follow'}</button>`;
   if (a.tiles) return rm;
@@ -3034,7 +3037,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 12 04:14 UTC</p>
+    <p class="mut small">Version: Dec 12 04:17 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
