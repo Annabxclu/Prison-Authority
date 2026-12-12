@@ -28,10 +28,26 @@ function drawWall(c, i, x, y) {
     c.beginPath(); for (let k = 6; k < T * 2; k += 8) { c.moveTo(x + Math.max(3, k - T + 3), y + Math.min(T - 3, k)); c.lineTo(x + Math.min(T - 3, k), y + Math.max(3, k - T + 3)); } c.stroke(); return;
   }
   if (t === 1) {
-    c.fillStyle = '#3a3e43'; c.fillRect(x, y, T, T);
-    c.fillStyle = '#6c737a'; c.fillRect(x + 2, y + 2, T - 4, T - 6);
-    c.fillStyle = 'rgba(255,255,255,.14)'; if (!isWallish(cx, cy - 1)) c.fillRect(x + 2, y + 2, T - 4, 3);
-    c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 2, y + 12); c.lineTo(x + T - 2, y + 12); c.moveTo(x + 2, y + 21); c.lineTo(x + T - 2, y + 21); c.moveTo(x + 11, y + 2); c.lineTo(x + 11, y + 12); c.moveTo(x + 21, y + 12); c.lineTo(x + 21, y + 21); c.stroke();
+    // a raised wall seen from above: dark top that joins up with neighbouring walls, a brick face where the wall
+    // meets the floor below, and a soft shadow cast onto that floor
+    const N = isWallish(cx, cy - 1), Sd = isWallish(cx, cy + 1), W = isWallish(cx - 1, cy), E = isWallish(cx + 1, cy);
+    const face = Sd ? 0 : 12, capH = T - face, l = W ? 0 : 2, r = E ? 0 : 2, tp = N ? 0 : 2;
+    c.fillStyle = '#23272b'; c.fillRect(x, y, T, capH);
+    c.fillStyle = '#3d444b'; c.fillRect(x + l, y + tp, T - l - r, capH - tp);
+    c.fillStyle = '#48505a'; c.fillRect(x + l + (W ? 0 : 2), y + tp + (N ? 0 : 2), T - l - r - (W ? 0 : 2) - (E ? 0 : 2), Math.max(0, capH - tp - (N ? 0 : 2) - (Sd ? 0 : 2)));
+    if (!N) { c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x + l, y + tp, T - l - r, 2); }
+    c.fillStyle = 'rgba(0,0,0,.12)'; for (let k = 0; k < 3; k++) { const h = (i * 37 + k * 53) % 89; c.fillRect(x + 4 + (h * 7) % 22, y + 3 + (h * 5) % Math.max(4, capH - 6), 2, 2); }
+    if (face) {
+      const fy = y + capH, g = c.createLinearGradient(0, fy, 0, fy + face); g.addColorStop(0, '#9aa1a8'); g.addColorStop(1, '#757c83');
+      c.fillStyle = g; c.fillRect(x, fy, T, face);
+      c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(x, fy + 5.5, T, 1); c.fillRect(x, fy + face - 1.5, T, 1.5);
+      const off = (cx % 2) * 5; c.fillRect(x, fy, T, 1);
+      for (let bx = off; bx < T; bx += 10) c.fillRect(x + bx, fy + 1, 1, 4.5);
+      for (let bx = (off + 5) % 10; bx < T; bx += 10) c.fillRect(x + bx, fy + 6.5, 1, 4);
+      if (!W) { c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x, fy, 2, face); } if (!E) { c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x + T - 2, fy, 2, face); }
+      c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x, y + T, T, 4); c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(x, y + T + 4, T, 4);
+    }
+    if (!E && !isWallish(cx + 1, cy + 1)) { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x + T, y + 3, 3, T - 3); }
   } else {
     c.strokeStyle = '#c9d0d6'; c.lineWidth = 1.2; const mx = x + 16, my = y + 16;
     const link = (dx, dy) => { c.save(); c.setLineDash([2, 2]); c.beginPath(); c.moveTo(mx, my); c.lineTo(mx + dx * 16, my + dy * 16); c.stroke(); c.restore(); c.strokeStyle = '#8c959d'; c.lineWidth = 1; c.beginPath(); c.moveTo(mx, my - 2); c.lineTo(mx + dx * 16, my + dy * 16 - 2); c.stroke(); c.strokeStyle = '#c9d0d6'; c.lineWidth = 1.2; };
