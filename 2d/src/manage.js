@@ -421,6 +421,20 @@ function paroleScore(p) {
   return Math.round(clamp(s));
 }
 // death row appeal hearings: the inmate is escorted to the office for the ruling, then back to their cell
+// executions: the inmate is escorted to the execution room at midday on the set date
+function startExecutions() {
+  const due = inmates.filter(p => housed(p) && p.rec.appeal && p.rec.appeal.exec && p.rec.appeal.execDue && !p.execTrip && curDay() >= p.rec.appeal.exec);
+  if (!due.length) return;
+  const room = validRooms(R.EXECUTION)[0];
+  if (!room) { toastFn(`${due.length} execution${due.length > 1 ? 's are' : ' is'} postponed — the prison has no Execution room (an execution table and 2 witness chairs)`); return; }
+  const table = objTiles([room], 'gurney')[0];
+  for (const p of due) {
+    p.execTrip = { tile: table }; p.task = null; p.redo = true;
+    const g = guards.filter(g => !g.hurt && g.st !== 'respond' && g.st !== 'escort').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    if (g) { g.st = 'attend'; g.target = p; g.door = null; goTo(g, randFree(room.tiles, 'staff') ?? room.tiles[0]); g.status = `Escorting ${p.name} to the execution room`; }
+    toastFn(`${p.name} is being taken to the execution room`);
+  }
+}
 function startAppealHearings() {
   const due = inmates.filter(p => housed(p) && p.rec.appeal && p.rec.appeal.hearing && !p.appealTrip);
   if (!due.length) return;
@@ -478,6 +492,8 @@ function processAppeal(p, day) {
   const r = p.rec, a = r.appeal; if (!a) return;
   if (a.exec) {
     if (day < a.exec) return;
+    if (!a.execReady) { a.execDue = true; return; } // carried out during the day in the execution room
+    a.execReady = false; a.execDue = false;
     if (Math.random() < .05 + a.legal * .02) { a.exec = null; a.stage = 2; a.next = day + ri(5, 9); a.log.unshift({ d: day, x: 'Last-minute stay granted by the court. New federal review scheduled.' }); hist(p, 'Execution stayed by the court.'); toastFn(`The court stayed the execution of ${p.name}`); return; }
     a.log.unshift({ d: day, x: 'Sentence carried out.' }); hist(p, 'Death sentence carried out.'); S.m.stats.executions++;
     inmates.forEach(o => { if (o !== p && o.n && o.rec && o.rec.cls === 'DeathRow') o.n.family = Math.max(0, o.n.family - 15); });
@@ -518,6 +534,7 @@ function onHourManage(h) {
   else if (!now.length && sessions.length) endSessions();
   if (h === 10) holdHearings(false);
   if (h === 11) startAppealHearings();
+  if (h === 12) startExecutions();
   if (h === 14 && S.m.wantShake) { S.m.wantShake = false; startShakedown(false); }
 }
 

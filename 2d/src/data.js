@@ -46,7 +46,8 @@ const OBJ = [null,
   { k: 'plant', n: 'Plant', c: 40, out: true },
   { k: 'tree', n: 'Tree', c: 80, out: true },
   { k: 'serving', n: 'Serving table', c: 200 },
-  { k: 'couch', n: 'Couch', c: 250, walk: true }
+  { k: 'couch', n: 'Couch', c: 250, walk: true },
+  { k: 'gurney', n: 'Execution table', c: 1500, walk: true }
 ];
 const OK = {}; OBJ.forEach((o, i) => { if (o) OK[o.k] = i; });
 const ROOMS = [null,
@@ -66,9 +67,10 @@ const ROOMS = [null,
   { n: 'Office', col: '#b0b8c4', need: [['desk', 1], ['filing', 1]] },
   { n: 'Common room', col: '#f0d070', need: [['tv', 1], ['chair', 1]] },
   { n: 'Deliveries', col: '#c8c8c8', outdoor: true, min: 4 },
-  { n: 'Reception', col: '#ff9f6b', need: [['desk', 1], ['chair', 1], ['bench', 1]] }
+  { n: 'Reception', col: '#ff9f6b', need: [['desk', 1], ['chair', 1], ['bench', 1]] },
+  { n: 'Execution room', col: '#8d96a3', need: [['gurney', 1], ['chair', 2]] }
 ];
-const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, WORKSHOP: 8, CLASSROOM: 9, INFIRMARY: 10, VISITATION: 11, SOLITARY: 12, STAFFROOM: 13, OFFICE: 14, COMMON: 15, DELIVERIES: 16, RECEPTION: 17 };
+const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, WORKSHOP: 8, CLASSROOM: 9, INFIRMARY: 10, VISITATION: 11, SOLITARY: 12, STAFFROOM: 13, OFFICE: 14, COMMON: 15, DELIVERIES: 16, RECEPTION: 17, EXECUTION: 18 };
 const SEARCH_TIME = 6; // seconds at 1x for a guard to search a new arrival
 const CONTRABAND = ['a homemade knife', 'a phone', 'drugs hidden in a shoe', 'a lighter', 'cash sewn into a jacket', 'a lock pick'];
 const WORK_TIME = { floor: .45, wall: .8, door: 1.2, obj: .8 };

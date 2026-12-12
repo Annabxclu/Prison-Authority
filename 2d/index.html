@@ -175,7 +175,7 @@ label.rg{gap:3px;padding:4px}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 11 15:27 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 03:12 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -228,7 +228,8 @@ const OBJ = [null,
   { k: 'plant', n: 'Plant', c: 40, out: true },
   { k: 'tree', n: 'Tree', c: 80, out: true },
   { k: 'serving', n: 'Serving table', c: 200 },
-  { k: 'couch', n: 'Couch', c: 250, walk: true }
+  { k: 'couch', n: 'Couch', c: 250, walk: true },
+  { k: 'gurney', n: 'Execution table', c: 1500, walk: true }
 ];
 const OK = {}; OBJ.forEach((o, i) => { if (o) OK[o.k] = i; });
 const ROOMS = [null,
@@ -248,9 +249,10 @@ const ROOMS = [null,
   { n: 'Office', col: '#b0b8c4', need: [['desk', 1], ['filing', 1]] },
   { n: 'Common room', col: '#f0d070', need: [['tv', 1], ['chair', 1]] },
   { n: 'Deliveries', col: '#c8c8c8', outdoor: true, min: 4 },
-  { n: 'Reception', col: '#ff9f6b', need: [['desk', 1], ['chair', 1], ['bench', 1]] }
+  { n: 'Reception', col: '#ff9f6b', need: [['desk', 1], ['chair', 1], ['bench', 1]] },
+  { n: 'Execution room', col: '#8d96a3', need: [['gurney', 1], ['chair', 2]] }
 ];
-const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, WORKSHOP: 8, CLASSROOM: 9, INFIRMARY: 10, VISITATION: 11, SOLITARY: 12, STAFFROOM: 13, OFFICE: 14, COMMON: 15, DELIVERIES: 16, RECEPTION: 17 };
+const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, WORKSHOP: 8, CLASSROOM: 9, INFIRMARY: 10, VISITATION: 11, SOLITARY: 12, STAFFROOM: 13, OFFICE: 14, COMMON: 15, DELIVERIES: 16, RECEPTION: 17, EXECUTION: 18 };
 const SEARCH_TIME = 6; // seconds at 1x for a guard to search a new arrival
 const CONTRABAND = ['a homemade knife', 'a phone', 'drugs hidden in a shoe', 'a lighter', 'cash sewn into a jacket', 'a lock pick'];
 const WORK_TIME = { floor: .45, wall: .8, door: 1.2, obj: .8 };
@@ -538,6 +540,7 @@ function drawObj(c, o, x, y, rot, plan) {
     case 'washer': c.fillStyle = col('#f4f6f8'); rr(c, 4, 4, 24, 24, 3); c.fill(); c.strokeStyle = '#aeb8c0'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = col('#2f5f8f'); c.beginPath(); c.arc(16, 17, 7, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(14, 15, 2.5, 0, 7); c.fill(); c.fillStyle = col('#8a949c'); c.fillRect(7, 6, 6, 2); break;
     case 'workbench': c.fillStyle = col('#8a6a4c'); rr(c, 2, 6, 28, 20, 2); c.fill(); c.fillStyle = col('#5c4632'); c.fillRect(2, 22, 28, 4); c.fillStyle = col('#8f9aa5'); c.fillRect(6, 10, 10, 2); c.fillRect(14, 8, 2, 6); c.fillStyle = col('#c0392b'); c.fillRect(20, 10, 6, 4); break;
     case 'desk': c.fillStyle = col('#9a7552'); rr(c, 2, 8, 28, 18, 2); c.fill(); c.fillStyle = col('#2d3136'); c.fillRect(11, 10, 10, 6); c.fillStyle = col('#fff'); c.fillRect(5, 18, 7, 5); c.fillRect(20, 18, 6, 4); break;
+    case 'gurney': c.fillStyle = col('#5b6470'); c.fillRect(6, 4, 3, 24); c.fillRect(23, 4, 3, 24); c.fillStyle = col('#d9dee3'); rr(c, 7, 3, 18, 26, 3); c.fill(); c.fillStyle = col('#eef1f4'); rr(c, 10, 4, 12, 6, 2); c.fill(); c.fillStyle = col('#3a4048'); c.fillRect(7, 14, 18, 2); c.fillRect(7, 21, 18, 2); break;
     case 'couch': c.fillStyle = col('#2e5d7a'); rr(c, 2, 5, 28, 8, 3); c.fill(); c.fillStyle = col('#3d7aa0'); rr(c, 2, 11, 28, 15, 3); c.fill(); c.fillStyle = col('#4b8fb8'); rr(c, 5, 13, 10, 10, 2); c.fill(); rr(c, 17, 13, 10, 10, 2); c.fill(); c.fillStyle = col('#2e5d7a'); rr(c, 1, 8, 4, 18, 2); c.fill(); rr(c, 27, 8, 4, 18, 2); c.fill(); break;
     case 'chair': c.fillStyle = col('#3f4a56'); rr(c, 9, 9, 14, 14, 3); c.fill(); c.fillStyle = col('#2c343c'); c.fillRect(9, 7, 14, 4); break;
     case 'medbed': c.fillStyle = col('#c9d1d6'); rr(c, 5, 2, 22, 28, 3); c.fill(); c.fillStyle = col('#fff'); rr(c, 7, 4, 18, 24, 2); c.fill(); c.fillStyle = col('#7cc49a'); rr(c, 7, 13, 18, 15, 2); c.fill(); c.fillStyle = col('#e5484d'); c.fillRect(14, 6, 4, 4); break;
@@ -1003,6 +1006,12 @@ function decide(p) {
   }
   if (p.home == null) { p.task = null; const hold = validRooms(R.RECEPTION).concat(validRooms(2)); p.status = `Waiting for a ${CLS_L[p.rec.cls].toLowerCase()} bed`; p.bubble = '?'; p.forcedBubble = true; const t = hold.length ? randFree(hold[0].tiles) : null; return t != null && goTo(p, t, true); }
   const dr = p.rec.cls === 'DeathRow';
+  if (dr && p.execTrip) {
+    if (p.task && p.task.kind === 'execution') return;
+    p.task = { kind: 'execution', tile: p.execTrip.tile, phase: 'go', dur: 20, label: 'Being escorted to the execution room' }; p.status = p.task.label;
+    if (!goTo(p, p.execTrip.tile, false, 'staff')) { p.execTrip = null; toastFn(`${p.name} could not be taken to the execution room — check its doors`); }
+    return;
+  }
   if (dr && p.appealTrip) {
     const a = p.rec.appeal; if (!a) { p.appealTrip = null; p.escortHome = true; }
     else if (p.task && p.task.kind === 'appeal') return;
@@ -1100,6 +1109,7 @@ function updateInmateLife(p, gm, hourChanged) {
     case 'phone': p.n.family += 3 * gm; if ((t.left -= gm) <= 0) p.redo = true; break;
     case 'work': updateWork(p, gm); break;
     case 'cellmeal': p.hasTray = true; p.n.hunger += 5 * gm; if ((t.left -= gm) <= 0) { p.hasTray = false; p.n.hunger = Math.min(100, p.n.hunger); p.redo = true; } break;
+    case 'execution': { p.sleep = true; p.status = 'In the execution room'; if ((t.left -= gm) > 0) break; const a = p.rec.appeal; p.sleep = false; if (a) { a.execReady = true; processAppeal(p, curDay()); } if (inmates.includes(p)) { p.execTrip = null; p.escortHome = true; p.redo = true; } guards.forEach(g => { if (g.target === p && g.st === 'attend') { g.st = 'idle'; g.target = null; } }); break; }
     case 'appeal': p.status = 'At their appeal hearing'; if ((t.left -= gm) <= 0) { p.appealTrip = null; p.escortHome = true; p.redo = true; const a = p.rec.appeal; if (a) { a.hearing = null; a.next = Math.min(a.next, curDay()); processAppeal(p, curDay()); } } break;
     case 'doctor': p.status = doctors.length ? 'Waiting for the doctor' : 'Sick — no doctor to treat them'; break;
     case 'eat':
@@ -1121,7 +1131,7 @@ function scanDoors() {
   for (const r of validRooms(R.CELL)) {
     const occ = inmates.filter(p => p.processed !== false && r.beds.includes(p.home));
     const lockTime = occ.length > 0 && occ.every(p => ['Sleep', 'Lockup'].includes(actOf(p)));
-    const want = lockTime || occ.some(p => confined(p) || (p.rec.cls === 'DeathRow' && !p.appealTrip));
+    const want = lockTime || occ.some(p => confined(p) || (p.rec.cls === 'DeathRow' && !p.appealTrip && !p.execTrip));
     for (const d of r.doors) {
       if (S.doorT[d] !== 2) continue;
       const allIn = occ.length > 0 && occ.every(p => r.tiles.includes(tileOf(p)) && !p.path.length);
@@ -1137,6 +1147,7 @@ function scanDoors() {
   for (const [d, until] of unlockReq) { if (S.tmin > until || !S.locked[d]) unlockReq.delete(d); else doorWant.set(d, 'unlock'); }
 }
 function updateGuard(g, dt) {
+  if (g.st === 'attend') { const p = g.target; if (!p || !inmates.includes(p) || !p.execTrip) { g.st = 'idle'; g.target = null; } else { g.status = g.path.length ? `Escorting ${p.name} to the execution room` : 'Present at an execution'; return; } }
   if (g.hurt) { if (S.tmin > g.hurt) g.hurt = null; else { g.status = 'Injured — recovering'; g.path = []; return; } }
   if (g.st === 'respond') return updateResponder(g, dt);
   if (g.st === 'escort') return updateEscort(g, dt);
@@ -1677,6 +1688,20 @@ function paroleScore(p) {
   return Math.round(clamp(s));
 }
 // death row appeal hearings: the inmate is escorted to the office for the ruling, then back to their cell
+// executions: the inmate is escorted to the execution room at midday on the set date
+function startExecutions() {
+  const due = inmates.filter(p => housed(p) && p.rec.appeal && p.rec.appeal.exec && p.rec.appeal.execDue && !p.execTrip && curDay() >= p.rec.appeal.exec);
+  if (!due.length) return;
+  const room = validRooms(R.EXECUTION)[0];
+  if (!room) { toastFn(`${due.length} execution${due.length > 1 ? 's are' : ' is'} postponed — the prison has no Execution room (an execution table and 2 witness chairs)`); return; }
+  const table = objTiles([room], 'gurney')[0];
+  for (const p of due) {
+    p.execTrip = { tile: table }; p.task = null; p.redo = true;
+    const g = guards.filter(g => !g.hurt && g.st !== 'respond' && g.st !== 'escort').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    if (g) { g.st = 'attend'; g.target = p; g.door = null; goTo(g, randFree(room.tiles, 'staff') ?? room.tiles[0]); g.status = `Escorting ${p.name} to the execution room`; }
+    toastFn(`${p.name} is being taken to the execution room`);
+  }
+}
 function startAppealHearings() {
   const due = inmates.filter(p => housed(p) && p.rec.appeal && p.rec.appeal.hearing && !p.appealTrip);
   if (!due.length) return;
@@ -1734,6 +1759,8 @@ function processAppeal(p, day) {
   const r = p.rec, a = r.appeal; if (!a) return;
   if (a.exec) {
     if (day < a.exec) return;
+    if (!a.execReady) { a.execDue = true; return; } // carried out during the day in the execution room
+    a.execReady = false; a.execDue = false;
     if (Math.random() < .05 + a.legal * .02) { a.exec = null; a.stage = 2; a.next = day + ri(5, 9); a.log.unshift({ d: day, x: 'Last-minute stay granted by the court. New federal review scheduled.' }); hist(p, 'Execution stayed by the court.'); toastFn(`The court stayed the execution of ${p.name}`); return; }
     a.log.unshift({ d: day, x: 'Sentence carried out.' }); hist(p, 'Death sentence carried out.'); S.m.stats.executions++;
     inmates.forEach(o => { if (o !== p && o.n && o.rec && o.rec.cls === 'DeathRow') o.n.family = Math.max(0, o.n.family - 15); });
@@ -1774,6 +1801,7 @@ function onHourManage(h) {
   else if (!now.length && sessions.length) endSessions();
   if (h === 10) holdHearings(false);
   if (h === 11) startAppealHearings();
+  if (h === 12) startExecutions();
   if (h === 14 && S.m.wantShake) { S.m.wantShake = false; startShakedown(false); }
 }
 
@@ -2069,7 +2097,7 @@ function inmateDetails(a) {
   h += `<div class="kv mut small">Traits: ${r.traits.join(', ')}</div>`;
   h += `<div class="kv small">${r.prog ? `Program: <b>${esc(r.prog)}</b> ${r.progH.toFixed(1)}/${PROGS[r.prog].hrs} h` : '<span class="mut">No program — they choose one themselves</span>'}${r.certs.length ? ` · ${r.certs.length} certificate${r.certs.length > 1 ? 's' : ''}` : ''}</div>`;
   if (r.job) h += `<div class="kv small">Job: <b>${esc(r.job)}</b> · ${(r.jobH || 0).toFixed(1)} h worked</div>`;
-  if (r.appeal) { const ap = r.appeal; h += `<div class="kv small ${ap.exec ? 'bad' : ''}">${ap.exec ? `Execution set for day ${ap.exec}` : `${APPEAL_STAGES[ap.stage]} · ruling on day ${ap.next}`} · odds ${Math.round(appealOdds(a) * 100)}%${ap.legal ? ` · legal team ×${ap.legal}` : ''}</div>`; }
+  if (r.appeal) { const ap = r.appeal; h += `<div class="kv small ${ap.exec ? 'bad' : ''}">${ap.exec ? `Execution set for day ${ap.exec}${validRooms(R.EXECUTION).length ? '' : ' (no execution room built — it will be postponed)'}` : `${APPEAL_STAGES[ap.stage]} · ruling on day ${ap.next}`} · odds ${Math.round(appealOdds(a) * 100)}%${ap.legal ? ` · legal team ×${ap.legal}` : ''}</div>`; }
   const pun = r.pun.filter(x => x.until > S.tmin);
   if (pun.length) h += `<div class="kv small">${pun.map(x => `<span class="chip bad">${esc(punLabel(x))}</span>`).join(' ')}</div>`;
   if (r.hist.length) h += `<div class="kv mut small hist">${r.hist.slice(0, 3).map(x => `D${x.d}: ${esc(x.x)}`).join('<br>')}</div>`;
@@ -2191,7 +2219,7 @@ function reportOverview() {
   if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'teacher') && !teachers.length) warn.push('Inmates signed up for classes — hire a teacher.');
   if (live.some(p => p.rec.prog && PROGS[p.rec.prog].staff === 'psychologist') && !psychologists.length) warn.push('Inmates signed up for therapy — hire a psychologist.');
   if (live.some(p => p.rec.cls === 'Insane') && !psychiatrists.length) warn.push('Criminally insane inmates need a psychiatrist.');
-  if (live.some(p => p.rec.cls === 'DeathRow')) { const drc = live.filter(p => p.rec.cls === 'DeathRow').map(homeRoom).filter(Boolean); if (drc.some(r => !objTiles([r], 'shower').length || !objTiles([r], 'tv').concat(objTiles([r], 'weights')).length || !objTiles([r], 'phone').length)) warn.push('Death row inmates never leave their cells — give each death row cell a shower, a TV or weights and a phone booth (the Death row cell in Ready-made has them all).'); if (!cooks.length) warn.push('Death row meals are brought to the cell by a cook — hire one (a guard brings it late otherwise).'); }
+  if (live.some(p => p.rec.cls === 'DeathRow')) { const drc = live.filter(p => p.rec.cls === 'DeathRow').map(homeRoom).filter(Boolean); if (drc.some(r => !objTiles([r], 'shower').length || !objTiles([r], 'tv').concat(objTiles([r], 'weights')).length || !objTiles([r], 'phone').length)) warn.push('Death row inmates never leave their cells — give each death row cell a shower, a TV or weights and a phone booth (the Death row cell in Ready-made has them all).'); if (live.some(p => p.rec.appeal && p.rec.appeal.exec) && !validRooms(R.EXECUTION).length) warn.push('An execution date is set but there is no Execution room (an execution table and 2 witness chairs) — executions are postponed until one is built.'); if (!cooks.length) warn.push('Death row meals are brought to the cell by a cook — hire one (a guard brings it late otherwise).'); }
   for (const c of CLS) if (live.some(p => p.rec.cls === c && p.rec.prog) && !regimeOf(c).includes('Programs')) warn.push(`The ${CLS_L[c].toLowerCase()} regime has no Programs hours, so their classes never run.`);
   if (inmates.some(p => p.home == null && housed(p))) warn.push(`${inmates.filter(p => p.home == null && housed(p)).length} inmate(s) have no bed that accepts their class — check cell security.`);
   const sick = inmates.filter(p => p.sick).length, waiting = inmates.filter(p => p.processed === false).length, today = S.m.day.incN || 0;
@@ -2477,12 +2505,13 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-expa
 /* ================= Ready-made rooms: tap to plan a whole room (walls, floor, door, furniture, room type) ================= */
 // # brick wall  x fence  . floor  D door  J jail door  S staff door  G gate
 // b bed  t toilet  h shower  T table  c cooker  n bench  f fridge  k sink  w washer  W workbench  d desk  o chair  m medical bed  F filing  v TV  g weights  p phone  P plant  s serving table
-const TPL_OBJ = { C: 'couch', b: 'bed', t: 'toilet', h: 'shower', T: 'table', c: 'cooker', n: 'bench', f: 'fridge', k: 'sink', w: 'washer', W: 'workbench', d: 'desk', o: 'chair', m: 'medbed', F: 'filing', v: 'tv', g: 'weights', p: 'phone', P: 'plant', s: 'serving' };
+const TPL_OBJ = { X: 'gurney', C: 'couch', b: 'bed', t: 'toilet', h: 'shower', T: 'table', c: 'cooker', n: 'bench', f: 'fridge', k: 'sink', w: 'washer', W: 'workbench', d: 'desk', o: 'chair', m: 'medbed', F: 'filing', v: 'tv', g: 'weights', p: 'phone', P: 'plant', s: 'serving' };
 const TPL_DOOR = { D: 1, J: 2, S: 3, G: 4 };
 const TEMPLATES = [
   { n: 'Cell', z: 1, floor: 1, m: ['#####', '#b.t#', '#...#', '#...#', '##J##'] },
   { n: 'Double cell', z: 1, floor: 1, m: ['#####', '#b.b#', '#...#', '#t..#', '#...#', '##J##'] },
   { n: 'Death row cell', z: 1, sec: 5, floor: 11, m: ['#####', '#b.t#', '#...#', '#h.v#', '#g.p#', '##J##'] },
+  { n: 'Execution room', z: 18, floor: 1, m: ['#######', '#o.o.o#', '#.....#', '#..X..#', '#.....#', '###S###'] },
   { n: 'Solitary', z: 12, floor: 1, m: ['####', '#..#', '#..#', '#J##'] },
   { n: 'Holding cell', z: 2, floor: 1, m: ['######', '#nnnn#', '#....#', '#....#', '##J###'] },
   { n: 'Canteen', z: 3, floor: 2, m: ['##########', '#s.......#', '#........#', '#.T..T.T.#', '#........#', '#.T..T.T.#', '#........#', '####D#####'] },
@@ -2983,7 +3012,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 11 15:27 UTC</p>
+    <p class="mut small">Version: Dec 12 03:12 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 

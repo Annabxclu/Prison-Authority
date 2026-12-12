@@ -59,6 +59,12 @@ function decide(p) {
   }
   if (p.home == null) { p.task = null; const hold = validRooms(R.RECEPTION).concat(validRooms(2)); p.status = `Waiting for a ${CLS_L[p.rec.cls].toLowerCase()} bed`; p.bubble = '?'; p.forcedBubble = true; const t = hold.length ? randFree(hold[0].tiles) : null; return t != null && goTo(p, t, true); }
   const dr = p.rec.cls === 'DeathRow';
+  if (dr && p.execTrip) {
+    if (p.task && p.task.kind === 'execution') return;
+    p.task = { kind: 'execution', tile: p.execTrip.tile, phase: 'go', dur: 20, label: 'Being escorted to the execution room' }; p.status = p.task.label;
+    if (!goTo(p, p.execTrip.tile, false, 'staff')) { p.execTrip = null; toastFn(`${p.name} could not be taken to the execution room — check its doors`); }
+    return;
+  }
   if (dr && p.appealTrip) {
     const a = p.rec.appeal; if (!a) { p.appealTrip = null; p.escortHome = true; }
     else if (p.task && p.task.kind === 'appeal') return;
@@ -156,6 +162,7 @@ function updateInmateLife(p, gm, hourChanged) {
     case 'phone': p.n.family += 3 * gm; if ((t.left -= gm) <= 0) p.redo = true; break;
     case 'work': updateWork(p, gm); break;
     case 'cellmeal': p.hasTray = true; p.n.hunger += 5 * gm; if ((t.left -= gm) <= 0) { p.hasTray = false; p.n.hunger = Math.min(100, p.n.hunger); p.redo = true; } break;
+    case 'execution': { p.sleep = true; p.status = 'In the execution room'; if ((t.left -= gm) > 0) break; const a = p.rec.appeal; p.sleep = false; if (a) { a.execReady = true; processAppeal(p, curDay()); } if (inmates.includes(p)) { p.execTrip = null; p.escortHome = true; p.redo = true; } guards.forEach(g => { if (g.target === p && g.st === 'attend') { g.st = 'idle'; g.target = null; } }); break; }
     case 'appeal': p.status = 'At their appeal hearing'; if ((t.left -= gm) <= 0) { p.appealTrip = null; p.escortHome = true; p.redo = true; const a = p.rec.appeal; if (a) { a.hearing = null; a.next = Math.min(a.next, curDay()); processAppeal(p, curDay()); } } break;
     case 'doctor': p.status = doctors.length ? 'Waiting for the doctor' : 'Sick — no doctor to treat them'; break;
     case 'eat':
@@ -177,7 +184,7 @@ function scanDoors() {
   for (const r of validRooms(R.CELL)) {
     const occ = inmates.filter(p => p.processed !== false && r.beds.includes(p.home));
     const lockTime = occ.length > 0 && occ.every(p => ['Sleep', 'Lockup'].includes(actOf(p)));
-    const want = lockTime || occ.some(p => confined(p) || (p.rec.cls === 'DeathRow' && !p.appealTrip));
+    const want = lockTime || occ.some(p => confined(p) || (p.rec.cls === 'DeathRow' && !p.appealTrip && !p.execTrip));
     for (const d of r.doors) {
       if (S.doorT[d] !== 2) continue;
       const allIn = occ.length > 0 && occ.every(p => r.tiles.includes(tileOf(p)) && !p.path.length);
@@ -193,6 +200,7 @@ function scanDoors() {
   for (const [d, until] of unlockReq) { if (S.tmin > until || !S.locked[d]) unlockReq.delete(d); else doorWant.set(d, 'unlock'); }
 }
 function updateGuard(g, dt) {
+  if (g.st === 'attend') { const p = g.target; if (!p || !inmates.includes(p) || !p.execTrip) { g.st = 'idle'; g.target = null; } else { g.status = g.path.length ? `Escorting ${p.name} to the execution room` : 'Present at an execution'; return; } }
   if (g.hurt) { if (S.tmin > g.hurt) g.hurt = null; else { g.status = 'Injured — recovering'; g.path = []; return; } }
   if (g.st === 'respond') return updateResponder(g, dt);
   if (g.st === 'escort') return updateEscort(g, dt);
