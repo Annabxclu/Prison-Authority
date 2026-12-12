@@ -146,6 +146,7 @@ function drawPerson(c, a, now) {
   c.restore();
 }
 function drawBubble(c, a) {
+  if (a.doorWait && now - a.doorWait < 300) { const x = a.x + 10, y = a.y - 22; c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); c.beginPath(); c.moveTo(x - 6, y + 5); c.lineTo(x - 10, y + 12); c.lineTo(x - 1, y + 8); c.fill(); c.strokeStyle = '#b8860b'; c.fillStyle = '#d9a520'; c.lineWidth = 2; c.beginPath(); c.arc(x - 2.5, y, 3, 0, 7); c.stroke(); c.fillRect(x, y - 1, 6, 2); c.fillRect(x + 3.5, y + 1, 1.6, 2.5); return; }
   if (!a.bubble) return; const x = a.x + 10, y = a.y - 22;
   c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); c.beginPath(); c.moveTo(x - 6, y + 5); c.lineTo(x - 10, y + 12); c.lineTo(x - 1, y + 8); c.fill();
   c.strokeStyle = '#333'; c.fillStyle = '#333'; c.lineWidth = 1.6;

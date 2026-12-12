@@ -20,7 +20,7 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = 
 const WALLS = [null, { n: 'Brick wall', c: 100 }, { n: 'Fence', c: 40 }];
 const DOORS = [null,
   { n: 'Door', c: 200, inmates: true, d: 'Anyone can use it' },
-  { n: 'Jail door', c: 350, inmates: true, d: 'Barred door for cells' },
+  { n: 'Jail door', c: 350, inmates: true, d: 'Barred door — a guard must open it for inmates' },
   { n: 'Staff door', c: 250, inmates: false, d: 'Inmates can\'t pass' },
   { n: 'Gate', c: 150, inmates: true, d: 'For fences' },
   { n: 'Staff gate', c: 250, inmates: false, d: 'Fence gate inmates can\'t pass' }

@@ -54,7 +54,7 @@ function render(now) {
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) ctx.drawImage(chunk(cx, cy).cv, cx * CH * T, cy * CH * T);
   const c = ctx, people = agents();
   const tx0 = Math.floor(wx0 / T) - 1, ty0 = Math.floor(wy0 / T) - 1, tx1 = Math.ceil(wx1 / T) + 1, ty1 = Math.ceil(wy1 / T) + 1;
-  for (const i of doorTiles) { const x = i % COLS, y = (i - x) / COLS; if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue; const p = center(i); const open = S.doorS[i] === 2 && !S.locked[i] && people.some(a => Math.abs(a.x - p.x) < T * 1.05 && Math.abs(a.y - p.y) < T * 1.05); drawDoor(c, i, x * T, y * T, open); }
+  for (const i of doorTiles) { const x = i % COLS, y = (i - x) / COLS; if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue; const p = center(i); const open = S.doorS[i] === 2 && !S.locked[i] && (S.doorT[i] === 2 && guards.length ? jailHeld(i) || people.some(a => a.kind !== 'inmate' && Math.abs(a.x - p.x) < T * 1.05 && Math.abs(a.y - p.y) < T * 1.05) : people.some(a => Math.abs(a.x - p.x) < T * 1.05 && Math.abs(a.y - p.y) < T * 1.05)); drawDoor(c, i, x * T, y * T, open); }
   for (const j of S.jobs) if (j.prog > 0) { const x = (j.i % COLS) * T, y = Math.floor(j.i / COLS) * T; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x + 3, y - 6, T - 6, 5); c.fillStyle = '#f5c518'; c.fillRect(x + 3, y - 6, (T - 6) * j.prog, 5); }
   { const strong = tool === 'area'; c.lineWidth = strong ? 3 : 2;
     for (let y = Math.max(0, ty0); y <= Math.min(ROWS - 1, ty1); y++) for (let x = Math.max(0, tx0); x <= Math.min(COLS - 1, tx1); x++) {

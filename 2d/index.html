@@ -187,7 +187,7 @@ button,.dock,.top,.sheet,.info,select,input,#mini{touch-action:manipulation}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 14:37 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 12 20:09 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -214,7 +214,7 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = 
 const WALLS = [null, { n: 'Brick wall', c: 100 }, { n: 'Fence', c: 40 }];
 const DOORS = [null,
   { n: 'Door', c: 200, inmates: true, d: 'Anyone can use it' },
-  { n: 'Jail door', c: 350, inmates: true, d: 'Barred door for cells' },
+  { n: 'Jail door', c: 350, inmates: true, d: 'Barred door — a guard must open it for inmates' },
   { n: 'Staff door', c: 250, inmates: false, d: 'Inmates can\'t pass' },
   { n: 'Gate', c: 150, inmates: true, d: 'For fences' },
   { n: 'Staff gate', c: 250, inmates: false, d: 'Fence gate inmates can\'t pass' }
@@ -629,6 +629,7 @@ function drawPerson(c, a, now) {
   c.restore();
 }
 function drawBubble(c, a) {
+  if (a.doorWait && now - a.doorWait < 300) { const x = a.x + 10, y = a.y - 22; c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); c.beginPath(); c.moveTo(x - 6, y + 5); c.lineTo(x - 10, y + 12); c.lineTo(x - 1, y + 8); c.fill(); c.strokeStyle = '#b8860b'; c.fillStyle = '#d9a520'; c.lineWidth = 2; c.beginPath(); c.arc(x - 2.5, y, 3, 0, 7); c.stroke(); c.fillRect(x, y - 1, 6, 2); c.fillRect(x + 3.5, y + 1, 1.6, 2.5); return; }
   if (!a.bubble) return; const x = a.x + 10, y = a.y - 22;
   c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); c.beginPath(); c.moveTo(x - 6, y + 5); c.lineTo(x - 10, y + 12); c.lineTo(x - 1, y + 8); c.fill();
   c.strokeStyle = '#333'; c.fillStyle = '#333'; c.lineWidth = 1.6;
@@ -725,7 +726,7 @@ function render(now) {
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) ctx.drawImage(chunk(cx, cy).cv, cx * CH * T, cy * CH * T);
   const c = ctx, people = agents();
   const tx0 = Math.floor(wx0 / T) - 1, ty0 = Math.floor(wy0 / T) - 1, tx1 = Math.ceil(wx1 / T) + 1, ty1 = Math.ceil(wy1 / T) + 1;
-  for (const i of doorTiles) { const x = i % COLS, y = (i - x) / COLS; if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue; const p = center(i); const open = S.doorS[i] === 2 && !S.locked[i] && people.some(a => Math.abs(a.x - p.x) < T * 1.05 && Math.abs(a.y - p.y) < T * 1.05); drawDoor(c, i, x * T, y * T, open); }
+  for (const i of doorTiles) { const x = i % COLS, y = (i - x) / COLS; if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue; const p = center(i); const open = S.doorS[i] === 2 && !S.locked[i] && (S.doorT[i] === 2 && guards.length ? jailHeld(i) || people.some(a => a.kind !== 'inmate' && Math.abs(a.x - p.x) < T * 1.05 && Math.abs(a.y - p.y) < T * 1.05) : people.some(a => Math.abs(a.x - p.x) < T * 1.05 && Math.abs(a.y - p.y) < T * 1.05)); drawDoor(c, i, x * T, y * T, open); }
   for (const j of S.jobs) if (j.prog > 0) { const x = (j.i % COLS) * T, y = Math.floor(j.i / COLS) * T; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x + 3, y - 6, T - 6, 5); c.fillStyle = '#f5c518'; c.fillRect(x + 3, y - 6, (T - 6) * j.prog, 5); }
   { const strong = tool === 'area'; c.lineWidth = strong ? 3 : 2;
     for (let y = Math.max(0, ty0); y <= Math.min(ROWS - 1, ty1); y++) for (let x = Math.max(0, tx0); x <= Math.min(COLS - 1, tx1); x++) {
@@ -835,6 +836,7 @@ function goTo(a, goal, jitter, who) {
 function nudge(a) { const t = tileOf(a), x = t % COLS, y = (t - x) / COLS; for (const [dx, dy] of DIRS) if (inb(x + dx, y + dy) && !blocked(I(x + dx, y + dy), 'staff')) { const c = center(I(x + dx, y + dy)); a.x = c.x; a.y = c.y; a.path = []; return; } }
 function onBuilt(i) { if (blocked(i, 'staff')) for (const a of agents()) if (tileOf(a) === i) nudge(a); }
 function move(a, dt, sp) {
+  if (a.kind === 'inmate' && jailGate(a)) { a.moving = false; return; }
   let left = sp * T * dt; const moving = a.path.length > 0;
   while (left > 0 && a.path.length) { const t = a.path[0], dx = t.x - a.x, dy = t.y - a.y, d = Math.hypot(dx, dy); if (d > .01) a.dir = Math.atan2(dy, dx); if (d <= left) { a.x = t.x; a.y = t.y; a.path.shift(); left -= d; } else { a.x += dx / d * left; a.y += dy / d * left; left = 0; } }
   a.moving = moving; if (moving) a.phase += dt * sp * 4.2;
@@ -1203,6 +1205,7 @@ function updateGuard(g, dt) {
   if (g.st === 'attend') { const p = g.target; if (!p || !inmates.includes(p) || !p.execTrip) { g.st = 'idle'; g.target = null; } else { g.status = g.path.length ? `Escorting ${p.name} to the execution room` : 'Present at an execution'; return; } }
   if (g.hurt) { if (S.tmin > g.hurt) g.hurt = null; else { g.status = 'Injured — recovering'; g.path = []; return; } }
   if (g.st === 'toBody' || g.st === 'carryBody') return updateBodyGuard(g);
+  if (g.st === 'toJail' || g.st === 'jailKeys') return updateJailGuard(g, dt);
   if (g.st === 'respond') return updateResponder(g, dt);
   if (g.st === 'escort') return updateEscort(g, dt);
   if ((g.st === 'toShake' || g.st === 'shake') && updateShakeGuard(g, dt)) return;
@@ -1211,6 +1214,7 @@ function updateGuard(g, dt) {
   if (g.st === 'keys') { g.t -= dt; if (g.t <= 0) { S.locked[g.door] = g.doorAct === 'lock' ? 1 : 0; doorWant.delete(g.door); g.st = 'idle'; g.door = null; markDirty(); } return; }
   const waiting = inmates.find(p => p.processed === false && p.intake === 'waiting' && !p.path.length && !guards.some(o => o.target === p));
   if (waiting) { for (const n of nbrs(tileOf(waiting))) if (!blocked(n, 'staff') && goTo(g, n)) { g.st = 'toSearch'; g.target = waiting; g.status = `Going to search ${waiting.name}`; return; } }
+  if (guardJailJob(g)) return;
   if (guardBodyJob(g)) return;
   const esc = needEscort(); if (esc) { g.st = 'escort'; g.target = esc; g.repath = 0; g.status = `Going to escort ${esc.name}`; return; }
   for (const [d, a] of doorWant) {
@@ -3152,6 +3156,38 @@ function killStaff(p, g) {
   toastFn(`Murder: guard ${g.name} was killed by ${p.name}. $15,000 penalty — hire a replacement in Staff`); alarm(p);
 }
 
+/* ================= Jail doors: inmates wait, a guard comes and opens them ================= */
+const jailOpen = new Map(), jailReq = new Map();
+const jailHeld = d => (jailOpen.get(d) || 0) > now;
+const doorAt = pt => Math.floor(pt.y / T) * COLS + Math.floor(pt.x / T);
+function guardNear(d, r) { const c = center(d); return guards.some(g => !g.hurt && Math.hypot(g.x - c.x, g.y - c.y) < T * r); }
+// called from move(): true = this inmate must stop and wait at a closed jail door
+function jailGate(a) {
+  if (a.kind !== 'inmate' || !a.path.length || !guards.length) return false;
+  const pt = a.path[0], d = doorAt(pt); if (S.doorT[d] !== 2 || S.doorS[d] !== 2 || tileOf(a) === d) return false;
+  if (jailHeld(d)) { jailOpen.set(d, Math.max(jailOpen.get(d), now + 2500)); return false; }
+  if (guardNear(d, 1.6)) { jailOpen.set(d, now + 3500); jailReq.delete(d); return false; }   // a guard is right there (e.g. escorting)
+  const q = jailReq.get(d); if (q) q.last = now; else jailReq.set(d, { first: now, last: now });
+  a.doorWait = now; return true;
+}
+function guardJailJob(g) {
+  for (const [d, q] of jailReq) if (now - q.last > 4000 || jailHeld(d)) jailReq.delete(d);
+  const list = [...jailReq.entries()].filter(([d]) => !guards.some(o => o.st === 'toJail' && o.jdoor === d)).sort((x, y) => x[1].first - y[1].first);
+  for (const [d] of list) {
+    const spots = nbrs(d).filter(n => !blocked(n, 'staff')).sort((x, y) => Math.hypot(center(x).x - g.x, center(x).y - g.y) - Math.hypot(center(y).x - g.x, center(y).y - g.y));
+    for (const s of spots) if (goTo(g, s)) { g.st = 'toJail'; g.jdoor = d; g.status = 'Going to open a jail door'; return true; }
+  }
+  return false;
+}
+function updateJailGuard(g, dt) {
+  const d = g.jdoor;
+  if (!jailReq.has(d) || jailHeld(d)) { g.st = 'idle'; g.jdoor = null; return; }
+  if (g.path.length) return;
+  if (g.st === 'toJail') { g.st = 'jailKeys'; g.t = .7; g.dir = Math.atan2(center(d).y - g.y, center(d).x - g.x); g.status = 'Opening a jail door'; return; }
+  g.t -= dt; if (g.t > 0) return;
+  jailOpen.set(d, now + 4500); jailReq.delete(d); g.st = 'idle'; g.jdoor = null; g.next = now + 1500;
+}
+
 /* ================= Saving: Claude account, Firebase account, or this browser ================= */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const timeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
@@ -3409,7 +3445,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 12 14:37 UTC</p>
+    <p class="mut small">Version: Dec 12 20:09 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
@@ -3428,7 +3464,7 @@ async function menuAction(a) {
   $('#titleBody').innerHTML = '<p class="mut">Connecting…</p>'; $('#title').classList.add('show');
   await Store.init(); showTitle();
 })();
-window.__pa = { expandMap, lookAt, get bodies() { return bodyList(); }, get examiner() { return examiner; }, get visitors() { return visitors; }, get COLS() { return COLS; }, get ROWS() { return ROWS; }, planFloor, paintZone, setTplRot: r => { tplRot = r; }, TEMPLATES, tplAt, placeTemplate, planObj, OK, get servings() { return S.servings; }, toScreen: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cam.x + x * cam.s, y: r.top + cam.y + y * cam.s }; }, get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
+window.__pa = { expandMap, lookAt, jailReq, jailOpen, get bodies() { return bodyList(); }, get examiner() { return examiner; }, get visitors() { return visitors; }, get COLS() { return COLS; }, get ROWS() { return ROWS; }, planFloor, paintZone, setTplRot: r => { tplRot = r; }, TEMPLATES, tplAt, placeTemplate, planObj, OK, get servings() { return S.servings; }, toScreen: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cam.x + x * cam.s, y: r.top + cam.y + y * cam.s }; }, get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
 
 
 }
