@@ -1,5 +1,5 @@
 /* ================= Jail doors: inmates wait, a guard comes and opens them ================= */
-const jailOpen = new Map(), jailReq = new Map();
+const jailOpen = new Map(), jailReq = new Map(); let cellDayOpen = new Set();
 const jailHeld = d => (jailOpen.get(d) || 0) > now;
 const doorAt = pt => Math.floor(pt.y / T) * COLS + Math.floor(pt.x / T);
 function guardNear(d, r) { const c = center(d); return guards.some(g => !g.hurt && Math.hypot(g.x - c.x, g.y - c.y) < T * r); }
@@ -7,6 +7,7 @@ function guardNear(d, r) { const c = center(d); return guards.some(g => !g.hurt 
 function jailGate(a) {
   if (a.kind !== 'inmate' || !a.path.length || !guards.length) return false;
   const pt = a.path[0], d = doorAt(pt); if (S.doorT[d] !== 2 || S.doorS[d] !== 2 || tileOf(a) === d) return false;
+  if (cellDayOpen.has(d) && !S.locked[d]) return false;   // cells stand open during the day
   if (jailHeld(d)) { jailOpen.set(d, Math.max(jailOpen.get(d), now + 2500)); return false; }
   if (guardNear(d, 1.6)) { jailOpen.set(d, now + 3500); jailReq.delete(d); return false; }   // a guard is right there (e.g. escorting)
   const q = jailReq.get(d); if (q) q.last = now; else jailReq.set(d, { first: now, last: now });

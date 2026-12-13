@@ -189,11 +189,13 @@ function updateInmateLife(p, gm, hourChanged) {
 /* ---------- Guards: intake searches, cell doors, patrols ---------- */
 let doorWant = new Map(), doorScan = 0; const unlockReq = new Map();
 function scanDoors() {
-  doorWant = new Map();
+  doorWant = new Map(); cellDayOpen = new Set();
   for (const r of validRooms(R.CELL)) {
     const occ = inmates.filter(p => p.processed !== false && r.beds.includes(p.home));
     const lockTime = occ.length > 0 && occ.every(p => ['Sleep', 'Lockup'].includes(actOf(p)));
     const want = lockTime || occ.some(p => confined(p) || (p.rec.cls === 'DeathRow' && !p.appealTrip && !p.execTrip));
+    const dayAct = occ.length ? null : S.regime[hourNow()];
+    if (!want && !(dayAct && ['Sleep', 'Lockup'].includes(dayAct)) && !occ.some(p => ['Sleep', 'Lockup'].includes(actOf(p)))) for (const d of r.doors) if (S.doorT[d] === 2 && !S.locked[d]) cellDayOpen.add(d);
     for (const d of r.doors) {
       if (S.doorT[d] !== 2) continue;
       const allIn = occ.length > 0 && occ.every(p => r.tiles.includes(tileOf(p)) && !p.path.length);
