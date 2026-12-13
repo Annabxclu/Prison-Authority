@@ -147,7 +147,7 @@ function updateInmate(p, gm, hourChanged) {
     else { if (!p.path.length && !goTo(p, p.home, true, 'staff')) done(); else { p.wait = Math.hypot(e.g.x - p.x, e.g.y - p.y) > 2.2 * T; p.status = `Being escorted to their cell by ${e.g.name}`; p.bubble = null; updateNeeds(p, gm); return; } }
   }
   if (updateIncidentInmate(p, gm)) { updateNeeds(p, gm); return; }
-  if (p.escort) { updateNeeds(p, gm); if (p.escort.walking && !p.path.length) { p.escort = null; p.redo = true; guards.forEach(g => { if (g.target === p) { g.st = 'idle'; g.target = null; } }); } else if (!p.escort.walking) { p.status = guards.length ? 'Waiting for a guard to escort them to solitary' : 'Walking to solitary (no guards)'; if (!guards.length) { p.escort.walking = true; goTo(p, p.sol, false, 'staff'); } } return; }
+  if (p.escort) { updateNeeds(p, gm); if (p.escort.walking && !p.path.length) { p.escort = null; p.redo = true; guards.forEach(g => { if (g.target === p) { g.st = 'idle'; g.target = null; } }); } else if (!p.escort.walking) { p.status = guards.length ? (p.escort.why === 'area' ? 'In the wrong security area — waiting for a guard to escort them back' : 'Waiting for a guard to escort them to solitary') : 'Walking to solitary (no guards)'; if (!guards.length) { p.escort.walking = true; goTo(p, p.sol, false, 'staff'); } } return; }
   updateInmateLife(p, gm, hourChanged);
 }
 

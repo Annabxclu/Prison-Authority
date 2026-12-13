@@ -57,6 +57,7 @@ function decide(p) {
     if (r && r.tiles.includes(p.sol)) { if (act === 'Eat' && p.n.hunger < 80) { p.n.hunger = 95; } p.n.bladder = Math.max(p.n.bladder, 60); return setTask(p, { kind: act === 'Sleep' ? 'sleep' : 'idle', tile: act === 'Sleep' ? tileOf(p) : (randFree(r.tiles) ?? tileOf(p)), label: 'In solitary confinement', dur: 30, jitter: act !== 'Sleep' }); }
     p.task = null; p.path = []; p.escort = { walking: false }; p.status = 'Waiting for a guard to escort them to solitary'; return;
   }
+  if (wrongArea(p)) { p.task = null; p.path = []; p.working = false; if (!guards.length) { p.escortHome = true; return setTask(p, { kind: 'idle', tile: inCell(p), label: 'Going back to their own area', dur: 5 }); } p.escort = { walking: false, to: inCell(p), why: 'area' }; p.status = 'In the wrong security area — waiting for a guard to escort them back'; p.bubble = '!'; return; }
   if (p.home == null) { p.task = null; const hold = validRooms(R.RECEPTION).concat(validRooms(2)); p.status = `Waiting for a ${CLS_L[p.rec.cls].toLowerCase()} bed`; p.bubble = '?'; p.forcedBubble = true; const t = hold.length ? randFree(hold[0].tiles) : null; return t != null && goTo(p, t, true); }
   const dr = p.rec.cls === 'DeathRow';
   if (dr && p.execTrip) {

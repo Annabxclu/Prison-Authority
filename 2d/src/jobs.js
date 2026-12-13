@@ -14,7 +14,7 @@ function jobSpots(j) {
   return J.room === 4 ? Math.min(n, validRooms(4).length * 2) : n;
 }
 const jobWorkers = j => inmates.filter(p => p.rec && p.rec.job === j && !p.leaving);
-function jobEligible(p, j) { const J = JOBS[j], r = p.rec; return housed(p) && p.home != null && J.elig.includes(r.cls) && r.beh >= J.minBeh && !p.sol && !(r.pun || []).some(x => x.until > S.tmin && (x.s === 'Solitary' || x.s === 'Cell lockdown')); }
+function jobEligible(p, j) { const J = JOBS[j], r = p.rec; return housed(p) && p.home != null && J.elig.includes(r.cls) && (!J.room || validRooms(J.room).some(x => roomForCls(x, r.cls))) && r.beh >= J.minBeh && !p.sol && !(r.pun || []).some(x => x.until > S.tmin && (x.s === 'Solitary' || x.s === 'Cell lockdown')); }
 function fillJobs() {
   for (const j of JOB_NAMES) {
     if (!jobOpen(j)) { jobWorkers(j).forEach(p => leaveJob(p, 'The job was closed')); continue; }
@@ -37,7 +37,7 @@ function workTask(p) {
     if (t == null) return free(p);
     return setTask(p, { kind: 'work', tile: t, label: 'Working: cleaning', dur: 25, jitter: true });
   }
-  const rs = validRooms(J.room); if (!rs.length) return free(p);
+  const all = validRooms(J.room), rs = all.filter(r => roomForCls(r, p.rec.cls)); if (!rs.length) { if (all.length) leaveJob(p, 'No workplace in their security area'); return free(p); }
   const objs = rs.flatMap(r => J.obj.flatMap(k => objTiles([r], k)));
   const spots = objs.flatMap(o => nbrs(o).filter(n => rs.some(r => r.tiles.includes(n)) && !blocked(n, 'staff') && !taken(n, p)));
   if (!spots.length) return free(p);
@@ -106,3 +106,7 @@ document.addEventListener('click', e => {
   if (b.dataset.jquit) { if (selected && selected.rec) { leaveJob(selected, 'Removed by the warden'); infoKey = ''; showInfo(); markDirty(); } return; }
   openJobs();
 });
+
+// a room painted for another security class (Areas tool) is off-limits to this class
+function roomForCls(r, cls) { const a = areaSec(r); return !a || CLS[a - 2] === cls; }
+function wrongArea(p) { if (!p.rec || p.home == null || p.escort) return false; const v = S.acc[tileOf(p)]; return v >= 2 && CLS[v - 2] !== p.rec.cls; }

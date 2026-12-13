@@ -187,7 +187,7 @@ button,.dock,.top,.sheet,.info,select,input,#mini{touch-action:manipulation}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 13 01:55 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 13 02:05 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -943,7 +943,7 @@ function updateInmate(p, gm, hourChanged) {
     else { if (!p.path.length && !goTo(p, p.home, true, 'staff')) done(); else { p.wait = Math.hypot(e.g.x - p.x, e.g.y - p.y) > 2.2 * T; p.status = `Being escorted to their cell by ${e.g.name}`; p.bubble = null; updateNeeds(p, gm); return; } }
   }
   if (updateIncidentInmate(p, gm)) { updateNeeds(p, gm); return; }
-  if (p.escort) { updateNeeds(p, gm); if (p.escort.walking && !p.path.length) { p.escort = null; p.redo = true; guards.forEach(g => { if (g.target === p) { g.st = 'idle'; g.target = null; } }); } else if (!p.escort.walking) { p.status = guards.length ? 'Waiting for a guard to escort them to solitary' : 'Walking to solitary (no guards)'; if (!guards.length) { p.escort.walking = true; goTo(p, p.sol, false, 'staff'); } } return; }
+  if (p.escort) { updateNeeds(p, gm); if (p.escort.walking && !p.path.length) { p.escort = null; p.redo = true; guards.forEach(g => { if (g.target === p) { g.st = 'idle'; g.target = null; } }); } else if (!p.escort.walking) { p.status = guards.length ? (p.escort.why === 'area' ? 'In the wrong security area — waiting for a guard to escort them back' : 'Waiting for a guard to escort them to solitary') : 'Walking to solitary (no guards)'; if (!guards.length) { p.escort.walking = true; goTo(p, p.sol, false, 'staff'); } } return; }
   updateInmateLife(p, gm, hourChanged);
 }
 
@@ -1049,6 +1049,7 @@ function decide(p) {
     if (r && r.tiles.includes(p.sol)) { if (act === 'Eat' && p.n.hunger < 80) { p.n.hunger = 95; } p.n.bladder = Math.max(p.n.bladder, 60); return setTask(p, { kind: act === 'Sleep' ? 'sleep' : 'idle', tile: act === 'Sleep' ? tileOf(p) : (randFree(r.tiles) ?? tileOf(p)), label: 'In solitary confinement', dur: 30, jitter: act !== 'Sleep' }); }
     p.task = null; p.path = []; p.escort = { walking: false }; p.status = 'Waiting for a guard to escort them to solitary'; return;
   }
+  if (wrongArea(p)) { p.task = null; p.path = []; p.working = false; if (!guards.length) { p.escortHome = true; return setTask(p, { kind: 'idle', tile: inCell(p), label: 'Going back to their own area', dur: 5 }); } p.escort = { walking: false, to: inCell(p), why: 'area' }; p.status = 'In the wrong security area — waiting for a guard to escort them back'; p.bubble = '!'; return; }
   if (p.home == null) { p.task = null; const hold = validRooms(R.RECEPTION).concat(validRooms(2)); p.status = `Waiting for a ${CLS_L[p.rec.cls].toLowerCase()} bed`; p.bubble = '?'; p.forcedBubble = true; const t = hold.length ? randFree(hold[0].tiles) : null; return t != null && goTo(p, t, true); }
   const dr = p.rec.cls === 'DeathRow';
   if (dr && p.execTrip) {
@@ -1692,10 +1693,11 @@ function updateEscort(g, dt) {
   const p = g.target; if (!p || !inmates.includes(p) || !p.escort) { g.st = 'idle'; g.target = null; return; }
   if (p.escort.walking) {
     if (now > (g.repath || 0)) { g.repath = now + 600; const n = tileOf(p); if (Math.hypot(p.x - g.x, p.y - g.y) > T * 1.5) goTo(g, n); }
-    g.status = `Escorting ${p.name} to solitary`; return;
+    g.status = p.escort.why === 'area' ? `Escorting ${p.name} back to their own area` : `Escorting ${p.name} to solitary`; return;
   }
   if (Math.hypot(p.x - g.x, p.y - g.y) < T * 1.6) {
     g.path = []; p.escort.walking = true;
+    if (p.escort.why === 'area') { if (!goTo(p, p.escort.to ?? p.home, false, 'staff')) { p.escort = null; p.escortHome = true; p.redo = true; g.st = 'idle'; g.target = null; return; } p.status = `Being escorted back to their area by ${g.name}`; return; }
     if (!goTo(p, p.sol, false, 'staff')) { p.escort = null; g.st = 'idle'; g.target = null; p.sol = null; liftPunishment(p, 'Solitary'); punish(p, 'Cell lockdown', 24, 'no way to reach solitary'); return; }
     p.status = `Being escorted to solitary by ${g.name}`;
   } else if (now > (g.repath || 0)) { g.repath = now + 900; goTo(g, tileOf(p)) || (() => { const n = nbrs(tileOf(p)).find(t => !blocked(t, 'staff')); if (n != null) goTo(g, n); })(); }
@@ -2869,7 +2871,7 @@ function jobSpots(j) {
   return J.room === 4 ? Math.min(n, validRooms(4).length * 2) : n;
 }
 const jobWorkers = j => inmates.filter(p => p.rec && p.rec.job === j && !p.leaving);
-function jobEligible(p, j) { const J = JOBS[j], r = p.rec; return housed(p) && p.home != null && J.elig.includes(r.cls) && r.beh >= J.minBeh && !p.sol && !(r.pun || []).some(x => x.until > S.tmin && (x.s === 'Solitary' || x.s === 'Cell lockdown')); }
+function jobEligible(p, j) { const J = JOBS[j], r = p.rec; return housed(p) && p.home != null && J.elig.includes(r.cls) && (!J.room || validRooms(J.room).some(x => roomForCls(x, r.cls))) && r.beh >= J.minBeh && !p.sol && !(r.pun || []).some(x => x.until > S.tmin && (x.s === 'Solitary' || x.s === 'Cell lockdown')); }
 function fillJobs() {
   for (const j of JOB_NAMES) {
     if (!jobOpen(j)) { jobWorkers(j).forEach(p => leaveJob(p, 'The job was closed')); continue; }
@@ -2892,7 +2894,7 @@ function workTask(p) {
     if (t == null) return free(p);
     return setTask(p, { kind: 'work', tile: t, label: 'Working: cleaning', dur: 25, jitter: true });
   }
-  const rs = validRooms(J.room); if (!rs.length) return free(p);
+  const all = validRooms(J.room), rs = all.filter(r => roomForCls(r, p.rec.cls)); if (!rs.length) { if (all.length) leaveJob(p, 'No workplace in their security area'); return free(p); }
   const objs = rs.flatMap(r => J.obj.flatMap(k => objTiles([r], k)));
   const spots = objs.flatMap(o => nbrs(o).filter(n => rs.some(r => r.tiles.includes(n)) && !blocked(n, 'staff') && !taken(n, p)));
   if (!spots.length) return free(p);
@@ -2961,6 +2963,10 @@ document.addEventListener('click', e => {
   if (b.dataset.jquit) { if (selected && selected.rec) { leaveJob(selected, 'Removed by the warden'); infoKey = ''; showInfo(); markDirty(); } return; }
   openJobs();
 });
+
+// a room painted for another security class (Areas tool) is off-limits to this class
+function roomForCls(r, cls) { const a = areaSec(r); return !a || CLS[a - 2] === cls; }
+function wrongArea(p) { if (!p.rec || p.home == null || p.escort) return false; const v = S.acc[tileOf(p)]; return v >= 2 && CLS[v - 2] !== p.rec.cls; }
 
 /* ================= Staff posts: choose which room each staff member works in ================= */
 const POST_ROOMS = { cook: [4], doctor: [10], teacher: [9, 8], psychologist: [9], psychiatrist: [9], guard: 'any' };
@@ -3448,7 +3454,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 13 01:55 UTC</p>
+    <p class="mut small">Version: Dec 13 02:05 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
