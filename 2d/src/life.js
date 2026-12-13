@@ -46,6 +46,8 @@ function setTask(p, t) {
   if ((solRoom || trapped || p.escortHome || t.who === 'staff') && t.tile != null) { if (goTo(p, t.tile, !!t.jitter, 'staff')) { p.escortHome = false; return true; } }
   if (t.tile != null && !goTo(p, t.tile, !!t.jitter)) { const keyPath = astar(tileOf(p), t.tile, 'inmateKey');
     if (keyPath) { for (const i of keyPath) if (S.locked[i]) unlockReq.set(i, S.tmin + 30); p.task = { kind: 'stuck', until: S.tmin + 2 }; p.status = 'Waiting for a guard to unlock a door'; p.bubble = null; return true; }
+    else if (p.home != null && (homeRoom(p) || { tiles: [] }).tiles.includes(tileOf(p))) { p.task = { kind: 'stuck', until: S.tmin + 20 }; p.status = 'Can\'t get there from their cell — staying put (check doors and areas)'; p.bubble = null; p.forcedBubble = false; return false; }
+    else if (p.home != null && guards.length && !p.escort && astar(tileOf(p), p.home, 'staff')) { p.task = null; p.path = []; p.escort = { walking: false, to: inCell(p), why: 'area' }; p.status = 'Can\'t find a way — waiting for a guard to escort them back to their cell'; p.bubble = '!'; p.forcedBubble = false; return false; }
     else { p.task = { kind: 'stuck', until: S.tmin + 8 }; p.status = 'Can\'t find a way there — check doors and walls'; } p.bubble = '?'; p.forcedBubble = true; return false; }
   return true;
 }

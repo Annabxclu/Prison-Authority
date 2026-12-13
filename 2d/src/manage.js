@@ -361,11 +361,11 @@ function updateEscort(g, dt) {
   const p = g.target; if (!p || !inmates.includes(p) || !p.escort) { g.st = 'idle'; g.target = null; return; }
   if (p.escort.walking) {
     if (now > (g.repath || 0)) { g.repath = now + 600; const n = tileOf(p); if (Math.hypot(p.x - g.x, p.y - g.y) > T * 1.5) goTo(g, n); }
-    g.status = p.escort.why === 'area' ? `Escorting ${p.name} back to their own area` : `Escorting ${p.name} to solitary`; return;
+    g.status = p.escort.why === 'area' ? `Escorting ${p.name} back to their cell` : `Escorting ${p.name} to solitary`; return;
   }
   if (Math.hypot(p.x - g.x, p.y - g.y) < T * 1.6) {
     g.path = []; p.escort.walking = true;
-    if (p.escort.why === 'area') { if (!goTo(p, p.escort.to ?? p.home, false, 'staff')) { p.escort = null; p.escortHome = true; p.redo = true; g.st = 'idle'; g.target = null; return; } p.status = `Being escorted back to their area by ${g.name}`; return; }
+    if (p.escort.why === 'area') { if (!goTo(p, p.escort.to ?? p.home, false, 'staff')) { p.escort = null; p.escortHome = true; p.redo = true; g.st = 'idle'; g.target = null; return; } p.status = `Being escorted back to their cell by ${g.name}`; return; }
     if (!goTo(p, p.sol, false, 'staff')) { p.escort = null; g.st = 'idle'; g.target = null; p.sol = null; liftPunishment(p, 'Solitary'); punish(p, 'Cell lockdown', 24, 'no way to reach solitary'); return; }
     p.status = `Being escorted to solitary by ${g.name}`;
   } else if (now > (g.repath || 0)) { g.repath = now + 900; goTo(g, tileOf(p)) || (() => { const n = nbrs(tileOf(p)).find(t => !blocked(t, 'staff')); if (n != null) goTo(g, n); })(); }

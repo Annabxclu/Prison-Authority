@@ -35,13 +35,16 @@ function workTask(p) {
   if (!J.room) {
     const rs = rooms4(R.CANTEEN).concat(rooms4(R.SHOWERS), rooms4(R.COMMON), rooms4(R.RECEPTION)); const t = rs.length ? randFree(pick(rs).tiles) : null;
     if (t == null) return free(p);
-    return setTask(p, { kind: 'work', tile: t, label: 'Working: cleaning', dur: 25, jitter: true });
+    return workGo(p, { kind: 'work', tile: t, label: 'Working: cleaning', dur: 25, jitter: true });
   }
   const all = validRooms(J.room), rs = all.filter(r => roomForCls(r, p.rec.cls)); if (!rs.length) { if (all.length) leaveJob(p, 'No workplace in their security area'); return free(p); }
   const objs = rs.flatMap(r => J.obj.flatMap(k => objTiles([r], k)));
   const spots = objs.flatMap(o => nbrs(o).filter(n => rs.some(r => r.tiles.includes(n)) && !blocked(n, 'staff') && !taken(n, p)));
   if (!spots.length) return free(p);
-  return setTask(p, { kind: 'work', tile: pick(spots), label: `Working: ${j.toLowerCase()}`, dur: 30, who: J.room === 4 ? 'staff' : undefined });
+  // try the reachable spots first; inmates go by staff routes into kitchens
+  const order = spots.sort(() => Math.random() - .5).slice(0, 4);
+  for (const s of order) { const t = { kind: 'work', tile: s, label: `Working: ${j.toLowerCase()}`, dur: 30, who: J.room === 4 ? 'staff' : undefined }; if (reachWork(p, t)) return workGo(p, t); }
+  return workFail(p);
 }
 function updateWork(p, gm) {
   const j = p.rec.job; if (!j) { p.redo = true; return; }
@@ -110,3 +113,15 @@ document.addEventListener('click', e => {
 // a room painted for another security class (Areas tool) is off-limits to this class
 function roomForCls(r, cls) { const a = areaSec(r); return !a || CLS[a - 2] === cls; }
 function wrongArea(p) { if (!p.rec || p.home == null || p.escort) return false; const v = S.acc[tileOf(p)]; return v >= 2 && CLS[v - 2] !== p.rec.cls; }
+
+// work trips: never leave a worker stuck with a '?' — if the workplace can't be reached, they take free time instead
+function reachWork(p, t) { const from = tileOf(p); pathCls = p.rec.cls; return t.who === 'staff' ? !!astar(from, t.tile, 'staff') || !!astar(from, t.tile, 'inmateKey') : !!astar(from, t.tile, 'inmateKey'); }
+function workGo(p, t) { if (setTask(p, t)) { p.rec.workFail = 0; return true; } return workFail(p); }
+let workFailNote = 0;
+function workFail(p) {
+  p.bubble = null; p.forcedBubble = false; p.task = null;
+  p.rec.workFail = (p.rec.workFail || 0) + 1;
+  if (p.rec.workFail >= 6) { leaveJob(p, "Couldn't reach their workplace"); p.rec.workFail = 0; }
+  if (now - workFailNote > 60000) { workFailNote = now; toastFn(`${p.name} can't reach their ${(p.rec.job || 'work').toLowerCase()} workplace — check its doors and security areas`); }
+  return free(p);
+}
