@@ -5,7 +5,7 @@ const doorAt = pt => Math.floor(pt.y / T) * COLS + Math.floor(pt.x / T);
 function guardNear(d, r) { const c = center(d); return guards.some(g => !g.hurt && Math.hypot(g.x - c.x, g.y - c.y) < T * r); }
 // called from move(): true = this inmate must stop and wait at a closed jail door
 function jailGate(a) {
-  if (a.kind !== 'inmate' || !a.path.length || !guards.length) return false;
+  if (a.kind !== 'inmate' || !a.path.length || !guards.length || a.processed === false || a.intakeEscort) return false;
   const pt = a.path[0], d = doorAt(pt); if (S.doorT[d] !== 2 || S.doorS[d] !== 2 || tileOf(a) === d) return false;
   if (cellDayOpen.has(d) && !S.locked[d]) return false;   // cells stand open during the day
   if (jailHeld(d)) { jailOpen.set(d, Math.max(jailOpen.get(d), now + 2500)); return false; }

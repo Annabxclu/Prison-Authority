@@ -217,6 +217,11 @@ function updateGuard(g, dt) {
   if (g.st === 'escortIn') { const p = g.target; if (!p || !inmates.includes(p) || !p.intakeEscort) { g.st = 'idle'; g.target = null; } else { if (now > (g.repath || 0) && Math.hypot(p.x - g.x, p.y - g.y) > T * 1.4) { g.repath = now + 600; goTo(g, tileOf(p)); } g.status = `Escorting ${p.name} to their cell`; return; } }
   if (g.st === 'attend') { const p = g.target; if (!p || !inmates.includes(p) || !p.execTrip) { g.st = 'idle'; g.target = null; } else { g.status = g.path.length ? `Escorting ${p.name} to the execution room` : 'Present at an execution'; return; } }
   if (g.hurt) { if (S.tmin > g.hurt) g.hurt = null; else { g.status = 'Injured — recovering'; g.path = []; return; } }
+  // new arrivals at reception come first: drop door, body and patrol jobs to search them
+  if (['idle', 'toDoor', 'toJail', 'jailKeys', 'toBody', undefined].includes(g.st) && !g.hurt) {
+    const w = inmates.find(p => p.processed === false && p.intake === 'waiting' && !p.path.length && !guards.some(o => o.target === p));
+    if (w) for (const n of nbrs(tileOf(w))) if (!blocked(n, 'staff') && goTo(g, n)) { g.door = null; g.jdoor = null; if (g.body) { g.body = null; g.slab = null; } g.st = 'toSearch'; g.target = w; g.status = `Going to search ${w.name}`; return; }
+  }
   if (g.st === 'toBody' || g.st === 'carryBody') return updateBodyGuard(g);
   if (g.st === 'toJail' || g.st === 'jailKeys') return updateJailGuard(g, dt);
   if (g.st === 'respond') return updateResponder(g, dt);

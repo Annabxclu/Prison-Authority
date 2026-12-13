@@ -187,7 +187,7 @@ button,.dock,.top,.sheet,.info,select,input,#mini{touch-action:manipulation}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 13 16:00 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 13 16:03 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -1209,6 +1209,11 @@ function updateGuard(g, dt) {
   if (g.st === 'escortIn') { const p = g.target; if (!p || !inmates.includes(p) || !p.intakeEscort) { g.st = 'idle'; g.target = null; } else { if (now > (g.repath || 0) && Math.hypot(p.x - g.x, p.y - g.y) > T * 1.4) { g.repath = now + 600; goTo(g, tileOf(p)); } g.status = `Escorting ${p.name} to their cell`; return; } }
   if (g.st === 'attend') { const p = g.target; if (!p || !inmates.includes(p) || !p.execTrip) { g.st = 'idle'; g.target = null; } else { g.status = g.path.length ? `Escorting ${p.name} to the execution room` : 'Present at an execution'; return; } }
   if (g.hurt) { if (S.tmin > g.hurt) g.hurt = null; else { g.status = 'Injured — recovering'; g.path = []; return; } }
+  // new arrivals at reception come first: drop door, body and patrol jobs to search them
+  if (['idle', 'toDoor', 'toJail', 'jailKeys', 'toBody', undefined].includes(g.st) && !g.hurt) {
+    const w = inmates.find(p => p.processed === false && p.intake === 'waiting' && !p.path.length && !guards.some(o => o.target === p));
+    if (w) for (const n of nbrs(tileOf(w))) if (!blocked(n, 'staff') && goTo(g, n)) { g.door = null; g.jdoor = null; if (g.body) { g.body = null; g.slab = null; } g.st = 'toSearch'; g.target = w; g.status = `Going to search ${w.name}`; return; }
+  }
   if (g.st === 'toBody' || g.st === 'carryBody') return updateBodyGuard(g);
   if (g.st === 'toJail' || g.st === 'jailKeys') return updateJailGuard(g, dt);
   if (g.st === 'respond') return updateResponder(g, dt);
@@ -3188,7 +3193,7 @@ const doorAt = pt => Math.floor(pt.y / T) * COLS + Math.floor(pt.x / T);
 function guardNear(d, r) { const c = center(d); return guards.some(g => !g.hurt && Math.hypot(g.x - c.x, g.y - c.y) < T * r); }
 // called from move(): true = this inmate must stop and wait at a closed jail door
 function jailGate(a) {
-  if (a.kind !== 'inmate' || !a.path.length || !guards.length) return false;
+  if (a.kind !== 'inmate' || !a.path.length || !guards.length || a.processed === false || a.intakeEscort) return false;
   const pt = a.path[0], d = doorAt(pt); if (S.doorT[d] !== 2 || S.doorS[d] !== 2 || tileOf(a) === d) return false;
   if (cellDayOpen.has(d) && !S.locked[d]) return false;   // cells stand open during the day
   if (jailHeld(d)) { jailOpen.set(d, Math.max(jailOpen.get(d), now + 2500)); return false; }
@@ -3471,7 +3476,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 13 16:00 UTC</p>
+    <p class="mut small">Version: Dec 13 16:03 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
