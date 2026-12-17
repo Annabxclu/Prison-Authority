@@ -187,7 +187,7 @@ button,.dock,.top,.sheet,.info,select,input,#mini{touch-action:manipulation}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 17 11:43 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 17 11:45 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -242,7 +242,10 @@ const OBJ = [null,
   { k: 'serving', n: 'Serving table', c: 200 },
   { k: 'couch', n: 'Couch', c: 250, walk: true },
   { k: 'gurney', n: 'Execution table', c: 1500, walk: true },
-  { k: 'slab', n: 'Morgue fridge', c: 400, walk: true }
+  { k: 'slab', n: 'Morgue fridge', c: 400, walk: true },
+  { k: 'detector', n: 'Metal detector', c: 800, walk: true, d: 'Inmates walking through are scanned for metal contraband' },
+  { k: 'camera', n: 'CCTV camera', c: 500, walk: true, d: 'Watches 5 tiles around it when a guard is at the CCTV monitors' },
+  { k: 'monitor', n: 'CCTV monitors', c: 900, d: 'Goes in a Security room; a guard watches the cameras here' }
 ];
 const OK = {}; OBJ.forEach((o, i) => { if (o) OK[o.k] = i; });
 const ROOMS = [null,
@@ -264,9 +267,10 @@ const ROOMS = [null,
   { n: 'Deliveries', col: '#c8c8c8', outdoor: true, min: 4 },
   { n: 'Reception', col: '#ff9f6b', need: [['desk', 1], ['chair', 1], ['bench', 1]] },
   { n: 'Execution room', col: '#8d96a3', need: [['gurney', 1], ['chair', 2]] },
-  { n: 'Morgue', col: '#6f8fa8', need: [['slab', 1]] }
+  { n: 'Morgue', col: '#6f8fa8', need: [['slab', 1]] },
+  { n: 'Security room', col: '#4a7fb0', need: [['monitor', 1]] }
 ];
-const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, WORKSHOP: 8, CLASSROOM: 9, INFIRMARY: 10, VISITATION: 11, SOLITARY: 12, STAFFROOM: 13, OFFICE: 14, COMMON: 15, DELIVERIES: 16, RECEPTION: 17, EXECUTION: 18, MORGUE: 19 };
+const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, WORKSHOP: 8, CLASSROOM: 9, INFIRMARY: 10, VISITATION: 11, SOLITARY: 12, STAFFROOM: 13, OFFICE: 14, COMMON: 15, DELIVERIES: 16, RECEPTION: 17, EXECUTION: 18, MORGUE: 19, SECURITY: 20 };
 const SEARCH_TIME = 6; // seconds at 1x for a guard to search a new arrival
 const CONTRABAND = ['a homemade knife', 'a phone', 'drugs hidden in a shoe', 'a lighter', 'cash sewn into a jacket', 'a lock pick'];
 const WORK_TIME = { floor: .45, wall: .8, door: 1.2, obj: .8 };
@@ -309,7 +313,7 @@ function newWorld(cfg) {
 /* ---------- Walkability ---------- */
 // who: 'inmate', 'visitor' or 'staff' (staff have keys to every door)
 function blocked(i, who) {
-  if ((who === 'inmate' || who === 'inmateKey') && (restricted(i) || S.zone[i] === R.MORGUE)) return true;
+  if ((who === 'inmate' || who === 'inmateKey') && (restricted(i) || S.zone[i] === R.MORGUE || S.zone[i] === R.SECURITY)) return true;
   if (S.doorS[i] === 1 && who === 'staff') return false; // planned doorway: staff can step through the gap
   if (S.doorS[i] === 2) return who !== 'staff' && ((!DOORS[S.doorT[i]].inmates && who !== 'arrival') || ((who === 'inmate' || who === 'arrival') && S.locked[i] >= 1));
   if (S.wallS[i] === 2) return true;
@@ -570,6 +574,9 @@ function drawObj(c, o, x, y, rot, plan) {
     case 'washer': c.fillStyle = col('#f4f6f8'); rr(c, 4, 4, 24, 24, 3); c.fill(); c.strokeStyle = '#aeb8c0'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = col('#2f5f8f'); c.beginPath(); c.arc(16, 17, 7, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(14, 15, 2.5, 0, 7); c.fill(); c.fillStyle = col('#8a949c'); c.fillRect(7, 6, 6, 2); break;
     case 'workbench': c.fillStyle = col('#8a6a4c'); rr(c, 2, 6, 28, 20, 2); c.fill(); c.fillStyle = col('#5c4632'); c.fillRect(2, 22, 28, 4); c.fillStyle = col('#8f9aa5'); c.fillRect(6, 10, 10, 2); c.fillRect(14, 8, 2, 6); c.fillStyle = col('#c0392b'); c.fillRect(20, 10, 6, 4); break;
     case 'desk': c.fillStyle = col('#9a7552'); rr(c, 2, 8, 28, 18, 2); c.fill(); c.fillStyle = col('#2d3136'); c.fillRect(11, 10, 10, 6); c.fillStyle = col('#fff'); c.fillRect(5, 18, 7, 5); c.fillRect(20, 18, 6, 4); break;
+    case 'detector': c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(3, 24, 26, 5); c.fillStyle = col('#8e98a2'); c.fillRect(3, 6, 5, 21); c.fillRect(24, 6, 5, 21); c.fillStyle = col('#6b747d'); rr(c, 2, 3, 28, 6, 2); c.fill(); c.fillStyle = col('#c8ced4'); c.fillRect(4, 8, 2, 17); c.fillRect(26, 8, 2, 17); c.fillStyle = '#4cd27a'; c.beginPath(); c.arc(16, 6, 1.8, 0, 7); c.fill(); c.fillStyle = 'rgba(120,180,255,.12)'; c.fillRect(8, 9, 16, 18); break;
+    case 'camera': c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(17, 26, 6, 2.5, 0, 0, 7); c.fill(); c.fillStyle = col('#5b636b'); c.fillRect(15, 12, 3, 14); c.fillStyle = col('#2b3036'); rr(c, 8, 5, 16, 9, 2.5); c.fill(); c.fillStyle = col('#41484f'); c.fillRect(22, 7, 4, 5); c.fillStyle = '#7fb3ff'; c.beginPath(); c.arc(25, 9.5, 1.6, 0, 7); c.fill(); c.fillStyle = '#e5484d'; c.beginPath(); c.arc(10.5, 7.5, 1.1, 0, 7); c.fill(); break;
+    case 'monitor': c.fillStyle = col('#5a4632'); rr(c, 2, 14, 28, 14, 2); c.fill(); c.fillStyle = col('#1e2328'); for (const [x, y] of [[3, 3], [17, 3], [10, 15]]) { if (y === 15) continue; rr(c, x, y, 13, 10, 1.5); c.fill(); } c.fillStyle = col('#3a6f9a'); c.fillRect(4.5, 4.5, 10, 7); c.fillRect(18.5, 4.5, 10, 7); c.fillStyle = 'rgba(160,220,255,.35)'; c.fillRect(5, 5, 4, 3); c.fillRect(19, 7, 5, 3); c.fillStyle = col('#2b3036'); c.fillRect(8, 19, 16, 4); break;
     case 'slab': c.fillStyle = col('#7d8791'); rr(c, 3, 2, 26, 28, 3); c.fill(); c.fillStyle = col('#c3cad1'); rr(c, 5, 4, 22, 24, 2); c.fill(); c.strokeStyle = col('#8f99a3'); c.lineWidth = 1; for (let k = 8; k < 28; k += 4) { c.beginPath(); c.moveTo(6, k); c.lineTo(26, k); c.stroke(); } c.fillStyle = col('#4a525b'); c.fillRect(13, 28, 6, 2); break;
     case 'gurney': c.fillStyle = col('#5b6470'); c.fillRect(6, 4, 3, 24); c.fillRect(23, 4, 3, 24); c.fillStyle = col('#d9dee3'); rr(c, 7, 3, 18, 26, 3); c.fill(); c.fillStyle = col('#eef1f4'); rr(c, 10, 4, 12, 6, 2); c.fill(); c.fillStyle = col('#3a4048'); c.fillRect(7, 14, 18, 2); c.fillRect(7, 21, 18, 2); break;
     case 'couch': c.fillStyle = col('#2e5d7a'); rr(c, 2, 5, 28, 8, 3); c.fill(); c.fillStyle = col('#3d7aa0'); rr(c, 2, 11, 28, 15, 3); c.fill(); c.fillStyle = col('#4b8fb8'); rr(c, 5, 13, 10, 10, 2); c.fill(); rr(c, 17, 13, 10, 10, 2); c.fill(); c.fillStyle = col('#2e5d7a'); rr(c, 1, 8, 4, 18, 2); c.fill(); rr(c, 27, 8, 4, 18, 2); c.fill(); break;
@@ -880,7 +887,7 @@ function render(now) {
   for (const p of S.pallets) drawPallet(c, p);
   for (const k in (S.servings || {})) { const n = S.servings[k]; if (!n || S.objT[k] !== OK.serving) continue; const x = (k % COLS) * T + T - 4, y = Math.floor(k / COLS) * T + 2; c.fillStyle = '#1f6f43'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = "700 10px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + .5); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
   for (const p of inmates) if (p.searchProg > 0) { c.fillStyle = 'rgba(0,0,0,.6)'; const by = p.y - (standView ? 40 : 26); c.fillRect(p.x - 14, by, 28, 5); c.fillStyle = p.sick ? '#8fe0a0' : '#7fb3ff'; c.fillRect(p.x - 14, by, 28 * p.searchProg, 5); }
-  drawBodies(c); drawVehicles(c);
+  drawBodies(c); drawVehicles(c); drawSecurityFx(c);
   for (const d of dust) { c.fillStyle = d.steam ? `rgba(235,242,248,${d.life})` : `rgba(210,200,180,${d.life})`; c.beginPath(); c.arc(d.x, d.y, d.r * (1.6 - d.life), 0, 7); c.fill(); }
   const vis = people.filter(a => a.x > wx0 - 40 && a.x < wx1 + 40 && a.y > wy0 - 40 && a.y < wy1 + 40).sort((a, b) => a.y - b.y);
   vis.forEach(a => drawPerson(c, a, now));
@@ -974,7 +981,7 @@ function goTo(a, goal, jitter, who) {
 function nudge(a) { const t = tileOf(a), x = t % COLS, y = (t - x) / COLS; for (const [dx, dy] of DIRS) if (inb(x + dx, y + dy) && !blocked(I(x + dx, y + dy), 'staff')) { const c = center(I(x + dx, y + dy)); a.x = c.x; a.y = c.y; a.path = []; return; } }
 function onBuilt(i) { if (blocked(i, 'staff')) for (const a of agents()) if (tileOf(a) === i) nudge(a); }
 function move(a, dt, sp) {
-  if (a.kind === 'inmate' && jailGate(a)) { a.moving = false; return; }
+  if (a.kind === 'inmate') { detectorCheck(a); if (jailGate(a)) { a.moving = false; return; } }
   let left = sp * T * dt; const moving = a.path.length > 0;
   while (left > 0 && a.path.length) { const t = a.path[0], dx = t.x - a.x, dy = t.y - a.y, d = Math.hypot(dx, dy); if (d > .01) a.dir = Math.atan2(dy, dx); if (d <= left) { a.x = t.x; a.y = t.y; a.path.shift(); left -= d; } else { a.x += dx / d * left; a.y += dy / d * left; left = 0; } }
   a.moving = moving; if (moving) a.phase += dt * sp * 4.2;
@@ -1673,7 +1680,7 @@ function rollIncidents() {
     let rate = .004 * CLS_MULT[r.cls] * r.traits.reduce((m, t) => m * TRAITS[t].inc, 1) * ((p.mood || 60) < 30 ? 3 : (p.mood || 60) < 50 ? 1.6 : .7) * (r.beh < 40 ? 1.5 : 1);
     if (r.cls === 'Insane' && r.psych < 45) rate += .035 * (45 - r.psych) / 45;
     if (confined(p)) rate *= .4;
-    rate *= calmMul();
+    rate *= calmMul(); if (onCamera(p)) rate *= .6;   // cameras deter trouble
     if (Math.random() < rate) startIncident(p);
   }
 }
@@ -2087,6 +2094,7 @@ function newDay(day) {
   toastFn(`Day ${day}: ${fmt(fund)} funding, ${fmt(wages)} wages`);
 }
 function onHourManage(h) {
+  cctvHourly();
   rollIncidents(); jobsHourly();
   const ph = (h + 23) % 24, now = inmates.filter(p => housed(p) && actOf(p, h) === 'Programs'), fresh = now.some(p => actOf(p, ph) !== 'Programs');
   if (now.length && (fresh || !sessions.length)) startSessions();
@@ -2857,13 +2865,14 @@ applyLift();
 /* ================= Ready-made rooms: tap to plan a whole room (walls, floor, door, furniture, room type) ================= */
 // # brick wall  x fence  . floor  D door  J jail door  S staff door  G gate
 // b bed  t toilet  h shower  T table  c cooker  n bench  f fridge  k sink  w washer  W workbench  d desk  o chair  m medical bed  F filing  v TV  g weights  p phone  P plant  s serving table
-const TPL_OBJ = { M: 'slab', X: 'gurney', C: 'couch', b: 'bed', t: 'toilet', h: 'shower', T: 'table', c: 'cooker', n: 'bench', f: 'fridge', k: 'sink', w: 'washer', W: 'workbench', d: 'desk', o: 'chair', m: 'medbed', F: 'filing', v: 'tv', g: 'weights', p: 'phone', P: 'plant', s: 'serving' };
+const TPL_OBJ = { V: 'monitor', M: 'slab', X: 'gurney', C: 'couch', b: 'bed', t: 'toilet', h: 'shower', T: 'table', c: 'cooker', n: 'bench', f: 'fridge', k: 'sink', w: 'washer', W: 'workbench', d: 'desk', o: 'chair', m: 'medbed', F: 'filing', v: 'tv', g: 'weights', p: 'phone', P: 'plant', s: 'serving' };
 const TPL_DOOR = { D: 1, J: 2, S: 3, G: 4 };
 const TEMPLATES = [
   { n: 'Cell', z: 1, floor: 1, m: ['#####', '#b.t#', '#...#', '#...#', '##J##'] },
   { n: 'Double cell', z: 1, floor: 1, m: ['#####', '#b.b#', '#...#', '#t..#', '#...#', '##J##'] },
   { n: 'Death row cell', z: 1, sec: 5, floor: 11, m: ['#####', '#b.t#', '#...#', '#h.v#', '#g.p#', '##J##'] },
   { n: 'Execution room', z: 18, floor: 1, m: ['#######', '#o.o.o#', '#.....#', '#..X..#', '#.....#', '###S###'] },
+  { n: 'Security room', z: 20, floor: 2, m: ['#####', '#V.V#', '#...#', '##S##'] },
   { n: 'Morgue', z: 19, floor: 2, m: ['######', '#M.M.#', '#....#', '#....#', '##S###'] },
   { n: 'Solitary', z: 12, floor: 1, m: ['####', '#..#', '#..#', '#J##'] },
   { n: 'Holding cell', z: 2, floor: 1, m: ['######', '#nnnn#', '#....#', '#....#', '##J###'] },
@@ -3357,6 +3366,49 @@ function updateJailGuard(g, dt) {
   jailOpen.set(d, now + 4500); jailReq.delete(d); g.st = 'idle'; g.jdoor = null; g.next = now + 1500;
 }
 
+/* ================= Security: metal detectors, CCTV cameras and the security room ================= */
+const METAL = /knife|phone|lighter|lock pick/;
+let camCover = new Uint8Array(0), camAt = 0, cctvLive = false;
+function cctvMonitored() { return validRooms(R.SECURITY).some(r => objTiles([r], 'monitor').length && guards.some(g => !g.hurt && r.tiles.includes(tileOf(g)))); }
+function refreshCams() {
+  if (now - camAt < 2000 && camCover.length === N) return; camAt = now;
+  camCover = new Uint8Array(N); const R5 = 5;
+  for (let i = 0; i < N; i++) if (S.objT[i] === OK.camera && S.objS[i] === 2) {
+    const cx = i % COLS, cy = (i - cx) / COLS;
+    for (let y = cy - R5; y <= cy + R5; y++) for (let x = cx - R5; x <= cx + R5; x++) if (inb(x, y) && (x - cx) ** 2 + (y - cy) ** 2 <= R5 * R5 + 1) camCover[y * COLS + x] = 1;
+  }
+  cctvLive = cctvMonitored();
+}
+const onCamera = p => { refreshCams(); return cctvLive && camCover[tileOf(p)] === 1; };
+// walking through a metal detector
+let detFlash = [];
+function detectorCheck(a) {
+  if (a.kind !== 'inmate' || !a.rec) return; const i = tileOf(a); if (a._lt === i) return; a._lt = i;
+  if (S.objT[i] !== OK.detector || S.objS[i] !== 2) return;
+  const item = a.rec.hidden, hit = !!item && METAL.test(item);
+  detFlash.push({ i, t: now, hit });
+  if (!hit) return;
+  a.rec.hidden = null; S.stats.contraband = (S.stats.contraband || 0) + 1;
+  logIncident('Contraband', a, [], `set off a metal detector — ${item} confiscated`);
+  toastFn(`Metal detector: ${item} found on ${a.name}`);
+}
+// hourly: guards watching the monitors spot hidden items on camera
+function cctvHourly() {
+  refreshCams(); if (!cctvLive) return;
+  for (const p of inmates) if (p.rec && p.rec.hidden && camCover[tileOf(p)] && Math.random() < .06) {
+    const item = p.rec.hidden; p.rec.hidden = null; S.stats.contraband = (S.stats.contraband || 0) + 1;
+    logIncident('Contraband', p, [], `was seen on CCTV with ${item} — confiscated`);
+  }
+}
+function drawSecurityFx(c) {
+  detFlash = detFlash.filter(f => now - f.t < 900);
+  for (const f of detFlash) { const x = (f.i % COLS) * T, y = Math.floor(f.i / COLS) * T, k = 1 - (now - f.t) / 900; c.fillStyle = f.hit ? `rgba(229,72,77,${.45 * k})` : `rgba(90,200,120,${.3 * k})`; c.fillRect(x, y, T, T); }
+  if (tool === 'obj' || (selected && selected.zone === R.SECURITY)) {
+    refreshCams(); c.fillStyle = cctvLive ? 'rgba(80,160,255,.10)' : 'rgba(200,200,200,.08)'; c.strokeStyle = cctvLive ? 'rgba(80,160,255,.45)' : 'rgba(200,200,200,.35)'; c.lineWidth = 1;
+    for (let i = 0; i < N; i++) if (S.objT[i] === OK.camera && S.objS[i] === 2) { const cc = center(i); c.beginPath(); c.arc(cc.x, cc.y, 5.5 * T, 0, 7); c.fill(); c.stroke(); }
+  }
+}
+
 /* ================= Saving: Claude account, Firebase account, or this browser ================= */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const timeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
@@ -3617,7 +3669,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 17 11:43 UTC</p>
+    <p class="mut small">Version: Dec 17 11:45 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
@@ -3636,7 +3688,7 @@ async function menuAction(a) {
   $('#titleBody').innerHTML = '<p class="mut">Connecting…</p>'; $('#title').classList.add('show');
   await Store.init(); showTitle();
 })();
-window.__pa = { expandMap, lookAt, jailReq, jailOpen, get bodies() { return bodyList(); }, get examiner() { return examiner; }, get visitors() { return visitors; }, get COLS() { return COLS; }, get ROWS() { return ROWS; }, planFloor, paintZone, setTplRot: r => { tplRot = r; }, TEMPLATES, tplAt, placeTemplate, planObj, OK, get servings() { return S.servings; }, toScreen: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cam.x + x * cam.s, y: r.top + cam.y + y * cam.s }; }, get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
+window.__pa = { expandMap, lookAt, OK, cctvMonitored, validRooms, camReset() { camAt = 0; }, setStandView, jailReq, jailOpen, get bodies() { return bodyList(); }, get examiner() { return examiner; }, get visitors() { return visitors; }, get COLS() { return COLS; }, get ROWS() { return ROWS; }, planFloor, paintZone, setTplRot: r => { tplRot = r; }, TEMPLATES, tplAt, placeTemplate, planObj, OK, get servings() { return S.servings; }, toScreen: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cam.x + x * cam.s, y: r.top + cam.y + y * cam.s }; }, get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
 
 function openSaveCopy() {
   const d = Math.floor(S.tmin / 1440) + 1;

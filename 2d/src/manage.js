@@ -196,7 +196,7 @@ function rollIncidents() {
     let rate = .004 * CLS_MULT[r.cls] * r.traits.reduce((m, t) => m * TRAITS[t].inc, 1) * ((p.mood || 60) < 30 ? 3 : (p.mood || 60) < 50 ? 1.6 : .7) * (r.beh < 40 ? 1.5 : 1);
     if (r.cls === 'Insane' && r.psych < 45) rate += .035 * (45 - r.psych) / 45;
     if (confined(p)) rate *= .4;
-    rate *= calmMul();
+    rate *= calmMul(); if (onCamera(p)) rate *= .6;   // cameras deter trouble
     if (Math.random() < rate) startIncident(p);
   }
 }
@@ -610,6 +610,7 @@ function newDay(day) {
   toastFn(`Day ${day}: ${fmt(fund)} funding, ${fmt(wages)} wages`);
 }
 function onHourManage(h) {
+  cctvHourly();
   rollIncidents(); jobsHourly();
   const ph = (h + 23) % 24, now = inmates.filter(p => housed(p) && actOf(p, h) === 'Programs'), fresh = now.some(p => actOf(p, ph) !== 'Programs');
   if (now.length && (fresh || !sessions.length)) startSessions();

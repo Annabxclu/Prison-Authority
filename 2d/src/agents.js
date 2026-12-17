@@ -40,7 +40,7 @@ function goTo(a, goal, jitter, who) {
 function nudge(a) { const t = tileOf(a), x = t % COLS, y = (t - x) / COLS; for (const [dx, dy] of DIRS) if (inb(x + dx, y + dy) && !blocked(I(x + dx, y + dy), 'staff')) { const c = center(I(x + dx, y + dy)); a.x = c.x; a.y = c.y; a.path = []; return; } }
 function onBuilt(i) { if (blocked(i, 'staff')) for (const a of agents()) if (tileOf(a) === i) nudge(a); }
 function move(a, dt, sp) {
-  if (a.kind === 'inmate' && jailGate(a)) { a.moving = false; return; }
+  if (a.kind === 'inmate') { detectorCheck(a); if (jailGate(a)) { a.moving = false; return; } }
   let left = sp * T * dt; const moving = a.path.length > 0;
   while (left > 0 && a.path.length) { const t = a.path[0], dx = t.x - a.x, dy = t.y - a.y, d = Math.hypot(dx, dy); if (d > .01) a.dir = Math.atan2(dy, dx); if (d <= left) { a.x = t.x; a.y = t.y; a.path.shift(); left -= d; } else { a.x += dx / d * left; a.y += dy / d * left; left = 0; } }
   a.moving = moving; if (moving) a.phase += dt * sp * 4.2;

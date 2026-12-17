@@ -48,7 +48,10 @@ const OBJ = [null,
   { k: 'serving', n: 'Serving table', c: 200 },
   { k: 'couch', n: 'Couch', c: 250, walk: true },
   { k: 'gurney', n: 'Execution table', c: 1500, walk: true },
-  { k: 'slab', n: 'Morgue fridge', c: 400, walk: true }
+  { k: 'slab', n: 'Morgue fridge', c: 400, walk: true },
+  { k: 'detector', n: 'Metal detector', c: 800, walk: true, d: 'Inmates walking through are scanned for metal contraband' },
+  { k: 'camera', n: 'CCTV camera', c: 500, walk: true, d: 'Watches 5 tiles around it when a guard is at the CCTV monitors' },
+  { k: 'monitor', n: 'CCTV monitors', c: 900, d: 'Goes in a Security room; a guard watches the cameras here' }
 ];
 const OK = {}; OBJ.forEach((o, i) => { if (o) OK[o.k] = i; });
 const ROOMS = [null,
@@ -70,9 +73,10 @@ const ROOMS = [null,
   { n: 'Deliveries', col: '#c8c8c8', outdoor: true, min: 4 },
   { n: 'Reception', col: '#ff9f6b', need: [['desk', 1], ['chair', 1], ['bench', 1]] },
   { n: 'Execution room', col: '#8d96a3', need: [['gurney', 1], ['chair', 2]] },
-  { n: 'Morgue', col: '#6f8fa8', need: [['slab', 1]] }
+  { n: 'Morgue', col: '#6f8fa8', need: [['slab', 1]] },
+  { n: 'Security room', col: '#4a7fb0', need: [['monitor', 1]] }
 ];
-const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, WORKSHOP: 8, CLASSROOM: 9, INFIRMARY: 10, VISITATION: 11, SOLITARY: 12, STAFFROOM: 13, OFFICE: 14, COMMON: 15, DELIVERIES: 16, RECEPTION: 17, EXECUTION: 18, MORGUE: 19 };
+const R = { CELL: 1, CANTEEN: 3, KITCHEN: 4, SHOWERS: 5, YARD: 6, WORKSHOP: 8, CLASSROOM: 9, INFIRMARY: 10, VISITATION: 11, SOLITARY: 12, STAFFROOM: 13, OFFICE: 14, COMMON: 15, DELIVERIES: 16, RECEPTION: 17, EXECUTION: 18, MORGUE: 19, SECURITY: 20 };
 const SEARCH_TIME = 6; // seconds at 1x for a guard to search a new arrival
 const CONTRABAND = ['a homemade knife', 'a phone', 'drugs hidden in a shoe', 'a lighter', 'cash sewn into a jacket', 'a lock pick'];
 const WORK_TIME = { floor: .45, wall: .8, door: 1.2, obj: .8 };
