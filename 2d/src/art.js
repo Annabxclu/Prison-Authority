@@ -79,7 +79,7 @@ function drawObj(c, o, x, y, rot, plan) {
     case 'bed': c.fillStyle = col('#6b4f3a'); rr(c, 6, 2, 20, 28, 3); c.fill(); c.fillStyle = col('#eef2f5'); rr(c, 8, 4, 16, 24, 2); c.fill(); c.fillStyle = col('#fff'); rr(c, 9, 5, 14, 6, 3); c.fill(); c.fillStyle = col('#5b7db1'); rr(c, 8, 13, 16, 15, 2); c.fill(); break;
     case 'toilet': c.fillStyle = col('#dfe5ea'); rr(c, 9, 4, 14, 7, 2); c.fill(); c.fillStyle = col('#fff'); c.beginPath(); c.ellipse(16, 19, 7, 9, 0, 0, 7); c.fill(); c.strokeStyle = '#9aa6b0'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = col('#bfe0ef'); c.beginPath(); c.ellipse(16, 20, 4, 5.5, 0, 0, 7); c.fill(); break;
     case 'shower': c.fillStyle = col('#cfe8ef'); c.fillRect(3, 3, 26, 26); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1; for (let k = 3; k <= 29; k += 6.5) { c.beginPath(); c.moveTo(k, 3); c.lineTo(k, 29); c.moveTo(3, k); c.lineTo(29, k); c.stroke(); } c.fillStyle = '#7d93a0'; c.beginPath(); c.arc(16, 18, 2.5, 0, 7); c.fill(); c.fillStyle = col('#a9b4bc'); c.fillRect(13, 2, 6, 4); c.beginPath(); c.arc(16, 8, 3.5, 0, 7); c.fill(); break;
-    case 'table': c.fillStyle = col('#4b4f55'); for (const [sx, sy] of [[5, 5], [27, 5], [5, 27], [27, 27]]) { c.beginPath(); c.arc(sx, sy, 3.6, 0, 7); c.fill(); } c.fillStyle = col('#8a6a4c'); rr(c, 7, 7, 18, 18, 3); c.fill(); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(8, 8, 16, 3); break;
+    case 'table': c.fillStyle = 'rgba(0,0,0,.22)'; rr(c, 3, 5, 27, 26, 3); c.fill(); c.fillStyle = col('#3b3f45'); c.fillRect(4, 26, 3, 4); c.fillRect(25, 26, 3, 4); c.fillStyle = col('#6e5239'); rr(c, 2, 2, 28, 26, 3); c.fill(); c.fillStyle = col('#8a6a4c'); rr(c, 3, 3, 26, 23, 2.5); c.fill(); c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 1; for (let k = 9; k < 26; k += 6) { c.beginPath(); c.moveTo(4, k); c.lineTo(28, k); c.stroke(); } c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(4, 4, 24, 2); break;
     case 'cooker': c.fillStyle = col('#c8ccd0'); rr(c, 3, 4, 26, 24, 3); c.fill(); c.fillStyle = col('#2d3136'); for (const [sx, sy] of [[10, 12], [22, 12], [10, 22], [22, 22]]) { c.beginPath(); c.arc(sx, sy, 4, 0, 7); c.fill(); } c.fillStyle = col('#e5484d'); for (let k = 0; k < 4; k++) c.fillRect(7 + k * 5.5, 5, 3, 2); break;
     case 'bench': c.fillStyle = col('#4b4f55'); c.fillRect(4, 10, 3, 12); c.fillRect(25, 10, 3, 12); c.fillStyle = col('#a07850'); for (let k = 0; k < 3; k++) c.fillRect(2, 9 + k * 5, 28, 4); break;
     case 'fridge': c.fillStyle = col('#eef1f4'); rr(c, 5, 3, 22, 26, 3); c.fill(); c.strokeStyle = '#aeb8c0'; c.lineWidth = 1.2; c.stroke(); c.beginPath(); c.moveTo(5, 13); c.lineTo(27, 13); c.stroke(); c.fillStyle = col('#8a949c'); c.fillRect(22, 6, 2, 5); c.fillRect(22, 16, 2, 8); break;
@@ -104,6 +104,7 @@ function drawObj(c, o, x, y, rot, plan) {
 }
 /* People: top-down with head, hair, arms and feet */
 function drawPerson(c, a, now) {
+  if (!a._seat) { const st = seatAt(a); if (st) return drawSeated(c, a, now, st); }
   if (standView && !a.sleep) return drawStanding(c, a, now);
   c.save(); c.translate(a.x, a.y);
   c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(0, 5, 10, 6, 0, 0, 7); c.fill();
@@ -118,7 +119,7 @@ function drawPerson(c, a, now) {
   const body = uni ? uni[0] : { inmate: '#e87a1e', guard: '#2c4f8a', worker: '#f2c230', cook: '#f4f4f2', doctor: '#7fc4d8', teacher: '#6b8e4e', psychologist: '#7b68a6', psychiatrist: '#e8edf0' }[a.kind] || a.shirt || '#888';
   const dark = uni ? uni[1] : { inmate: '#b85a10', guard: '#1d3760', worker: '#c79a12', cook: '#c6c6c0', doctor: '#4a93a8', teacher: '#4a6636', psychologist: '#58497d', psychiatrist: '#9aa4ac' }[a.kind] || 'rgba(0,0,0,.35)';
   c.fillStyle = '#2a2a2a'; c.beginPath(); c.ellipse(3 * s, -4, 3.4, 2.3, 0, 0, 7); c.ellipse(-3 * s, 4, 3.4, 2.3, 0, 0, 7); c.fill();
-  const working = (a.kind === 'worker' && a.st === 'work') || (a.kind === 'cook' && a.st === 'cook'), frisk = (a.kind === 'guard' && (a.st === 'search' || a.st === 'keys' || a.st === 'shake')) || (a.kind === 'doctor' && a.st === 'treat') || a.teaching || (a.kind === 'inmate' && a.working);
+  const working = (a.kind === 'worker' && a.st === 'work') || (a.kind === 'cook' && a.st === 'cook'), frisk = (a.kind === 'guard' && (a.st === 'search' || a.st === 'keys' || a.st === 'shake')) || (a.kind === 'doctor' && a.st === 'treat') || a.teaching || a.seated || (a.kind === 'inmate' && a.working);
   const brawl = a.brawl && a.fight;
   if (cuffed(a)) drawCuffsTop(c, a);
   else if (a.handsUp) { // arms raised out to the sides while being searched

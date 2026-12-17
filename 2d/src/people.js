@@ -18,13 +18,16 @@ function drawStanding(c, a, now) {
   const brawl = a.brawl && a.fight;
   c.save(); c.translate(a.x, a.y + 6); c.scale(flip, 1);
   c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(0, 0, 8, 3.5, 0, 0, 7); c.fill();
+  if (a.seated) { c.translate(0, 5); }
   // legs + shoes
   const legSwing = view === 'side' ? s * 3.5 : 0, lift = view === 'side' ? 0 : s * 1.6;
   c.fillStyle = pants;
-  if (view === 'side') { c.save(); c.translate(0, -9); c.rotate(s * .45); c.fillRect(-2, 0, 4, 9); c.restore(); c.save(); c.translate(0, -9); c.rotate(-s * .45); c.fillRect(-2, 0, 4, 9); c.restore(); }
+  if (a.seated) { if (view === 'side') { c.fillRect(-2, -10, 8, 3.6); c.fillRect(4, -10, 3.4, 8); c.fillStyle = '#26282b'; c.fillRect(3.5, -2.5, 5, 2); } else if (view === 'back') { c.fillRect(-5, -10, 4, 4); c.fillRect(1, -10, 4, 4); } }
+  else if (view === 'side') { c.save(); c.translate(0, -9); c.rotate(s * .45); c.fillRect(-2, 0, 4, 9); c.restore(); c.save(); c.translate(0, -9); c.rotate(-s * .45); c.fillRect(-2, 0, 4, 9); c.restore(); }
   else { c.fillRect(-4.5, -9 - Math.max(0, lift), 4, 9); c.fillRect(0.5, -9 - Math.max(0, -lift), 4, 9); }
   c.fillStyle = '#26282b';
-  if (view === 'side') { c.beginPath(); c.ellipse(Math.sin(s * .45) * -9 + 1.5, -0.8, 3, 1.6, 0, 0, 7); c.ellipse(Math.sin(-s * .45) * -9 + 1.5, -0.8, 3, 1.6, 0, 0, 7); c.fill(); }
+  if (a.seated) {}
+  else if (view === 'side') { c.beginPath(); c.ellipse(Math.sin(s * .45) * -9 + 1.5, -0.8, 3, 1.6, 0, 0, 7); c.ellipse(Math.sin(-s * .45) * -9 + 1.5, -0.8, 3, 1.6, 0, 0, 7); c.fill(); }
   else { c.fillRect(-5, -1.5 - Math.max(0, lift), 5, 2.2); c.fillRect(0, -1.5 - Math.max(0, -lift), 5, 2.2); }
   // arms (behind body when facing away)
   const armSwing = brawl ? Math.sin(now / 70) * 5 : working ? Math.sin((a.work || now / 150)) * 3 : frisk ? Math.sin(now / 120) * 2 : -s * 3;
@@ -36,7 +39,7 @@ function drawStanding(c, a, now) {
     c.fillStyle = shirt; rr(c, -1.8, 0, 3.6, 8, 1.6); c.fill(); c.strokeStyle = dark; c.lineWidth = .8; c.stroke();
     c.fillStyle = a.skin; c.beginPath(); c.arc(0, 9, 1.8, 0, 7); c.fill(); c.restore();
   };
-  const reach = brawl || working || frisk || a.hasTray || a.carry;
+  const reach = brawl || working || frisk || a.hasTray || a.carry || a.seated;
   const cuf = cuffed(a);
   if (cuf) {}
   else if (view === 'side') arm(-1, -armSwing, false);
@@ -101,4 +104,31 @@ function drawCuffsStand(c, view, shirt, dark, skin) {   // arms bent with wrists
   c.fillStyle = skin; c.beginPath(); c.arc(fx - 1.8, -11.6, 1.7, 0, 7); c.arc(fx + 1.8, -11.6, 1.7, 0, 7); c.fill();
   c.strokeStyle = '#d9dee3'; c.lineWidth = 1.3; c.beginPath(); c.arc(fx - 1.8, -12.3, 1.8, 0, 7); c.stroke(); c.beginPath(); c.arc(fx + 1.8, -12.3, 1.8, 0, 7); c.stroke();
   c.strokeStyle = '#8f99a3'; c.lineWidth = 1; c.beginPath(); c.moveTo(fx - .2, -12.3); c.lineTo(fx + .2, -12.3); c.stroke();
+}
+/* ---------- sitting at canteen tables: stool, facing the table, tray on the table ---------- */
+function seatAt(a) {
+  const t = a.task; if (a.kind !== 'inmate' || !t || t.kind !== 'eat' || t.stage !== 'seat' || a.path.length || !a.hasTray) return null;
+  const i = tileOf(a); if (t.tbFor !== i) { t.tbFor = i; t.tb = [i - 1, i + 1, i - COLS, i + COLS].find(n => S.objT[n] === OK.table && S.objS[n] === 2) ?? null; }
+  if (t.tb == null) return null; const ct = center(t.tb), me = center(i);
+  return { dx: Math.sign(ct.x - me.x), dy: Math.sign(ct.y - me.y), cx: ct.x, cy: ct.y, mx: me.x, my: me.y };
+}
+function drawTray(c, x, y) {
+  c.fillStyle = 'rgba(0,0,0,.18)'; rr(c, x - 6, y - 4, 13, 10, 2); c.fill();
+  c.fillStyle = '#c9d1d6'; rr(c, x - 6.5, y - 5, 13, 10, 2); c.fill(); c.strokeStyle = '#9aa4ac'; c.lineWidth = .8; c.stroke();
+  c.fillStyle = '#d9a441'; c.beginPath(); c.arc(x - 2.5, y - 1.5, 2.4, 0, 7); c.fill();
+  c.fillStyle = '#7cb342'; c.fillRect(x + .5, y - 3, 4, 3); c.fillStyle = '#b5523b'; c.fillRect(x + .5, y + 1, 4, 2.4);
+}
+function drawSeated(c, a, now, st) {
+  const ox = a.x, oy = a.y, od = a.dir, ht = a.hasTray, mv = a.moving;
+  const sx = st.mx + st.dx * 4, sy = st.my + st.dy * 4;                    // person tucked up to the table
+  // stool
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(sx, sy + (standView ? 7 : 2), 7.5, standView ? 3 : 7, 0, 0, 7); c.fill();
+  c.fillStyle = '#4a5560'; c.beginPath(); c.ellipse(sx, sy + (standView ? 1 : 0), 6.5, standView ? 3.2 : 6.5, 0, 0, 7); c.fill();
+  if (standView) { c.fillStyle = '#2f363d'; c.fillRect(sx - 1, sy + 1, 2, 6); }
+  drawTray(c, st.cx - st.dx * 8, st.cy - st.dy * 8);
+  a.x = sx; a.y = sy; a.dir = Math.atan2(st.dy, st.dx); a.hasTray = false; a.moving = false; a.seated = true; a._seat = true;
+  drawPerson(c, a, now);
+  a.x = ox; a.y = oy; a.dir = od; a.hasTray = ht; a.moving = mv; a.seated = false; a._seat = false;
+  // sitting behind the table (seen from the front): the table top covers their lap
+  if (standView && st.dy > 0) { c.fillStyle = '#8a6a4c'; rr(c, st.cx - 14, st.cy - 14, 28, 8, 2); c.fill(); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(st.cx - 13, st.cy - 13, 26, 2); drawTray(c, st.cx, st.cy - 9); }
 }
