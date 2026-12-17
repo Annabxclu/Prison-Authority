@@ -1,7 +1,8 @@
 /* ================= People, vehicles and their behaviour ================= */
 let workers = [], guards = [], inmates = [], truck = null, bus = null, now = 0;
 const agents = () => workers.concat(guards, cooks, doctors, teachers, psychologists, psychiatrists, visitors, inmates);
-function person(kind, x, y) { return { kind, name: pick(FN) + ' ' + pick(LN), x, y, dir: -Math.PI / 2, phase: 0, path: [], skin: pick(SKIN), hair: pick(HAIR), bald: Math.random() < .2, status: '', bubble: null, sleep: false, carry: false, work: 0, st: 'idle', jobs: [] }; }
+function person(kind, x, y) { const fem = kind === 'inmate' ? (S && S.m && S.m.pop === 'f') : kind !== 'visitor' && kind !== 'examiner' && Math.random() < .4; const a = person0(kind, x, y); a.fem = fem; if (fem) { a.name = pick(FN_F) + ' ' + pick(LN); a.bald = false; } return a; }
+function person0(kind, x, y) { return { kind, name: pick(FN) + ' ' + pick(LN), x, y, dir: -Math.PI / 2, phase: 0, path: [], skin: pick(SKIN), hair: pick(HAIR), bald: Math.random() < .2, status: '', bubble: null, sleep: false, carry: false, work: 0, st: 'idle', jobs: [] }; }
 const sidewalk = x => I(Math.max(0, Math.min(COLS - 1, x)), BUILD_ROWS);
 const tileOf = a => I(Math.max(0, Math.min(COLS - 1, Math.floor(a.x / T))), Math.max(0, Math.min(ROWS - 1, Math.floor(a.y / T))));
 
@@ -179,7 +180,7 @@ function dismiss(kind) { const list = STAFF_LIST(kind); if (!list.length) return
 
 /* ---------- Save / load people ---------- */
 const STAFF_KEYS = [['workers', () => workers], ['guards', () => guards], ['cooks', () => cooks], ['doctors', () => doctors], ['teachers', () => teachers], ['psychologists', () => psychologists], ['psychiatrists', () => psychiatrists]];
-function savePeople() { return { staff: Object.fromEntries(STAFF_KEYS.map(([k, l]) => [k, l().map(s => ({ n: s.name, s: s.skin, h: s.hair, b: s.bald, x: Math.round(s.x), y: Math.round(s.y) }))])), workers: workers.length, guards: guards.length, cooks: cooks.length, doctors: doctors.length, teachers: teachers.length, psychologists: psychologists.length, psychiatrists: psychiatrists.length, posts: Object.fromEntries(POST_ROLES.map(([k, , l]) => [k, l().map(s => s.post ?? null)])), inmates: inmates.filter(p => !p.leaving).map(p => ({ n: p.name, s: p.skin, h: p.hair, b: p.bald, home: p.home, x: Math.round(p.x), y: Math.round(p.y), pr: p.processed !== false, f: p.flagged || null, nd: p.n, sk: !!p.sick, r: p.rec, sol: p.sol })) }; }
+function savePeople() { return { staff: Object.fromEntries(STAFF_KEYS.map(([k, l]) => [k, l().map(s => ({ n: s.name, s: s.skin, h: s.hair, b: s.bald, fm: s.fem ? 1 : 0, x: Math.round(s.x), y: Math.round(s.y) }))])), workers: workers.length, guards: guards.length, cooks: cooks.length, doctors: doctors.length, teachers: teachers.length, psychologists: psychologists.length, psychiatrists: psychiatrists.length, posts: Object.fromEntries(POST_ROLES.map(([k, , l]) => [k, l().map(s => s.post ?? null)])), inmates: inmates.filter(p => !p.leaving).map(p => ({ n: p.name, s: p.skin, h: p.hair, b: p.bald, fm: p.fem ? 1 : 0, home: p.home, x: Math.round(p.x), y: Math.round(p.y), pr: p.processed !== false, f: p.flagged || null, nd: p.n, sk: !!p.sick, r: p.rec, sol: p.sol })) }; }
 function loadPeople(o) {
   workers = []; guards = []; inmates = []; cooks = []; doctors = []; teachers = []; psychologists = []; psychiatrists = []; visitors = []; visits = []; sessions = []; shake = null; truck = null; bus = null;
   for (const [k, list, x] of [['teachers', teachers, 16], ['psychologists', psychologists, 20], ['psychiatrists', psychiatrists, 24]]) for (let n = 0; n < (o[k] || 0); n++) list.push(person(k.slice(0, -1), (x + n * 1.5) * T, (BUILD_ROWS + .5) * T));
@@ -188,8 +189,8 @@ function loadPeople(o) {
   for (let k = 0; k < (o.cooks ?? 1); k++) cooks.push(person('cook', (8 + k * 1.5) * T, (BUILD_ROWS + .5) * T));
   for (let k = 0; k < (o.doctors ?? 0); k++) doctors.push(person('doctor', (12 + k * 1.5) * T, (BUILD_ROWS + .5) * T));
   // put staff back where they were, with the same names and looks
-  if (o.staff) for (const [k, l] of STAFF_KEYS) (o.staff[k] || []).forEach((q, i) => { const s = l()[i]; if (s && q) { Object.assign(s, { name: q.n || s.name, skin: q.s || s.skin, hair: q.h || s.hair, bald: !!q.b }); if (q.x != null && q.x >= 0 && q.x < WW && q.y >= 0 && q.y < WH) { s.x = q.x; s.y = q.y; } } });
+  if (o.staff) for (const [k, l] of STAFF_KEYS) (o.staff[k] || []).forEach((q, i) => { const s = l()[i]; if (s && q) { Object.assign(s, { name: q.n || s.name, skin: q.s || s.skin, hair: q.h || s.hair, bald: !!q.b, fem: !!q.fm }); if (q.x != null && q.x >= 0 && q.x < WW && q.y >= 0 && q.y < WH) { s.x = q.x; s.y = q.y; } } });
   if (o.posts) for (const [k, , l] of POST_ROLES) (o.posts[k] || []).forEach((t, i) => { const s = l()[i]; if (s) s.post = t; });
-  for (const q of (o.inmates || [])) { const p = person('inmate', q.x, q.y); Object.assign(p, { name: q.n, skin: q.s, hair: q.h, bald: q.b, home: q.home, redo: true, processed: q.pr !== false, intake: q.pr === false ? 'new' : 'done', flagged: q.f || null, n: q.nd || freshNeeds(), sick: !!q.sk, rec: q.r || null, sol: q.sol ?? null }); if (!p.rec) makeRecord(p, 'Medium'); else { p.rec.incDays = p.rec.incDays || []; p.rec.pun = p.rec.pun || []; p.rec.hist = p.rec.hist || []; p.rec.certs = p.rec.certs || []; } inmates.push(p); }
+  for (const q of (o.inmates || [])) { const p = person('inmate', q.x, q.y); Object.assign(p, { name: q.n, skin: q.s, hair: q.h, bald: q.b, fem: !!q.fm, home: q.home, redo: true, processed: q.pr !== false, intake: q.pr === false ? 'new' : 'done', flagged: q.f || null, n: q.nd || freshNeeds(), sick: !!q.sk, rec: q.r || null, sol: q.sol ?? null }); if (!p.rec) makeRecord(p, 'Medium'); else { p.rec.incDays = p.rec.incDays || []; p.rec.pun = p.rec.pun || []; p.rec.hist = p.rec.hist || []; p.rec.certs = p.rec.certs || []; } inmates.push(p); }
 }
 

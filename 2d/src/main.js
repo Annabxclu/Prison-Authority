@@ -87,7 +87,7 @@ function starterBuilding() {
 
 /* ---------- Title screen ---------- */
 let SLOTS = null;
-let UI_NG = { name: 'Stonegate Prison', size: 'Small', money: 150000, starter: true, test: false, sandbox: false };
+let UI_NG = { name: 'Stonegate Prison', pop: 'm', size: 'Small', money: 150000, starter: true, test: false, sandbox: false };
 async function showTitle() {
   $('#game').classList.remove('show'); $('#title').classList.add('show'); renderTitle();
   try { SLOTS = await Store.list(); } catch (e) { SLOTS = []; toastFn('Could not load saves: ' + fbErr(e)); }
@@ -102,6 +102,7 @@ function renderTitle() {
     <div class="card"><h3>Your prisons</h3>${SLOTS == null ? '<p class="mut">Loading…</p>' : SLOTS.length ? SLOTS.map(s => `<div class="slot"><div><b>${esc(s.name)}</b><div class="mut small">Day ${s.day} · ${s.inmates} inmates · ${fmt(s.money)} · ${esc(s.size)} · ${new Date(s.updated).toLocaleString()}</div></div><div class="row"><button class="btn pri" data-load="${esc(s.slot)}">Continue</button><button class="btn danger" data-del="${esc(s.slot)}">Delete</button></div></div>`).join('') : '<p class="mut">No prisons yet.</p>'}<p class="mut small">${Store.describe()}.</p></div>
     <div class="card"><h3>New prison</h3>
       <label class="f">Name</label><input id="ngName" type="text" maxlength="40" value="${esc(g.name)}">
+      <label class="f">Prison for</label>${seg('pop', [['m', 'Men'], ['f', 'Women']])}
       <label class="f">Site size</label>${seg('size', [['Small', 'Small 72×49'], ['Large', 'Large 110×77']])}
       <label class="f">Starting money</label>${seg('money', [[80000, '$80k'], [150000, '$150k'], [500000, '$500k']])}
       <label class="chk"><input type="checkbox" id="ngStarter" ${g.starter ? 'checked' : ''}> Start with a planned prison (4 cells, canteen, kitchen, reception, showers, yard, classroom, office, solitary and a perimeter fence) so workers begin straight away</label>
@@ -127,6 +128,7 @@ document.addEventListener('click', async e => {
 function newGame() {
   newWorld({ name: UI_NG.name, size: UI_NG.size, money: UI_NG.money, test: UI_NG.test || UI_NG.sandbox });
   if (UI_NG.sandbox) S.m.sandbox = defaultSandbox();
+  S.m.pop = UI_NG.pop === 'f' ? 'f' : 'm';
   loadPeople({}); recomputeRooms(); resetChunks();
   let focus = { x: WW / 2, y: (BUILD_ROWS - 12) * T };
   if (UI_NG.starter) focus = starterBuilding();

@@ -72,6 +72,11 @@ function drawStanding(c, a, now) {
     else c.arc(0, hy - .8, 5.4, Math.PI * 1.02, Math.PI * 1.98);
     c.fill();
   }
+  if (a.fem) { c.fillStyle = a.hair;   // longer hair
+    if (view === 'back') { rr(c, -5.6, hy - 2, 11.2, 9.5, 3.5); c.fill(); }
+    else if (view === 'side') { rr(c, -6, hy - 3, 5, 10, 2.5); c.fill(); }
+    else { rr(c, -6.2, hy - 2, 2.6, 9, 1.3); c.fill(); rr(c, 3.6, hy - 2, 2.6, 9, 1.3); c.fill(); }
+    if (!hat) { c.beginPath(); c.arc(0, hy - .8, 5.6, Math.PI * 1.02, Math.PI * 1.98); c.fill(); } }
   if (a.kind === 'guard') { c.fillStyle = '#1d3760'; c.beginPath(); c.arc(0, hy - 1.5, 5.6, Math.PI, 0); c.fill(); c.fillRect(-5.6, hy - 2, 11.2, 2); c.fillStyle = '#14294a'; if (view === 'side') c.fillRect(3, hy - 1, 5, 1.8); else if (view === 'front') c.fillRect(-5, hy - .5, 10, 1.6); c.fillStyle = '#f2c230'; if (view !== 'back') c.fillRect(view === 'side' ? 2 : -1, hy - 5, 2, 2); }
   if (a.kind === 'worker') { c.fillStyle = '#f5c518'; c.beginPath(); c.arc(0, hy - 1.2, 6, Math.PI, 0); c.fill(); c.fillRect(-6.8, hy - 1.6, 13.6, 1.8); }
   if (a.kind === 'cook') { c.fillStyle = '#ffffff'; rr(c, -4.5, hy - 12, 9, 8, 3); c.fill(); c.fillRect(-5, hy - 5, 10, 2.5); c.strokeStyle = '#d6d6d0'; c.lineWidth = .8; c.strokeRect(-5, hy - 5, 10, 2.5); }

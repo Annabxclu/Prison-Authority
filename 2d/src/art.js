@@ -148,7 +148,8 @@ function drawPerson(c, a, now) {
   else if (a.kind === 'guard') { c.fillStyle = '#1d3760'; c.beginPath(); c.arc(1, 0, 5.6, 0, 7); c.fill(); c.fillStyle = '#14294a'; rr(c, 4.5, -4.5, 4.5, 9, 2); c.fill(); c.fillStyle = '#f2c230'; c.fillRect(0, -1, 2, 2); }
   else if (a.kind === 'cook') { c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, 0, 6.6, 0, 7); c.fill(); c.strokeStyle = '#d6d6d0'; c.lineWidth = 1; c.beginPath(); c.arc(0, 0, 4, 0, 7); c.stroke(); }
   else if (a.kind === 'doctor') { c.fillStyle = '#2f8f8f'; c.beginPath(); c.arc(0, 0, 5.4, 0, 7); c.fill(); }
-  else if (!a.bald) { c.fillStyle = a.hair; c.beginPath(); c.arc(1, 0, 5.3, Math.PI * .55, Math.PI * 1.45); c.fill(); }
+  else if (!a.bald) { c.fillStyle = a.hair; c.beginPath(); c.arc(1, 0, 5.3, Math.PI * (a.fem ? .4 : .55), Math.PI * (a.fem ? 1.6 : 1.45)); c.fill(); }
+  if (a.fem) { c.fillStyle = a.hair; c.beginPath(); c.ellipse(-5.5, 0, 3.6, 2.6, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.arc(-3.2, 0, 1.2, 0, 7); c.fill(); }
   c.restore();
 }
 function drawBubble(c, a) {

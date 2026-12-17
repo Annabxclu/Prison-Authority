@@ -83,6 +83,7 @@ const WORK_TIME = { floor: .45, wall: .8, door: 1.2, obj: .8 };
 const FUNDING = 75, WAGE = { worker: 40, guard: 60, cook: 50, doctor: 90, teacher: 55, psychologist: 75, psychiatrist: 110 }, HIRE = { worker: 500, guard: 800, cook: 600, doctor: 1200, teacher: 700, psychologist: 1000, psychiatrist: 1500 };
 const SKIN = ['#f1c7a1', '#d9a47a', '#b97a52', '#8d5a3b', '#5e3b26'], HAIR = ['#2a1d14', '#5a3a1e', '#a46a2c', '#d8b26a', '#1a1a1a', '#7b7b7b'];
 const FN = ['Marcus', 'Tyrone', 'Luis', 'Omar', 'Derek', 'Kevin', 'Andre', 'Carlos', 'Shane', 'Victor', 'Malik', 'Travis', 'Ruben', 'Leon', 'Calvin', 'Sean', 'Rashad', 'Wesley', 'Hector', 'Jamal', 'Ivan', 'Dale', 'Frank', 'Hank', 'Pete', 'Rosa', 'Tina', 'Gwen', 'Nadia', 'Joyce'];
+const FN_F = ['Maria', 'Tanya', 'Keisha', 'Jessica', 'Rosa', 'Denise', 'Angela', 'Brittany', 'Carmen', 'Latoya', 'Nicole', 'Ashley', 'Monique', 'Gloria', 'Sandra', 'Crystal', 'Yolanda', 'Heather', 'Destiny', 'Paula', 'Renee', 'Valerie', 'Imani', 'Lucia', 'Tamika', 'Erin', 'Shanice', 'Kim', 'Dana', 'Megan'];
 const LN = ['Hayes', 'Stewart', 'Jimenez', 'Lee', 'Price', 'Ward', 'Brooks', 'Reyes', 'Foster', 'Bennett', 'Coleman', 'Ortiz', 'Palmer', 'Hunt', 'Gray', 'Mendoza', 'Russell', 'Butler', 'Webb', 'Kowalski', 'Nash', 'Dunn', 'Pike'];
 const pick = l => l[Math.floor(Math.random() * l.length)];
 const fmt = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString();
