@@ -69,12 +69,12 @@ function render(now) {
   if (!zonesShown && selected && selected.tiles && selected.zone) { const col = ROOMS[selected.zone].col; c.fillStyle = col + '30'; for (const t of selected.tiles) c.fillRect((t % COLS) * T, Math.floor(t / COLS) * T, T, T); }
   for (const p of S.pallets) drawPallet(c, p);
   for (const k in (S.servings || {})) { const n = S.servings[k]; if (!n || S.objT[k] !== OK.serving) continue; const x = (k % COLS) * T + T - 4, y = Math.floor(k / COLS) * T + 2; c.fillStyle = '#1f6f43'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = "700 10px 'IBM Plex Sans',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + .5); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
-  for (const p of inmates) if (p.searchProg > 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(p.x - 14, p.y - 26, 28, 5); c.fillStyle = p.sick ? '#8fe0a0' : '#7fb3ff'; c.fillRect(p.x - 14, p.y - 26, 28 * p.searchProg, 5); }
+  for (const p of inmates) if (p.searchProg > 0) { c.fillStyle = 'rgba(0,0,0,.6)'; const by = p.y - (standView ? 40 : 26); c.fillRect(p.x - 14, by, 28, 5); c.fillStyle = p.sick ? '#8fe0a0' : '#7fb3ff'; c.fillRect(p.x - 14, by, 28 * p.searchProg, 5); }
   drawBodies(c); drawVehicles(c);
   for (const d of dust) { c.fillStyle = d.steam ? `rgba(235,242,248,${d.life})` : `rgba(210,200,180,${d.life})`; c.beginPath(); c.arc(d.x, d.y, d.r * (1.6 - d.life), 0, 7); c.fill(); }
   const vis = people.filter(a => a.x > wx0 - 40 && a.x < wx1 + 40 && a.y > wy0 - 40 && a.y < wy1 + 40).sort((a, b) => a.y - b.y);
   vis.forEach(a => drawPerson(c, a, now));
-  if (selected && selected.x != null) { c.strokeStyle = '#ffb066'; c.lineWidth = 2.5; c.beginPath(); c.arc(selected.x, selected.y, 15, 0, 7); c.stroke(); }
+  if (selected && selected.x != null) { c.strokeStyle = '#ffb066'; c.lineWidth = 2.5; c.beginPath(); if (standView && !selected.sleep) c.ellipse(selected.x, selected.y + 6, 13, 6, 0, 0, 7); else c.arc(selected.x, selected.y, 15, 0, 7); c.stroke(); }
   if (selected && selected.tiles) { c.strokeStyle = '#ffb066'; c.lineWidth = 3; c.setLineDash([6, 4]); for (const t of selected.tiles) { const x = t % COLS, y = (t - x) / COLS; const e = (dx, dy) => !selected.tiles.includes(I(x + dx, y + dy)); c.beginPath(); if (e(0, -1)) { c.moveTo(x * T, y * T); c.lineTo(x * T + T, y * T); } if (e(0, 1)) { c.moveTo(x * T, y * T + T); c.lineTo(x * T + T, y * T + T); } if (e(-1, 0)) { c.moveTo(x * T, y * T); c.lineTo(x * T, y * T + T); } if (e(1, 0)) { c.moveTo(x * T + T, y * T); c.lineTo(x * T + T, y * T + T); } c.stroke(); } c.setLineDash([]); }
   vis.forEach(a => drawBubble(c, a));
   if (ghost) {
