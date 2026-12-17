@@ -7,7 +7,7 @@ const NEEDS = [['hunger', 'Hunger', 'food'], ['sleep', 'Sleep', 'sleep'], ['hygi
 const freshNeeds = () => ({ hunger: 55 + Math.random() * 30, sleep: 60 + Math.random() * 30, hygiene: 40 + Math.random() * 40, bladder: 50 + Math.random() * 40, rec: 40 + Math.random() * 40, family: 30 + Math.random() * 50, health: 100 });
 const hourNow = () => Math.floor((S.tmin % 1440) / 60);
 const actNow = () => S.regime[hourNow()];
-const regimeOf = cls => (S.m && S.m.regimes && cls && S.m.regimes[cls]) || S.regime;
+const regimeOf = cls => (S.m && S.m.regimes && cls && S.m.regimes[cls]) || (cls === 'Supermax' && S.m ? ((S.m.regimes = S.m.regimes || {}).Supermax = supermaxRegime()) : S.regime);
 const actOf = (p, h = hourNow()) => regimeOf(p.rec && p.rec.cls)[h];
 const anyAct = (h, a) => S.regime[h] === a && inmates.some(p => p.rec && !(S.m.regimes || {})[p.rec.cls]) || inmates.some(p => housed(p) && actOf(p, h) === a);
 let cooks = [], doctors = [], visitors = [], visits = [];
@@ -73,7 +73,7 @@ function decide(p) {
     else if (p.task && p.task.kind === 'appeal') return;
     else { p.task = { kind: 'appeal', tile: p.appealTrip.tile, phase: 'go', dur: 25, label: 'Escorted to their appeal hearing' }; p.status = p.task.label; if (!goTo(p, p.appealTrip.tile, false, 'staff')) { p.appealTrip = null; processAppeal(p, curDay()); } return; }
   }
-  if (act !== 'Sleep' && cellFed(p)) {
+  if (act !== 'Sleep' && cellFed(p) && !(p.rec.cls === 'Supermax' && act === 'Yard' && !confined(p))) {
     const mk = mealKey(p);
     if (mk != null && p.lastMeal !== mk) {
       if (p.needMeal === mk && !p.mealReady && S.tmin - (p.needSince || 0) > 45) { p.mealReady = true; p.mealBy = 'a guard'; }
@@ -84,7 +84,7 @@ function decide(p) {
     if (p.n.hygiene < 55 && cellShower(p) != null) return shower(p);
     if (cellActivity(p)) return;
     if (p.needMeal) return idle(p, homeRoom(p)?.tiles, 'Waiting for a meal to be brought to their cell', 8);
-    return idle(p, homeRoom(p)?.tiles, confined(p) ? (punActive(p, 'Psychiatric observation') ? 'Under psychiatric observation in their cell' : 'Confined to their cell (punishment)') : 'In their death row cell', 30);
+    return idle(p, homeRoom(p)?.tiles, confined(p) ? (punActive(p, 'Psychiatric observation') ? 'Under psychiatric observation in their cell' : 'Confined to their cell (punishment)') : p.rec.cls === 'Supermax' ? 'Locked in their supermax cell' : 'In their death row cell', 30);
   }
   // urgent needs come first whatever the schedule says (if the regime allows it)
   if (!S.m.strictRegime) {
@@ -112,7 +112,7 @@ function decide(p) {
 function toilet(p) { const r = homeRoom(p), t = r ? objTiles([r], 'toilet')[0] : null; if (t == null) return idle(p, r?.tiles, 'Needs the toilet'); return setTask(p, { kind: 'toilet', tile: t, label: 'Using the toilet', dur: 3 }); }
 // a shower in the inmate's own cell comes first, then any shower room they're allowed into
 // inmates fed in their cell: death row and anyone confined to their cell
-const cellFed = p => !!p.rec && (p.rec.cls === 'DeathRow' || confined(p));
+const cellFed = p => !!p.rec && (p.rec.cls === 'DeathRow' || p.rec.cls === 'Supermax' || confined(p));
 function mealKey(p) { const reg = regimeOf(p.rec.cls); let h = hourNow(); if (reg[h] !== 'Eat') return null; for (let k = 0; k < 23 && reg[(h + 23) % 24] === 'Eat'; k++) h = (h + 23) % 24; return curDay() * 24 + h; }
 function cellActivity(p) {
   const r = homeRoom(p); if (!r) return false;
@@ -196,7 +196,7 @@ function scanDoors() {
   for (const r of validRooms(R.CELL)) {
     const occ = inmates.filter(p => p.processed !== false && r.beds.includes(p.home));
     const lockTime = occ.length > 0 && occ.every(p => ['Sleep', 'Lockup'].includes(actOf(p)));
-    const want = lockTime || occ.some(p => confined(p) || (p.rec.cls === 'DeathRow' && !p.appealTrip && !p.execTrip));
+    const want = lockTime || occ.some(p => confined(p) || (p.rec.cls === 'DeathRow' && !p.appealTrip && !p.execTrip) || (p.rec.cls === 'Supermax' && actOf(p) !== 'Yard'));
     const inAll = occ.length > 0 && occ.every(p => r.tiles.includes(tileOf(p)) && !p.path.length);
     if (!(want && inAll)) for (const d of r.doors) if (S.doorT[d] === 2 && !S.locked[d]) cellDayOpen.add(d);   // open until everyone is in at lock-up
     for (const d of r.doors) {
@@ -316,7 +316,7 @@ function startVisits() {
   for (const r of validRooms(R.VISITATION)) for (const tb of objTiles([r], 'table')) {
     if (visits.some(v => !v.done && v.table === tb)) continue;
     const sides = nbrs(tb).filter(t => r.tiles.includes(t) && !blocked(t, 'inmate')); if (sides.length < 2) continue;
-    const p = inmates.filter(x => housed(x) && x.rec.cls !== 'DeathRow' && actOf(x) === 'Visits' && !x.visit && !x.sick && x.home != null && !punActive(x, 'No visits') && !x.sol && !confined(x) && !busyInmate(x)).sort((a, b) => a.n.family - b.n.family)[0];
+    const p = inmates.filter(x => housed(x) && x.rec.cls !== 'DeathRow' && x.rec.cls !== 'Supermax' && actOf(x) === 'Visits' && !x.visit && !x.sick && x.home != null && !punActive(x, 'No visits') && !x.sol && !confined(x) && !busyInmate(x)).sort((a, b) => a.n.family - b.n.family)[0];
     if (!p || p.n.family > 85) return;
     const v = person('visitor', (Math.random() < .5 ? 1 : COLS - 2) * T, (BUILD_ROWS + .5) * T); v.shirt = pick(SHIRTS);
     if (!goTo(v, sides[0], false)) continue;

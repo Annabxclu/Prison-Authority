@@ -1,18 +1,18 @@
 /* ================= Stage 3: records, classes, incidents, discipline, parole, death row, programs, money ================= */
-const CLS = ['Minimum', 'Medium', 'Maximum', 'Protective', 'DeathRow', 'Insane'];
-const CLS_L = { Minimum: 'Minimum security', Medium: 'Medium security', Maximum: 'Maximum security', Protective: 'Protective custody', DeathRow: 'Death row', Insane: 'Criminally insane' };
-const CLS_S = { Minimum: 'MIN', Medium: 'MED', Maximum: 'MAX', Protective: 'PC', DeathRow: 'DR', Insane: 'CI' };
-const UNI = { Minimum: ['#4f8fd6', '#335f94'], Medium: ['#e87a1e', '#b85a10'], Maximum: ['#d64545', '#962c2c'], Protective: ['#e3c02e', '#a88a14'], DeathRow: ['#eceff1', '#a9b0b5'], Insane: ['#6cc06a', '#3f8a3d'] };
-const FUND_RATE = { Minimum: 60, Medium: 75, Maximum: 110, Protective: 105, DeathRow: 230, Insane: 200 };
-const CLS_MULT = { Minimum: .7, Medium: 1, Maximum: 1.4, Protective: .5, DeathRow: 1.2, Insane: 1.6 };
-const DEFAULT_INTAKE = { Minimum: 5, Medium: 10, Maximum: 4, Protective: 1, DeathRow: .4, Insane: .6 };
-const SEC_OPTS = [[0, 'General', 'Minimum, medium and maximum'], [1, 'Minimum', 'Minimum security only'], [2, 'Medium', 'Medium security only'], [3, 'Maximum', 'Maximum security only'], [4, 'Protective', 'Protective custody'], [5, 'Death row', 'Death row'], [6, 'Insane', 'Criminally insane']];
+const CLS = ['Minimum', 'Medium', 'Maximum', 'Protective', 'DeathRow', 'Insane', 'Supermax'];
+const CLS_L = { Minimum: 'Minimum security', Medium: 'Medium security', Maximum: 'Maximum security', Protective: 'Protective custody', DeathRow: 'Death row', Insane: 'Criminally insane', Supermax: 'Supermax' };
+const CLS_S = { Minimum: 'MIN', Medium: 'MED', Maximum: 'MAX', Protective: 'PC', DeathRow: 'DR', Insane: 'CI', Supermax: 'SMX' };
+const UNI = { Minimum: ['#4f8fd6', '#335f94'], Medium: ['#e87a1e', '#b85a10'], Maximum: ['#d64545', '#962c2c'], Protective: ['#e3c02e', '#a88a14'], DeathRow: ['#eceff1', '#a9b0b5'], Insane: ['#6cc06a', '#3f8a3d'], Supermax: ['#3b3f47', '#1c1f24'] };
+const FUND_RATE = { Minimum: 60, Medium: 75, Maximum: 110, Protective: 105, DeathRow: 230, Insane: 200, Supermax: 260 };
+const CLS_MULT = { Minimum: .7, Medium: 1, Maximum: 1.4, Protective: .5, DeathRow: 1.2, Insane: 1.6, Supermax: 1.8 };
+const DEFAULT_INTAKE = { Minimum: 5, Medium: 10, Maximum: 4, Protective: 1, DeathRow: .4, Insane: .6, Supermax: .3 };
+const SEC_OPTS = [[0, 'General', 'Minimum, medium and maximum'], [1, 'Minimum', 'Minimum security only'], [2, 'Medium', 'Medium security only'], [3, 'Maximum', 'Maximum security only'], [4, 'Protective', 'Protective custody'], [5, 'Death row', 'Death row'], [6, 'Insane', 'Criminally insane'], [7, 'Supermax', 'Supermax — locked in 23 hours a day']];
 const secAccepts = (sec, cls) => !sec ? (cls === 'Minimum' || cls === 'Medium' || cls === 'Maximum') : CLS[sec - 1] === cls;
 // a cell inside a security Area (e.g. "MIN only") houses that class; otherwise the cell's own setting
 function areaSec(r) { const c = {}; for (const t of r.tiles) { const v = S.acc[t]; if (v >= 2) c[v] = (c[v] || 0) + 1; } let best = 0, n = 0; for (const v in c) if (c[v] > n) { n = c[v]; best = +v; } return n * 2 >= r.tiles.length ? best - 1 : 0; }
 const roomSec = r => areaSec(r) || S.sec[r.tiles[0]] || 0;
-const PAROLE_AT = { Minimum: .5, Medium: .6, Maximum: .7, Protective: .6, DeathRow: null, Insane: .75 };
-const SEV_RANGE = { Minimum: [1, 2], Medium: [2, 3], Maximum: [3, 4], Protective: [1, 4], DeathRow: [5, 5], Insane: [2, 5] };
+const PAROLE_AT = { Minimum: .5, Medium: .6, Maximum: .7, Protective: .6, DeathRow: null, Insane: .75, Supermax: .85 };
+const SEV_RANGE = { Minimum: [1, 2], Medium: [2, 3], Maximum: [3, 4], Protective: [1, 4], DeathRow: [5, 5], Insane: [2, 5], Supermax: [4, 5] };
 const SENT = { 1: [3, 7], 2: [5, 12], 3: [9, 20], 4: [16, 35], 5: [28, 60] };
 const CHARGES = {
   1: ['Petty theft', 'Trespassing', 'Vandalism', 'Drug possession', 'Shoplifting', 'Disorderly conduct'],
@@ -69,7 +69,7 @@ const wpick = items => { let t = items.reduce((s, x) => s + x[1], 0), r = Math.r
 const SANDBOX_OPTS = [['instant', 'Instant building', 'Everything you plan is finished at once — no waiting for workers or deliveries'], ['incidents', 'Incidents', 'Fights, arguments, escapes and other trouble happen'], ['escapes', 'Escape attempts', 'Unhappy inmates may try to escape'], ['illness', 'Illness', 'Inmates sometimes fall sick'], ['autobus', 'Daily bus', 'A bus brings new inmates each day at the time set in Policy › Intake'], ['needs', 'Needs drop', 'Hunger, hygiene and other needs drop over time (off = everyone stays content)']];
 function defaultSandbox() { return { instant: true, incidents: true, escapes: true, illness: true, autobus: true, needs: true }; }
 function newManage(test) { return { v: 1, seq: 1, incSeq: 1, test: !!test, intake: Object.assign({}, DEFAULT_INTAKE), policy: defaultPolicy(), shake: 'every3', day: { inc: {}, exp: {} }, hist: [], inc: [], parole: [], released: [], stats: { escapes: 0, paroled: 0, served: 0, executions: 0, commuted: 0, certs: 0, incidents: 0, murders: 0, injuries: 0 }, lastShake: 0 }; }
-function ensureManage() { if (!S.m) S.m = newManage(false); const m = S.m; m.policy = Object.assign(defaultPolicy(), m.policy || {}); m.intake = Object.assign({}, DEFAULT_INTAKE, m.intake || {}); m.stats = Object.assign(newManage().stats, m.stats || {}); ['inc', 'parole', 'released', 'hist'].forEach(k => m[k] = m[k] || []); m.day = m.day || { inc: {}, exp: {} }; }
+function ensureManage() { if (!S.m) S.m = newManage(false); const m = S.m; m.regimes = m.regimes || {}; if (!m.regimes.Supermax) m.regimes.Supermax = supermaxRegime(); m.policy = Object.assign(defaultPolicy(), m.policy || {}); m.intake = Object.assign({}, DEFAULT_INTAKE, m.intake || {}); m.stats = Object.assign(newManage().stats, m.stats || {}); ['inc', 'parole', 'released', 'hist'].forEach(k => m[k] = m[k] || []); m.day = m.day || { inc: {}, exp: {} }; }
 function money(a, cat) {
   const b = a >= 0 ? S.m.day.inc : S.m.day.exp; b[cat] = (b[cat] || 0) + Math.abs(a);
   if (S.m.test && a < 0) return; S.money += a;
@@ -196,7 +196,7 @@ function rollIncidents() {
     let rate = .004 * CLS_MULT[r.cls] * r.traits.reduce((m, t) => m * TRAITS[t].inc, 1) * ((p.mood || 60) < 30 ? 3 : (p.mood || 60) < 50 ? 1.6 : .7) * (r.beh < 40 ? 1.5 : 1);
     if (r.cls === 'Insane' && r.psych < 45) rate += .035 * (45 - r.psych) / 45;
     if (confined(p)) rate *= .4;
-    rate *= calmMul(); if (onCamera(p)) rate *= .6;   // cameras deter trouble
+    rate *= calmMul(); if (onCamera(p)) rate *= .6; if (r.cls === 'Supermax' && actOf(p) !== 'Yard') rate *= .35;   // locked in most of the day   // cameras deter trouble
     if (Math.random() < rate) startIncident(p);
   }
 }
@@ -639,3 +639,6 @@ function testSkip(mins) {
   for (let d = before + 1; d <= after; d++) newDay(d);
   lastDay = after; inmates.forEach(p => p.redo = true);
 }
+
+// Supermax: 23-hour lockdown — one hour in the yard, meals brought to the cell
+function supermaxRegime() { const r = Array(24).fill('Lockup'); [0, 1, 2, 3, 4, 5, 6, 22, 23].forEach(h => r[h] = 'Sleep'); r[15] = 'Yard'; return r; }

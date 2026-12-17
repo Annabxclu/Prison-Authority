@@ -71,7 +71,7 @@ function killStaff(p, g) {
   S.m.stats.staffKilled = (S.m.stats.staffKilled || 0) + 1; money(-15000, 'Penalties');
   addBody(g, 'staff', `Killed by ${p.name}`);
   logIncident('Murder', p, [], `killed guard ${g.name}`, false);
-  const r = p.rec; if (r.cls !== 'DeathRow') { r.life = true; r.release = 0; r.parole = 0; if (r.cls !== 'Insane') r.cls = 'Maximum'; hist(p, `Charged with the murder of guard ${g.name} — now serving a life sentence (maximum security).`); assignCells(); }
+  const r = p.rec; if (r.cls !== 'DeathRow') { r.life = true; r.release = 0; r.parole = 0; if (r.cls !== 'Insane') r.cls = 'Supermax'; hist(p, `Charged with the murder of guard ${g.name} — now serving a life sentence in supermax.`); assignCells(); }
   for (const o of inmates) if (o !== p && o.rec) o.rec.stress = (o.rec.stress || 0) + 6;
   toastFn(`Murder: guard ${g.name} was killed by ${p.name}. $15,000 penalty — hire a replacement in Staff`); alarm(p);
 }

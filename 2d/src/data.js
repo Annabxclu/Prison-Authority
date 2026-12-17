@@ -14,7 +14,7 @@ const FLOORS = [null,
   ['Yellow carpet (PC)', '#c9a82e', { carpet: true }], ['White carpet (DR)', '#d8dcdf', { carpet: true }], ['Green carpet (CI)', '#4f9150', { carpet: true }],
   ['Grey carpet', '#6f757c', { carpet: true }], ['Navy carpet', '#2d3c5e', { carpet: true }], ['Teal carpet', '#2f8c8c', { carpet: true }], ['Pink carpet', '#c07a95', { carpet: true }],
   ['Checker tiles', '#e4e7ea', { checker: '#3a3f45' }], ['Blue tiles', '#a8c4de', { grid: true }], ['Green tiles', '#a9cfae', { grid: true }],
-  ['Dark wood', '#6e4c31', { plank: true }], ['Polished concrete', '#8f979f', {}]
+  ['Dark wood', '#6e4c31', { plank: true }], ['Polished concrete', '#8f979f', {}], ['Black carpet (SMX)', '#34373d', { carpet: true }]
 ].map(([n, col, o]) => Object.assign({ n, c: o.checker ? 70 : 55, col, alt: shade(col, -.06), indoor: true }, o)));
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, m = v => Math.max(0, Math.min(255, Math.round(v + v * f))); return '#' + [m(r), m(g), m(b)].map(v => v.toString(16).padStart(2, '0')).join(''); }
 const WALLS = [null, { n: 'Brick wall', c: 100 }, { n: 'Fence', c: 40 }];

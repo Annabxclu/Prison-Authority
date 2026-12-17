@@ -1,5 +1,5 @@
 /* ================= Step-down: moving well-behaved inmates to a lower security class ================= */
-const STEP_DOWN = { Maximum: 'Medium', Medium: 'Minimum' };
+const STEP_DOWN = { Supermax: 'Maximum', Maximum: 'Medium', Medium: 'Minimum' };
 const RECLASS_RULES = [
   ['noInc', 'No incidents for', 'days', 5, 1, 30],
   ['beh', 'Behaviour of at least', '', 65, 30, 100],

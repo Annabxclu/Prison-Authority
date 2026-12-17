@@ -92,6 +92,7 @@ function drawStanding(c, a, now) {
 function cuffed(a) {
   if (a.kind !== 'inmate' || a.handsUp || a.sleep || a.fight) return false;
   if (a.processed === false) return true;
+  if (a.rec && a.rec.cls === 'Supermax' && a.path.length && a.home != null && !(homeRoom(a) || { tiles: [] }).tiles.includes(tileOf(a))) return true;   // supermax inmates are cuffed outside their cell
   if (a.intakeEscort || (a.escort && a.escort.walking) || a.execTrip || (a.appealTrip && a.task && a.task.kind === 'appeal')) return true;
   return false;
 }
