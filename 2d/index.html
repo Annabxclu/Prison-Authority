@@ -187,7 +187,7 @@ button,.dock,.top,.sheet,.info,select,input,#mini{touch-action:manipulation}
   <div class="sheet" id="sheet"><div class="sheetIn"><button class="x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 </div>
 <div id="title"><div class="titleIn">
-  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 17 11:37 UTC</div></div></div>
+  <div class="logo"><div class="mark"></div><div><h1>Prison Authority</h1><div class="tag">2D edition · full version · Dec 17 11:41 UTC</div></div></div>
   <div id="titleBody"></div>
 </div></div>
 <script>
@@ -603,7 +603,8 @@ function drawPerson(c, a, now) {
   c.fillStyle = '#2a2a2a'; c.beginPath(); c.ellipse(3 * s, -4, 3.4, 2.3, 0, 0, 7); c.ellipse(-3 * s, 4, 3.4, 2.3, 0, 0, 7); c.fill();
   const working = (a.kind === 'worker' && a.st === 'work') || (a.kind === 'cook' && a.st === 'cook'), frisk = (a.kind === 'guard' && (a.st === 'search' || a.st === 'keys' || a.st === 'shake')) || (a.kind === 'doctor' && a.st === 'treat') || a.teaching || (a.kind === 'inmate' && a.working);
   const brawl = a.brawl && a.fight;
-  if (a.handsUp) { // arms raised out to the sides while being searched
+  if (cuffed(a)) drawCuffsTop(c, a);
+  else if (a.handsUp) { // arms raised out to the sides while being searched
     c.fillStyle = dark; c.beginPath(); c.ellipse(1, -12, 3, 4.5, 0, 0, 7); c.ellipse(1, 12, 3, 4.5, 0, 0, 7); c.fill();
     c.fillStyle = a.skin; c.beginPath(); c.arc(1, -16.5, 2.4, 0, 7); c.arc(1, 16.5, 2.4, 0, 7); c.fill();
   } else {
@@ -710,7 +711,9 @@ function drawStanding(c, a, now) {
     c.fillStyle = a.skin; c.beginPath(); c.arc(0, 9, 1.8, 0, 7); c.fill(); c.restore();
   };
   const reach = brawl || working || frisk || a.hasTray || a.carry;
-  if (view === 'side') arm(-1, -armSwing, false);
+  const cuf = cuffed(a);
+  if (cuf) {}
+  else if (view === 'side') arm(-1, -armSwing, false);
   else if (view === 'back') { arm(-7, armSwing, false); arm(7, -armSwing, false); }
   // body
   c.fillStyle = shirt; rr(c, -6, -21, 12, 13, 3.5); c.fill(); c.strokeStyle = dark; c.lineWidth = 1; c.stroke();
@@ -722,8 +725,9 @@ function drawStanding(c, a, now) {
   if (a.kind === 'examiner' && view !== 'back') { c.fillStyle = '#e9ecef'; c.beginPath(); c.moveTo(-2, -21); c.lineTo(0, -16); c.lineTo(2, -21); c.fill(); }
   if (uni && a.rec.cls === 'Insane') { c.strokeStyle = '#2d6a2b'; c.lineWidth = 1; c.beginPath(); c.moveTo(-6, -15); c.lineTo(6, -15); c.stroke(); }
   // front arms
-  if (view === 'front') { arm(-7, reach ? 0 : armSwing, reach); arm(7, reach ? 0 : -armSwing, reach); }
-  if (view === 'side') arm(1, armSwing, reach);
+  if (cuf) drawCuffsStand(c, view, shirt, dark, a.skin);
+  else { if (view === 'front') { arm(-7, reach ? 0 : armSwing, reach); arm(7, reach ? 0 : -armSwing, reach); }
+  if (view === 'side') arm(1, armSwing, reach); }
   // carried things
   if (a.hasTray) { c.fillStyle = '#c9d1d6'; c.fillRect(view === 'side' ? 3 : -6, -15, 11, 3); c.fillStyle = '#d9a441'; c.fillRect(view === 'side' ? 5 : -4, -17, 3, 2); c.fillStyle = '#7cb342'; c.fillRect(view === 'side' ? 9 : 1, -17, 3, 2); }
   if (a.carry && (a.kind === 'cook' || a.kind === 'worker') && !working) { c.fillStyle = a.kind === 'cook' ? '#c9d1d6' : a.carryCol || '#9a7048'; c.fillRect(view === 'side' ? 3 : -5, -20, 10, 9); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.strokeRect(view === 'side' ? 3 : -5, -20, 10, 9); }
@@ -749,6 +753,28 @@ function drawStanding(c, a, now) {
   else if (view === 'side') { c.fillRect(2.4, hy - .6, 1.4, 1.6); c.fillStyle = a.skin; c.beginPath(); c.arc(5.2, hy + .8, 1.1, 0, 7); c.fill(); }
   c.restore();
   if (a.sleep) return;
+}
+/* ---------- handcuffs: on new arrivals until searched, and whenever a guard is escorting an inmate ---------- */
+function cuffed(a) {
+  if (a.kind !== 'inmate' || a.handsUp || a.sleep || a.fight) return false;
+  if (a.processed === false) return true;
+  if (a.intakeEscort || (a.escort && a.escort.walking) || a.execTrip || (a.appealTrip && a.task && a.task.kind === 'appeal')) return true;
+  return false;
+}
+function drawCuffsTop(c, a) {   // in rotated top-down space: hands meet in front of the body
+  const dark = a.rec ? UNI[a.rec.cls][1] : '#b85a10';
+  c.fillStyle = dark; c.beginPath(); c.ellipse(4, -4.5, 4, 2.6, .5, 0, 7); c.ellipse(4, 4.5, 4, 2.6, -.5, 0, 7); c.fill();
+  c.fillStyle = a.skin; c.beginPath(); c.arc(8, -1.6, 2, 0, 7); c.arc(8, 1.6, 2, 0, 7); c.fill();
+  c.strokeStyle = '#d9dee3'; c.lineWidth = 1.3; c.beginPath(); c.arc(8.3, -1.8, 1.7, 0, 7); c.stroke(); c.beginPath(); c.arc(8.3, 1.8, 1.7, 0, 7); c.stroke();
+  c.strokeStyle = '#9aa3ab'; c.lineWidth = 1; c.beginPath(); c.moveTo(8.3, -.2); c.lineTo(8.3, .2); c.stroke();
+}
+function drawCuffsStand(c, view, shirt, dark, skin) {   // arms bent with wrists together in front (or behind when seen from the back)
+  if (view === 'back') { c.strokeStyle = '#d9dee3'; c.lineWidth = 1.4; c.beginPath(); c.arc(-1.6, -11.5, 1.7, 0, 7); c.stroke(); c.beginPath(); c.arc(1.6, -11.5, 1.7, 0, 7); c.stroke(); c.fillStyle = skin; c.beginPath(); c.arc(-1.6, -11.5, 1.2, 0, 7); c.arc(1.6, -11.5, 1.2, 0, 7); c.fill(); return; }
+  const fx = view === 'side' ? 4 : 0;
+  c.strokeStyle = shirt; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(view === 'side' ? 0 : -6.5, -19); c.lineTo(fx - 1.8, -12.5); c.moveTo(view === 'side' ? 1 : 6.5, -19); c.lineTo(fx + 1.8, -12.5); c.stroke(); c.lineCap = 'butt';
+  c.fillStyle = skin; c.beginPath(); c.arc(fx - 1.8, -11.6, 1.7, 0, 7); c.arc(fx + 1.8, -11.6, 1.7, 0, 7); c.fill();
+  c.strokeStyle = '#d9dee3'; c.lineWidth = 1.3; c.beginPath(); c.arc(fx - 1.8, -12.3, 1.8, 0, 7); c.stroke(); c.beginPath(); c.arc(fx + 1.8, -12.3, 1.8, 0, 7); c.stroke();
+  c.strokeStyle = '#8f99a3'; c.lineWidth = 1; c.beginPath(); c.moveTo(fx - .2, -12.3); c.lineTo(fx + .2, -12.3); c.stroke();
 }
 
 let zonesShown = false;
@@ -3531,9 +3557,11 @@ function enterGame(focus) {
 /* ---------- In-game menu ---------- */
 function openMenu() {
   openSheet(`<h2>${esc(S.name)}</h2><p class="mut small">${Store.describe()}.</p>
-    <div class="col"><button class="btn pri" data-menu="fit">Screen fit — raise the toolbar</button><button class="btn" data-menu="view">People: ${standView ? 'standing view (tap for top view)' : 'top view (tap for standing view)'}</button>${S.m.sandbox ? '<button class="btn pri" data-menu="sandbox">Sandbox settings</button>' : ''}${S.m.test ? '<button class="btn' + (S.m.sandbox ? '' : ' pri') + '" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="goals">Goals and rating</button><button class="btn" data-menu="expand">Expand the map</button><button class="btn" data-menu="alerts">Alerts</button><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
+    <div class="col"><button class="btn pri" data-menu="fit">Screen fit — raise the toolbar</button><button class="btn" data-menu="view">People: ${standView ? 'standing view (tap for top view)' : 'top view (tap for standing view)'}</button>${S.m.sandbox ? '<button class="btn pri" data-menu="sandbox">Sandbox settings</button>' : ''}${S.m.test ? '<button class="btn' + (S.m.sandbox ? '' : ' pri') + '" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="goals">Goals and rating</button><button class="btn" data-menu="expand">Expand the map</button><button class="btn" data-menu="alerts">Alerts</button><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="savecopy">Save a copy (extra save slot)</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
 }
 async function menuAction(a) {
+  if (a === 'savecopy') return openSaveCopy();
+  if (a === 'docopy') { const nm = (($('#copyName') || {}).value || '').trim() || `${S.name} (Day ${Math.floor(S.tmin / 1440) + 1})`; if (Store.mode === 'none') { toastFn('Saving is unavailable here'); return; } await Store.save(); const oid = S.id, onm = S.name; S.id = uid(); S.name = nm.slice(0, 40); try { await Store.save(); toastFn(`Saved a copy called "${S.name}" — open it from the prison list on the title screen`); } catch (e) { toastFn('Could not save the copy: ' + fbErr(e)); } S.id = oid; S.name = onm; closeSheet(); return; }
   if (a === 'save') { await Store.save(); toastFn(Store.mode === 'none' ? 'Saving is unavailable here' : 'Saved'); }
   if (a === 'expand') return openExpand();
   if (a === 'fit') return openFit();
@@ -3558,7 +3586,7 @@ async function menuAction(a) {
     <li><b>Goals</b> earn grants, and the <b>rating</b> (A–F) sums up mood, safety, facilities and rehabilitation. The bell keeps every alert — tap one, or tap a pop-up, to jump to that person. In an inmate's details you can <b>Follow</b> them or <b>Move / swap</b> their cell.</li>
     <li><b>Bubbles</b> over an inmate show what they want most: fork and knife = hungry, water drop = needs a shower, Zz = tired, toilet = needs the toilet, tree or ball = wants recreation, heart = misses family, red cross = sick or hurt, red ! = trouble (fight, incident), ? = can't find what they need. Tap them for details.</li>
     <li>Pinch, scroll or use two fingers to move and zoom. In Look mode, drag with one finger. Tap people and rooms for details.</li></ol>
-    <p class="mut small">Version: Dec 17 11:37 UTC</p>
+    <p class="mut small">Version: Dec 17 11:41 UTC</p>
     <p class="mut small">Building, prison life and running the prison — all in one.</p>`);
 }
 
@@ -3578,6 +3606,14 @@ async function menuAction(a) {
   await Store.init(); showTitle();
 })();
 window.__pa = { expandMap, lookAt, jailReq, jailOpen, get bodies() { return bodyList(); }, get examiner() { return examiner; }, get visitors() { return visitors; }, get COLS() { return COLS; }, get ROWS() { return ROWS; }, planFloor, paintZone, setTplRot: r => { tplRot = r; }, TEMPLATES, tplAt, placeTemplate, planObj, OK, get servings() { return S.servings; }, toScreen: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cam.x + x * cam.s, y: r.top + cam.y + y * cam.s }; }, get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
+
+function openSaveCopy() {
+  const d = Math.floor(S.tmin / 1440) + 1;
+  openSheet(`<h2>Save a copy</h2><p class="mut small">Makes a separate save of this prison as it is right now. You keep playing this one; the copy stays as it is and shows in the prison list on the title screen, so you can go back to it any time. Make as many copies as you like.</p>
+    <label class="small mut" for="copyName">Name for the copy</label>
+    <input id="copyName" class="bussel" style="width:100%;margin:6px 0 12px" maxlength="40" value="${esc(S.name)} (Day ${d})">
+    <button class="btn pri" data-menu="docopy">Save copy</button>`);
+}
 
 
 }

@@ -120,7 +120,8 @@ function drawPerson(c, a, now) {
   c.fillStyle = '#2a2a2a'; c.beginPath(); c.ellipse(3 * s, -4, 3.4, 2.3, 0, 0, 7); c.ellipse(-3 * s, 4, 3.4, 2.3, 0, 0, 7); c.fill();
   const working = (a.kind === 'worker' && a.st === 'work') || (a.kind === 'cook' && a.st === 'cook'), frisk = (a.kind === 'guard' && (a.st === 'search' || a.st === 'keys' || a.st === 'shake')) || (a.kind === 'doctor' && a.st === 'treat') || a.teaching || (a.kind === 'inmate' && a.working);
   const brawl = a.brawl && a.fight;
-  if (a.handsUp) { // arms raised out to the sides while being searched
+  if (cuffed(a)) drawCuffsTop(c, a);
+  else if (a.handsUp) { // arms raised out to the sides while being searched
     c.fillStyle = dark; c.beginPath(); c.ellipse(1, -12, 3, 4.5, 0, 0, 7); c.ellipse(1, 12, 3, 4.5, 0, 0, 7); c.fill();
     c.fillStyle = a.skin; c.beginPath(); c.arc(1, -16.5, 2.4, 0, 7); c.arc(1, 16.5, 2.4, 0, 7); c.fill();
   } else {

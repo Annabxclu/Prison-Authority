@@ -37,7 +37,9 @@ function drawStanding(c, a, now) {
     c.fillStyle = a.skin; c.beginPath(); c.arc(0, 9, 1.8, 0, 7); c.fill(); c.restore();
   };
   const reach = brawl || working || frisk || a.hasTray || a.carry;
-  if (view === 'side') arm(-1, -armSwing, false);
+  const cuf = cuffed(a);
+  if (cuf) {}
+  else if (view === 'side') arm(-1, -armSwing, false);
   else if (view === 'back') { arm(-7, armSwing, false); arm(7, -armSwing, false); }
   // body
   c.fillStyle = shirt; rr(c, -6, -21, 12, 13, 3.5); c.fill(); c.strokeStyle = dark; c.lineWidth = 1; c.stroke();
@@ -49,8 +51,9 @@ function drawStanding(c, a, now) {
   if (a.kind === 'examiner' && view !== 'back') { c.fillStyle = '#e9ecef'; c.beginPath(); c.moveTo(-2, -21); c.lineTo(0, -16); c.lineTo(2, -21); c.fill(); }
   if (uni && a.rec.cls === 'Insane') { c.strokeStyle = '#2d6a2b'; c.lineWidth = 1; c.beginPath(); c.moveTo(-6, -15); c.lineTo(6, -15); c.stroke(); }
   // front arms
-  if (view === 'front') { arm(-7, reach ? 0 : armSwing, reach); arm(7, reach ? 0 : -armSwing, reach); }
-  if (view === 'side') arm(1, armSwing, reach);
+  if (cuf) drawCuffsStand(c, view, shirt, dark, a.skin);
+  else { if (view === 'front') { arm(-7, reach ? 0 : armSwing, reach); arm(7, reach ? 0 : -armSwing, reach); }
+  if (view === 'side') arm(1, armSwing, reach); }
   // carried things
   if (a.hasTray) { c.fillStyle = '#c9d1d6'; c.fillRect(view === 'side' ? 3 : -6, -15, 11, 3); c.fillStyle = '#d9a441'; c.fillRect(view === 'side' ? 5 : -4, -17, 3, 2); c.fillStyle = '#7cb342'; c.fillRect(view === 'side' ? 9 : 1, -17, 3, 2); }
   if (a.carry && (a.kind === 'cook' || a.kind === 'worker') && !working) { c.fillStyle = a.kind === 'cook' ? '#c9d1d6' : a.carryCol || '#9a7048'; c.fillRect(view === 'side' ? 3 : -5, -20, 10, 9); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.strokeRect(view === 'side' ? 3 : -5, -20, 10, 9); }
@@ -76,4 +79,26 @@ function drawStanding(c, a, now) {
   else if (view === 'side') { c.fillRect(2.4, hy - .6, 1.4, 1.6); c.fillStyle = a.skin; c.beginPath(); c.arc(5.2, hy + .8, 1.1, 0, 7); c.fill(); }
   c.restore();
   if (a.sleep) return;
+}
+/* ---------- handcuffs: on new arrivals until searched, and whenever a guard is escorting an inmate ---------- */
+function cuffed(a) {
+  if (a.kind !== 'inmate' || a.handsUp || a.sleep || a.fight) return false;
+  if (a.processed === false) return true;
+  if (a.intakeEscort || (a.escort && a.escort.walking) || a.execTrip || (a.appealTrip && a.task && a.task.kind === 'appeal')) return true;
+  return false;
+}
+function drawCuffsTop(c, a) {   // in rotated top-down space: hands meet in front of the body
+  const dark = a.rec ? UNI[a.rec.cls][1] : '#b85a10';
+  c.fillStyle = dark; c.beginPath(); c.ellipse(4, -4.5, 4, 2.6, .5, 0, 7); c.ellipse(4, 4.5, 4, 2.6, -.5, 0, 7); c.fill();
+  c.fillStyle = a.skin; c.beginPath(); c.arc(8, -1.6, 2, 0, 7); c.arc(8, 1.6, 2, 0, 7); c.fill();
+  c.strokeStyle = '#d9dee3'; c.lineWidth = 1.3; c.beginPath(); c.arc(8.3, -1.8, 1.7, 0, 7); c.stroke(); c.beginPath(); c.arc(8.3, 1.8, 1.7, 0, 7); c.stroke();
+  c.strokeStyle = '#9aa3ab'; c.lineWidth = 1; c.beginPath(); c.moveTo(8.3, -.2); c.lineTo(8.3, .2); c.stroke();
+}
+function drawCuffsStand(c, view, shirt, dark, skin) {   // arms bent with wrists together in front (or behind when seen from the back)
+  if (view === 'back') { c.strokeStyle = '#d9dee3'; c.lineWidth = 1.4; c.beginPath(); c.arc(-1.6, -11.5, 1.7, 0, 7); c.stroke(); c.beginPath(); c.arc(1.6, -11.5, 1.7, 0, 7); c.stroke(); c.fillStyle = skin; c.beginPath(); c.arc(-1.6, -11.5, 1.2, 0, 7); c.arc(1.6, -11.5, 1.2, 0, 7); c.fill(); return; }
+  const fx = view === 'side' ? 4 : 0;
+  c.strokeStyle = shirt; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(view === 'side' ? 0 : -6.5, -19); c.lineTo(fx - 1.8, -12.5); c.moveTo(view === 'side' ? 1 : 6.5, -19); c.lineTo(fx + 1.8, -12.5); c.stroke(); c.lineCap = 'butt';
+  c.fillStyle = skin; c.beginPath(); c.arc(fx - 1.8, -11.6, 1.7, 0, 7); c.arc(fx + 1.8, -11.6, 1.7, 0, 7); c.fill();
+  c.strokeStyle = '#d9dee3'; c.lineWidth = 1.3; c.beginPath(); c.arc(fx - 1.8, -12.3, 1.8, 0, 7); c.stroke(); c.beginPath(); c.arc(fx + 1.8, -12.3, 1.8, 0, 7); c.stroke();
+  c.strokeStyle = '#8f99a3'; c.lineWidth = 1; c.beginPath(); c.moveTo(fx - .2, -12.3); c.lineTo(fx + .2, -12.3); c.stroke();
 }

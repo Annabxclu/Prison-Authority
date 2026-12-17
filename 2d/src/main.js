@@ -146,9 +146,11 @@ function enterGame(focus) {
 /* ---------- In-game menu ---------- */
 function openMenu() {
   openSheet(`<h2>${esc(S.name)}</h2><p class="mut small">${Store.describe()}.</p>
-    <div class="col"><button class="btn pri" data-menu="fit">Screen fit — raise the toolbar</button><button class="btn" data-menu="view">People: ${standView ? 'standing view (tap for top view)' : 'top view (tap for standing view)'}</button>${S.m.sandbox ? '<button class="btn pri" data-menu="sandbox">Sandbox settings</button>' : ''}${S.m.test ? '<button class="btn' + (S.m.sandbox ? '' : ' pri') + '" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="goals">Goals and rating</button><button class="btn" data-menu="expand">Expand the map</button><button class="btn" data-menu="alerts">Alerts</button><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
+    <div class="col"><button class="btn pri" data-menu="fit">Screen fit — raise the toolbar</button><button class="btn" data-menu="view">People: ${standView ? 'standing view (tap for top view)' : 'top view (tap for standing view)'}</button>${S.m.sandbox ? '<button class="btn pri" data-menu="sandbox">Sandbox settings</button>' : ''}${S.m.test ? '<button class="btn' + (S.m.sandbox ? '' : ' pri') + '" data-menu="test">Test tools</button>' : ''}<button class="btn" data-menu="goals">Goals and rating</button><button class="btn" data-menu="expand">Expand the map</button><button class="btn" data-menu="alerts">Alerts</button><button class="btn" data-menu="save">Save now</button><button class="btn" data-menu="savecopy">Save a copy (extra save slot)</button><button class="btn" data-menu="help">How to play</button><button class="btn" data-menu="exit">Save & exit to title</button></div>`);
 }
 async function menuAction(a) {
+  if (a === 'savecopy') return openSaveCopy();
+  if (a === 'docopy') { const nm = (($('#copyName') || {}).value || '').trim() || `${S.name} (Day ${Math.floor(S.tmin / 1440) + 1})`; if (Store.mode === 'none') { toastFn('Saving is unavailable here'); return; } await Store.save(); const oid = S.id, onm = S.name; S.id = uid(); S.name = nm.slice(0, 40); try { await Store.save(); toastFn(`Saved a copy called "${S.name}" — open it from the prison list on the title screen`); } catch (e) { toastFn('Could not save the copy: ' + fbErr(e)); } S.id = oid; S.name = onm; closeSheet(); return; }
   if (a === 'save') { await Store.save(); toastFn(Store.mode === 'none' ? 'Saving is unavailable here' : 'Saved'); }
   if (a === 'expand') return openExpand();
   if (a === 'fit') return openFit();
@@ -193,3 +195,11 @@ async function menuAction(a) {
   await Store.init(); showTitle();
 })();
 window.__pa = { expandMap, lookAt, jailReq, jailOpen, get bodies() { return bodyList(); }, get examiner() { return examiner; }, get visitors() { return visitors; }, get COLS() { return COLS; }, get ROWS() { return ROWS; }, planFloor, paintZone, setTplRot: r => { tplRot = r; }, TEMPLATES, tplAt, placeTemplate, planObj, OK, get servings() { return S.servings; }, toScreen: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cam.x + x * cam.s, y: r.top + cam.y + y * cam.s }; }, get m() { return S.m; }, get sessions() { return sessions; }, get teachers() { return teachers; }, testSpawn, testIncident, testSkip, testBuildAll, startShakedown, holdHearings, startSessions, punish, ROOMS, actNow, standTiles, astar, tileOf, blocked, get cooks() { return cooks; }, get guards() { return guards; }, get doctors() { return doctors; }, get visitors() { return visitors; }, get S() { return S; }, get workers() { return workers; }, get inmates() { return inmates; }, get rooms() { return rooms; }, set speed(v) { setSpeed(v); }, callBus: () => callBus(false), hire, undo, serialize };
+
+function openSaveCopy() {
+  const d = Math.floor(S.tmin / 1440) + 1;
+  openSheet(`<h2>Save a copy</h2><p class="mut small">Makes a separate save of this prison as it is right now. You keep playing this one; the copy stays as it is and shows in the prison list on the title screen, so you can go back to it any time. Make as many copies as you like.</p>
+    <label class="small mut" for="copyName">Name for the copy</label>
+    <input id="copyName" class="bussel" style="width:100%;margin:6px 0 12px" maxlength="40" value="${esc(S.name)} (Day ${d})">
+    <button class="btn pri" data-menu="docopy">Save copy</button>`);
+}
